@@ -227,6 +227,7 @@ def render(g, out, title):
         dx0, dy0 = RIVER[kd]; tg = RIVER[min(kd + 4, len(RIVER) - 1)] - RIVER[max(kd - 4, 0)]; tg = tg / (np.linalg.norm(tg) + 1e-6); nv = np.array([-tg[1], tg[0]])
         da, db = (dx0 + nv[0] * 24, dy0 + nv[1] * 24), (dx0 - nv[0] * 24, dy0 - nv[1] * 24)
         rd.line([(da[0] * S, da[1] * S), (db[0] * S, db[1] * S)], fill=(255, 255, 255), width=26); rd.line([(da[0] * S, da[1] * S), (db[0] * S, db[1] * S)], fill=(25, 25, 25), width=15)
+        np.save('world_river.npy', RIVER); np.save('world_dam.npy', np.array([dx0, dy0]))
         DAM = (dx0, dy0); km = int(len(RIVER) * .62); NILE = (RIVER[km][0], RIVER[km][1] - 34)
     d = ImageDraw.Draw(base)
     for nm, x, y, s in SEAS: d.text((x * S, y * S), nm, font=F(s * S // 2 + 6), fill=(225, 238, 255), anchor='mm')
