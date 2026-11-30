@@ -223,6 +223,11 @@ def render(g, out, title):
     if g is cur:   # river (now-map)
         rd = ImageDraw.Draw(base); pts = [(x * S, y * S) for x, y in RIVER]
         rd.line(pts, fill=(255, 255, 255), width=26, joint='curve'); rd.line(pts, fill=(255, 0, 190), width=16, joint='curve')   # magenta: no flag on the map uses it
+        kd = next(i for i, (x, y) in enumerate(RIVER) if cur[int(y), int(x)] != CRY)   # the dam: where the Nile leaves the Crystal Duchy
+        dx0, dy0 = RIVER[kd]; tg = RIVER[min(kd + 4, len(RIVER) - 1)] - RIVER[max(kd - 4, 0)]; tg = tg / (np.linalg.norm(tg) + 1e-6); nv = np.array([-tg[1], tg[0]])
+        da, db = (dx0 + nv[0] * 24, dy0 + nv[1] * 24), (dx0 - nv[0] * 24, dy0 - nv[1] * 24)
+        rd.line([(da[0] * S, da[1] * S), (db[0] * S, db[1] * S)], fill=(255, 255, 255), width=26); rd.line([(da[0] * S, da[1] * S), (db[0] * S, db[1] * S)], fill=(25, 25, 25), width=15)
+        DAM = (dx0, dy0); km = int(len(RIVER) * .62); NILE = (RIVER[km][0], RIVER[km][1] - 34)
     d = ImageDraw.Draw(base)
     for nm, x, y, s in SEAS: d.text((x * S, y * S), nm, font=F(s * S // 2 + 6), fill=(225, 238, 255), anchor='mm')
     for i in list(range(100)) + [254]:   # country names, sized by area
@@ -233,6 +238,9 @@ def render(g, out, title):
         nm = names[i] if i < 100 else 'قبائل الماريثون'; sz = int(min(46, max(15, math.sqrt(len(xs)) * .55))) * S // 2 + 4
         while sz > 12 and F(sz).getlength(nm) > (xs.max() - xs.min()) * S * 1.05: sz -= 2
         d.text((xs.mean() * S, ys.mean() * S), nm, font=F(sz), fill=(255, 255, 255), anchor='mm', stroke_width=max(2, sz // 7), stroke_fill=(20, 20, 30))
+    if g is cur:
+        d.text((NILE[0] * S, NILE[1] * S), 'النيل', font=F(34), fill=(255, 120, 225), anchor='mm', stroke_width=6, stroke_fill=(20, 20, 30))
+        d.text((DAM[0] * S, (DAM[1] + 40) * S), 'سد دوقية البلور', font=F(24), fill=(255, 255, 255), anchor='mm', stroke_width=5, stroke_fill=(20, 20, 30))
     zx_, zy_ = ZPOS; d.ellipse(((zx_ - 52) * S, (zy_ - 48) * S, (zx_ + 52) * S, (zy_ + 48) * S), outline=(255, 255, 255), width=5)   # ring around Zahran and the tribes
     d.text((zx_ * S, (zy_ - 78) * S), 'مملكة زهران', font=F(30), fill=(255, 255, 255), anchor='mm', stroke_width=5, stroke_fill=(20, 20, 30))
     d.text((zx_ * S, (zy_ + 78) * S), 'قبائل الماريثون', font=F(26), fill=(255, 215, 160), anchor='mm', stroke_width=5, stroke_fill=(20, 20, 30))
