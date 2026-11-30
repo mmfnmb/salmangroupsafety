@@ -44,6 +44,8 @@ def base_grid(t):
         g[sel] = np.where(cur[sel] == WHL, WHL, MET)
     return g
 EDGEc = {}
+from flagtex import textures, compose
+TEX = textures([pre, cur]); PRE2 = np.asarray(Image.fromarray(pre).resize((GW * S, GH * S), Image.NEAREST)); PREC = compose(PRE2, TEX)
 def cam(t):
     keyf = [(0, (800, 450, 1.0)), (T(1, 0), (1150, 640, 1.25)), (T(3, .9), (1150, 640, 1.25)), (T(4, .3), (800, 470, 1.0)), (T(8, 0), (800, 470, 1.0)), (T(8, .3), (900, 420, 1.15)), (T(9, .2), (800, 450, 1.0))]
     for i in range(len(keyf) - 1):
@@ -55,8 +57,9 @@ def arc(p0, p1, u, h):
     return (p0[0] + (p1[0] - p0[0]) * u, p0[1] + (p1[1] - p0[1]) * u - math.sin(u * math.pi) * h)
 def frame(n):
     t = n / FPS; g = base_grid(t)
-    rgb = lut[g]; im = Image.fromarray(rgb).resize((GW * S, GH * S), Image.NEAREST)
-    g2 = np.asarray(Image.fromarray(g).resize(im.size, Image.NEAREST)).astype(np.int16)
+    g2u = np.asarray(Image.fromarray(g).resize((GW * S, GH * S), Image.NEAREST)); rgb = PREC.copy(); diff = g2u != PRE2
+    for v in np.unique(g2u[diff]): m = diff & (g2u == v); rgb[m] = TEX[int(v)][m]
+    im = Image.fromarray(rgb); g2 = g2u.astype(np.int16)
     edge = (np.abs(np.diff(g2, axis=0, prepend=g2[:1])) + np.abs(np.diff(g2, axis=1, prepend=g2[:, :1]))) > 0
     im.paste((255, 255, 255), (0, 0), Image.fromarray(edge.astype(np.uint8) * 255))
     if 'lava' not in EDGEc:
@@ -92,7 +95,7 @@ def frame(n):
     lab(520, 110, 'مملكة جبالون'); lab(1100, 420, 'إمبراطورية الذهب'); lab(1300, 760, 'دوقية البلور', 34)
     if t < T(5, .3): lab(330, 460, 'سلطنة رمالة')
     if t < T(6, .7): lab(650, 650, 'سلطنة الزعفران')
-    lab(1535, 612, 'جزيرة المروسية', 32, (40, 110, 80)); lab(1560, 800, 'إمبراطورية التنين', 32, (200, 40, 40))
+    lab(1535, 640, 'زهران', 26, (255, 255, 255), (40, 30, 60)); lab(1560, 800, 'إمبراطورية التنين', 32, (200, 40, 40))
     big = t > T(6, .6)
     lab(560 if big else 700, 560 if big else 395, 'إمبراطورية النيزك', 56 if big else 34, (255, 255, 255) if big else (120, 40, 160), (60, 20, 80) if big else (255, 255, 255))
     if not big: r = 30 * S; d.ellipse((MX * S - r, MY * S - r, MX * S + r, MY * S + r), outline=(120, 40, 160, 255), width=8)
@@ -100,7 +103,7 @@ def frame(n):
     x0 = max(0, min(GW * S - vw, cx_ * S - vw / 2)); y0 = max(0, min(GH * S - vh, cy_ * S - vh / 2))
     out = im.crop((int(x0), int(y0), int(x0 + vw), int(y0 + vh))).resize((OW, OH), Image.LANCZOS); od = ImageDraw.Draw(out)
     od.rectangle((0, 0, OW, 64), fill=(170, 20, 20, 255)); od.text((OW - 30, 32), 'عاجل', font=F(36), fill=(255, 255, 255), anchor='rm', direction='rtl')
-    od.text((OW / 2, 32), 'أخبار عالمنا', font=F(30), fill=(255, 230, 200), anchor='mm', direction='rtl')
+    od.text((OW / 2, 32), 'أخبار عالمنا · جزيرة الماريثون', font=F(30), fill=(255, 230, 200), anchor='mm', direction='rtl')
     if T(3, .1) < t < T(4, .1):
         k = min(1, (t - T(3, .1)) / .4); od.rounded_rectangle((OW / 2 - 330, 140, OW / 2 + 330, 290), radius=20, fill=(20, 20, 30, 230))
         od.text((OW / 2, 185), 'إمبراطورية التنين', font=F(40), fill=(255, 120, 100), anchor='mm', direction='rtl')
