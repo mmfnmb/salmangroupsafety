@@ -60,8 +60,8 @@ def forest_bg(lt):
 BG = None
 def scene_b(lt):
     global BG
-    if BG is None: BG = forest_bg(0)
-    f = BG.copy()
+    if BG is None: BG = Image.open(os.path.join(ST, 'backgrounds', 'forest_scene.png')).convert('RGBA')   # 'Forest scene' by Ironthunder, CC-BY 4.0
+    px = int((BG.width - W) * ease(lt / 9.0)); f = BG.crop((px, 0, px + W, H))
     for k, (hx, hy) in enumerate(HEAVY):
         if lt < HDEAD[k]: put(f, spr('tank2_heavy_jab.png', HEAVY_SC, True), hx, hy + 2 * math.sin(lt * 4 + k))
     order = sorted(range(N), key=lambda i: ly(i))
@@ -75,7 +75,6 @@ def scene_b(lt):
         if tf <= lt < tf + .12: put(f, spr('tank_explosion2.png', 1.2, False, os.path.join(ST, 'kenney')), x0, y0, 'cc')
     for i, kt in KILL.items(): boom(f, lt, kt, lx(i, kt) + 20, ly(i) - 90, 150)
     for k, tt in HDEAD.items(): boom(f, lt, tt, HEAVY[k][0], HEAVY[k][1] - 130, 300); boom(f, lt, tt + .25, HEAVY[k][0] - 70, HEAVY[k][1] - 90, 190)
-    put(f, spr('pine.png', 1.25), 1262, H + 30)
     if 0.4 < lt < 3.4: chip(f, 'دبابات جبالون: قليلة وجودتها عالية', 930, 330)
     if 0.4 < lt < 3.4: chip(f, 'دبابات البلور: كتير وجودتها أقل', 330, 190)
     if 3.6 < lt < 7.4: chip(f, 'كل دبابة تموت.. تلاقي 10', W // 2, 100, 40, (255, 220, 90))
