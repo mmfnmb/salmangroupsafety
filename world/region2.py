@@ -14,10 +14,10 @@ d = np.sqrt(((xx - 760) / 730) ** 2 + ((yy - 440) / 440) ** 2)
 land = (1.0 - d + 0.25 * n) > 0.08
 crystal = (np.sqrt(((xx - 1300) / 150) ** 2 + ((yy - 760) / 90) ** 2) + 0.15 * fbm(120, seed=9)) < 1.0   # new land built in the ocean
 land |= crystal
-mar = ((xx - 1545) ** 2 + (yy - 655) ** 2) < 9 ** 2   # Marousia island: a dot in a vast sea
+mar = ((xx - 1535) ** 2 + ((yy - 690) * 1.15) ** 2) < 52 ** 2   # Marousia island: a dot in a vast sea
 whales = np.zeros_like(land)
-for (wx, wy, r) in [(230, 380, 10), (255, 420, 7), (1515, 660, 4)]: whales |= ((xx - wx) ** 2 + (yy - wy) ** 2) < r * r
-dragon = ((xx - 1540) ** 2 + (yy - 820) ** 2) < 6 ** 2
+for (wx, wy, r) in [(230, 380, 10), (255, 420, 7), (1470, 640, 6)]: whales |= ((xx - wx) ** 2 + (yy - wy) ** 2) < r * r
+dragon = ((xx - 1560) ** 2 + (yy - 840) ** 2) < 6 ** 2
 land[:8] = land[-8:] = False; land[:, :8] = land[:, -8:] = False; land &= ~crystal | crystal
 C = [('ramala', 2.1e6, (520, 470)), ('sanabel', 3.0e6, (640, 260)), ('zaafaran', 5.0e6, (790, 620)), ('gold', 8.3e6, (1150, 360)), ('jabalon', 1.2e6, (520, 110))]
 others = [(300, 300), (330, 640), (950, 120), (980, 760), (260, 500), (1250, 700), (1380, 160)]
@@ -37,7 +37,7 @@ mx, my = 700, 430
 meteor_core = (((xx - mx) ** 2 + ((yy - my) * 1.2) ** 2) < 13 ** 2 + pert * 3) & mainland
 pre[meteor_core] = MET
 pre[crystal] = CRY; pre[whales] = WHL; pre[dragon] = DRG
-pre[mar] = MARA; pre[((xx - 1545) ** 2 + (yy - 655) ** 2) < 3 ** 2] = ZAH   # Zahran in the middle of the island, tribes around
+pre[mar] = MARA; pre[((xx - 1535) ** 2 + ((yy - 690) * 1.15) ** 2) < 24 ** 2] = ZAH   # Zahran in the middle of the island, tribes around
 np.save('pre_grid.npy', pre)
 # ---- current state after the events ----
 cur = pre.copy()
@@ -53,6 +53,7 @@ gy_, gx_ = np.nonzero(pre == ID['gold']); dg = np.argsort((gx_ - jx) ** 2 + (gy_
 cur[gy_[dg], gx_[dg]] = ID['jabalon']              # 20,000 km2 of Gold -> Jabalon
 for k in ('ramala', 'zaafaran'): cur[pre == ID[k]] = MET
 cur[cur == CAP] = MET
+zm = pre == ZAH; cur[zm & (xx < 1535)] = WHL; cur[zm & (xx >= 1535)] = MET   # half of Zahran to the Whales Islands, rest held by Meteor
 np.save('cur_grid.npy', cur)
 json.dump({'keys': keys, 'MET': MET, 'MARA': MARA, 'ZAH': ZAH, 'WHL': WHL, 'CRY': CRY, 'DRG': DRG, 'KM2': KM2,
            'area_km2': {k: float((pre == i).sum() * KM2) for i, k in enumerate(keys)}}, open('region2_meta.json', 'w', encoding='utf-8'), ensure_ascii=False, indent=1)

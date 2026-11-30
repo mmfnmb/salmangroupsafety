@@ -19,23 +19,17 @@ def render(grid, out, title, current):
     lava = Image.fromarray(ge.astype(np.uint8) * 255).filter(ImageFilter.MaxFilter(9)).filter(ImageFilter.GaussianBlur(3))
     im.paste((230, 50, 20), (0, 0), lava)                                       # volcanic borders of the Gold Empire
     d = ImageDraw.Draw(im)
-    def lab(mask, txt, sz=40, col=(20, 20, 20), dy=0):
+    def lab(mask, txt, sz=40, col=(20, 20, 20), dy=0, sc=(255, 255, 255)):
         ys, xs = np.nonzero(mask)
-        if len(xs): d.text((xs.mean() * S, ys.mean() * S + dy), txt, font=F(sz), fill=col, anchor='mm', direction='rtl', stroke_width=4, stroke_fill=(255, 255, 255))
+        if len(xs): d.text((xs.mean() * S, ys.mean() * S + dy), txt, font=F(sz), fill=col, anchor='mm', direction='rtl', stroke_width=4, stroke_fill=sc)
     for k, nm in NAMES.items(): lab(grid == ID[k], nm)
     lab(grid == M['CRY'], 'دوقية البلور', 34); lab(grid == M['MET'], 'إمبراطورية النيزك' if current else '', 52, (120, 40, 160))
     def marker(x, y, txt, c, r=34, dy=-60):
         X, Y = x * S, y * S; d.ellipse((X - r, Y - r, X + r, Y + r), outline=c, width=8); d.text((X, Y + dy), txt, font=F(34), fill=c, anchor='mm', direction='rtl', stroke_width=4, stroke_fill=(255, 255, 255))
     if not current: marker(700, 430, 'إمبراطورية النيزك', (120, 40, 160))
-    marker(1545, 655, 'جزيرة المروسية', (40, 110, 80), 40, -70); marker(1540, 820, 'إمبراطورية التنين', (200, 40, 40), 26, -50); marker(240, 400, 'جزر الحيتان', (40, 120, 190), 44, -75)
-    # inset: Marousia island zoom
-    ix, iy, iw = 30, im.height - 400, 500
-    d.rectangle((ix, iy, ix + iw, iy + 360), fill=(140, 185, 225), outline=(40, 40, 40), width=4)
-    d.ellipse((ix + 110, iy + 90, ix + 390, iy + 300), fill=SPEC[M['MARA']]); d.ellipse((ix + 205, iy + 160, ix + 295, iy + 230), fill=SPEC[M['MET']] if current else SPEC[M['ZAH']])
-    d.pieslice((ix + 205, iy + 160, ix + 295, iy + 230), 90, 270, fill=SPEC[M['WHL']]) if current else None
-    d.text((ix + iw / 2, iy + 34), 'جزيرة المروسية (تكبير)', font=F(30), fill=(20, 20, 20), anchor='mm', direction='rtl')
-    d.text((ix + iw / 2, iy + 330), 'قبائل الماريثون (بدون اعتراف رسمي)', font=F(24), fill=(20, 60, 40), anchor='mm', direction='rtl')
-    d.text((ix + 250, iy + 195), 'زهران', font=F(24), fill=(255, 255, 255), anchor='mm', direction='rtl')
+    d.text((1535 * S, 615 * S), 'جزيرة المروسية', font=F(34), fill=(40, 110, 80), anchor='mm', direction='rtl', stroke_width=4, stroke_fill=(255, 255, 255)); marker(1560, 840, 'إمبراطورية التنين', (200, 40, 40), 26, -50); marker(240, 400, 'جزر الحيتان', (40, 120, 190), 44, -75)
+    lab(grid == M['MARA'], 'قبائل الماريثون', 26, (20, 80, 45), 130)
+    lab((grid == M['ZAH']) | ((grid == M['MET']) & (np.arange(grid.shape[1])[None, :] > 1490) & (np.arange(grid.shape[0])[:, None] > 640)), 'زهران', 30, (255, 255, 255), 0, (40, 30, 60))
     d.text((im.width / 2, 60), title, font=F(60), fill=(255, 255, 255), anchor='mm', direction='rtl', stroke_width=6, stroke_fill=(30, 30, 30))
     im.resize((1600, 900), Image.LANCZOS).save(out)
 render(np.load('pre_grid.npy'), 'map_before.png', 'قبل الأحداث', False)
