@@ -167,12 +167,30 @@ cap = set(o[:ncap].tolist()); oj = np.argsort((sx_ - jx) ** 2 + (sy_ - jy) ** 2)
 for k in range(n): cur[sy_[k], sx_[k]] = MET if k in cap else (SAN if k in keep else JAB)
 gy_, gx_ = np.nonzero(pre == GOLD); dg = np.argsort((gx_ - jx) ** 2 + (gy_ - jy) ** 2)[:max(30, int(len(gx_) * 20000 / 8.3e6))]; cur[gy_[dg], gx_[dg]] = JAB
 zm = pre == ZAH; cur[zm & (xx < zc[0])] = WHL; cur[zm & (xx >= zc[0])] = MET
-cy_, cx_ = [v.mean() for v in np.nonzero(pre == CRY)]; ic = np.array([xx[CONT['marmali']].mean(), yy[CONT['marmali']].mean()])
-dv = np.array([cx_, cy_]) - ic; dv /= (np.linalg.norm(dv) + 1e-6); r0 = math.sqrt(1e6 * K / math.pi)
-cpt = nearest_pt(CONT['marmali'] & ~ndi.binary_erosion(CONT['marmali']), np.array([cx_, cy_]) + dv * 400)
-ox, oy = cpt + dv * r0 * .8; newland = ((((xx - ox) / (r0 * 1.1)) ** 2 + ((yy - oy) / (r0 * .9)) ** 2) + .15 * fbm(60, 3, seed=33)) < 1
+# Crystal Duchy's ~1M km2 of built land: attached to the island coast on Meteor's side, away from Jabalon
+r0 = math.sqrt(1e6 * K / math.pi); jy, jx = [v.mean() for v in np.nonzero(cur == JAB)]; ic = np.array([xx[CONT['marmali']].mean(), yy[CONT['marmali']].mean()])
+coast = CONT['marmali'] & ~ndi.binary_erosion(CONT['marmali']) & (cur == MET); ys_, xs_ = np.nonzero(coast)
+j = np.hypot(xs_ - jx, ys_ - jy).argmax(); cpt = np.array([xs_[j], ys_[j]], np.float32)   # Meteor's outer coast, the side farthest from Jabalon (and from Gold)
+dv = cpt - ic; dv /= (np.linalg.norm(dv) + 1e-6); ox, oy = cpt + dv * r0 * .55
+for g_ in (pre, cur):   # Crystal's original 10 km2 sits at that same coast spot (not beside Gold)
+    m_old = g_ == CRY
+    if m_old.any(): _, (iy_, ix_) = ndi.distance_transform_edt(m_old, return_indices=True); g_[m_old] = g_[iy_, ix_][m_old]
+disc = (((xx - cpt[0]) ** 2 + (yy - cpt[1]) ** 2) < 11 ** 2) & CONT["marmali"]; pre[disc] = CRY; cur[disc] = CRY
+newland = ((((xx - ox) / (r0 * 1.15)) ** 2 + ((yy - oy) / (r0 * .95)) ** 2) + .12 * fbm(60, 3, seed=33)) < 1
 newland &= (grid == 255) & ~CONT['marmali']; cur[newland] = CRY
 connect(cur, ISLAND, CONT['marmali'] | newland)
+# the river: starts in the Crystal Duchy, crosses the Meteor Empire, ends in the Kingdom of Jabalon
+def _c(i): ys, xs = np.nonzero(cur == i); return np.array([xs.mean(), ys.mean()])
+from skimage.graph import route_through_array
+allow = np.isin(cur, [CRY, MET, JAB]); inner = ndi.distance_transform_edt(np.isin(cur, [CRY, MET]) | (cur == JAB))
+cost = np.where(allow, 1.0 / (1.0 + .25 * np.minimum(inner, 25)) + np.where(cur == JAB, .6, 0) + np.where(cur == CRY, .2, 0), 1e6)
+yc, xc = np.nonzero(cur == CRY); k0 = np.argmax(ndi.distance_transform_edt(cur == CRY)[yc, xc]); start = (yc[k0], xc[k0])
+yj, xj = np.nonzero(cur == JAB); k1 = np.argmax(ndi.distance_transform_edt(cur == JAB)[yj, xj]); end = (yj[k1], xj[k1])
+path, _ = route_through_array(cost, start, end, fully_connected=True, geometric=True)
+P = np.array([(x, y) for y, x in path], np.float32); P = ndi.gaussian_filter1d(P, 6, axis=0, mode='nearest')
+tang = np.gradient(P, axis=0); nrm = np.stack([-tang[:, 1], tang[:, 0]], 1); nrm /= np.linalg.norm(nrm, axis=1, keepdims=True) + 1e-6
+RIVER = P + nrm * (np.sin(np.linspace(0, len(P) / 9, len(P))) * 3)[:, None]
+print('river len', len(RIVER), RIVER.min(0), RIVER.max(0)); print('river from', cur[int(RIVER[0][1]), int(RIVER[0][0])], 'to', cur[int(RIVER[-1][1]), int(RIVER[-1][0])], 'via', sorted(set(int(cur[int(y), int(x)]) for x, y in RIVER)))
 np.save('world_grid_before.npy', pre); np.save('world_grid_now.npy', cur)
 # ---- render ----
 FC = {}
@@ -197,6 +215,9 @@ def render(g, out, title):
     base.paste((255, 255, 255), (0, 0), Image.fromarray(edge.astype(np.uint8) * 255).filter(ImageFilter.MaxFilter(3)))
     gold = g2 == GOLD; ge = gold & ~np.asarray(Image.fromarray(gold.astype(np.uint8) * 255).filter(ImageFilter.MinFilter(5))).astype(bool)
     base.paste((230, 50, 20), (0, 0), Image.fromarray(ge.astype(np.uint8) * 255).filter(ImageFilter.MaxFilter(7)))   # Gold's volcanic border
+    if g is cur:   # river (now-map)
+        rd = ImageDraw.Draw(base); pts = [(x * S, y * S) for x, y in RIVER]
+        rd.line(pts, fill=(255, 255, 255), width=26, joint='curve'); rd.line(pts, fill=(255, 0, 190), width=16, joint='curve')   # magenta: no flag on the map uses it
     d = ImageDraw.Draw(base)
     for nm, x, y, s in SEAS: d.text((x * S, y * S), nm, font=F(s * S // 2 + 6), fill=(225, 238, 255), anchor='mm')
     for i in list(range(100)) + [254]:   # country names, sized by area
