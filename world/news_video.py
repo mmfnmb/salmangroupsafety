@@ -128,10 +128,10 @@ if __name__ == '__main__':
         tt = T(1, .25 + j * .18) + 1.6 if j < 3 else T(2, .2 + (j - 3) * .1) + 1.6; n_ = int(.8 * sr)
         boom = (np.sin(2 * np.pi * 50 * np.arange(n_) / sr) + rngn.standard_normal(n_) * .6) * np.exp(-np.arange(n_) / (.2 * sr)) * .35
         s0 = int(tt * sr); vo[s0:s0 + n_] += boom[:len(vo) - s0]
-    with wave.open('news.wav', 'wb') as w: w.setnchannels(1); w.setsampwidth(2); w.setframerate(sr); w.writeframes((np.clip(vo, -1, 1) * 32767).astype(np.int16).tobytes())
+    with wave.open(os.path.join(ND, 'news.wav'), 'wb') as w: w.setnchannels(1); w.setsampwidth(2); w.setframerate(sr); w.writeframes((np.clip(vo, -1, 1) * 32767).astype(np.int16).tobytes())
     N = int(TOTAL * FPS)
-    ff = subprocess.Popen(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{OW}x{OH}', '-r', str(FPS), '-i', '-', '-i', 'news.wav',
-                           '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '21', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-shortest', 'meteor_news.mp4'], stdin=subprocess.PIPE)
+    ff = subprocess.Popen(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{OW}x{OH}', '-r', str(FPS), '-i', '-', '-i', os.path.join(ND, 'news.wav'),
+                           '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '21', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-shortest', 'videos/meteor_news.mp4'], stdin=subprocess.PIPE)
     with Pool(4) as p:
         for buf in p.imap(frame, range(N), chunksize=10): ff.stdin.write(buf)
     ff.stdin.close(); ff.wait(); print('done', TOTAL)
