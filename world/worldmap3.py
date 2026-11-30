@@ -155,9 +155,14 @@ FLOOR = {'sand': .012, 'ice': .06, 'forest': .03, 'mountain': .012, 'sea': .03}
 for c in ['sand', 'ice', 'forest', 'mountain', 'sea']:
     ids = [i for i in IDX[c] if i not in ISLE_MASK]; sd = partition(grid, c, ids, NOW, FLOOR[c], 1000 + order.index(c)); connect(grid, ids, CONT[c]); ensure_tiny(grid, c, ids, sd)
 pre = grid.copy(); seeds = partition(pre, 'marmali', ISLAND, BEFORE, .006, 77); connect(pre, ISLAND, CONT['marmali']); ensure_tiny(pre, 'marmali', ISLAND, seeds)
-zy, zx = np.nonzero(pre == 0); zc = np.array([zx.mean(), zy.mean()])
-cand = np.stack(np.nonzero(CONT['marmali'] & np.isin(pre, [19, 11, 60, 2, 3])), 1)[:, ::-1]; j = ((cand - zc) ** 2).sum(1).argmin(); tx, ty = cand[j]
-pre[(((xx - tx) ** 2 + (yy - ty) ** 2) < 6 ** 2) & CONT['marmali'] & np.isin(pre, [19, 11, 60, 2, 3])] = 254
+# Zahran and the Marathon tribes: Zahran is a tiny isle off the island's east coast; the tribes live on the islets around it
+m_old = pre == 0
+if m_old.any(): _, (iy_, ix_) = ndi.distance_transform_edt(m_old, return_indices=True); pre[m_old] = pre[iy_, ix_][m_old]
+ex_, ey_ = np.nonzero(CONT['marmali'])[::-1]; je = ex_.argmax(); zx0, zy0 = ex_[je] + 95, ey_[je] - 40; ZPOS = (zx0, zy0)
+pre[(((xx - zx0) ** 2 + (yy - zy0) ** 2) < 14 ** 2) & (pre == 255)] = 0
+for a_ in (0.3, 1.9, 3.6, 5.0):
+    tx, ty = zx0 + math.cos(a_) * 36, zy0 + math.sin(a_) * 32; pre[(((xx - tx) ** 2 + (yy - ty) ** 2) < 7 ** 2) & (pre == 255)] = 254
+zc = np.array([zx0, zy0], np.float32)
 cur = pre.copy(); MET, JAB, GOLD, SAN, RAM, ZAF, ZAH, WHL, CRY = 99, 60, 19, 3, 2, 11, 0, 27, 26
 my, mx = [v.mean() for v in np.nonzero(pre == MET)]
 for k in (RAM, ZAF): cur[pre == k] = MET
@@ -221,11 +226,16 @@ def render(g, out, title):
     d = ImageDraw.Draw(base)
     for nm, x, y, s in SEAS: d.text((x * S, y * S), nm, font=F(s * S // 2 + 6), fill=(225, 238, 255), anchor='mm')
     for i in list(range(100)) + [254]:   # country names, sized by area
-        ys, xs = np.nonzero(g == i)
-        if len(xs) < 160: continue
+        lab_, n_ = ndi.label(g == i)
+        if n_ == 0: continue
+        ys, xs = np.nonzero(lab_ == (np.argmax(np.bincount(lab_.ravel())[1:]) + 1))   # label the biggest piece only
+        if len(xs) < 160 or i in (0, 254): continue
         nm = names[i] if i < 100 else 'قبائل الماريثون'; sz = int(min(46, max(15, math.sqrt(len(xs)) * .55))) * S // 2 + 4
         while sz > 12 and F(sz).getlength(nm) > (xs.max() - xs.min()) * S * 1.05: sz -= 2
         d.text((xs.mean() * S, ys.mean() * S), nm, font=F(sz), fill=(255, 255, 255), anchor='mm', stroke_width=max(2, sz // 7), stroke_fill=(20, 20, 30))
+    zx_, zy_ = ZPOS; d.ellipse(((zx_ - 52) * S, (zy_ - 48) * S, (zx_ + 52) * S, (zy_ + 48) * S), outline=(255, 255, 255), width=5)   # ring around Zahran and the tribes
+    d.text((zx_ * S, (zy_ - 78) * S), 'مملكة زهران', font=F(30), fill=(255, 255, 255), anchor='mm', stroke_width=5, stroke_fill=(20, 20, 30))
+    d.text((zx_ * S, (zy_ + 78) * S), 'قبائل الماريثون', font=F(26), fill=(255, 215, 160), anchor='mm', stroke_width=5, stroke_fill=(20, 20, 30))
     for c, (nm, x, y) in CNAME.items(): d.text((x * S, y * S), nm, font=F(40), fill=(255, 225, 120), anchor='mm', stroke_width=6, stroke_fill=(20, 25, 45))
     d.text((GW * S - 30, GH * S - 40), title, font=F(56), fill=(255, 255, 255), anchor='rs', stroke_width=7, stroke_fill=(20, 20, 30))
     base.save(out); base.resize((GW, GH), Image.LANCZOS).save(out.replace('.png', '_small.png'))
