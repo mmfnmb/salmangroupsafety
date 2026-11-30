@@ -11,24 +11,25 @@ def F(s, w='Black'):
         f = ImageFont.truetype(FONT, s, layout_engine=ImageFont.Layout.RAQM); f.set_variation_by_name(w); FC[(s, w)] = f
     return FC[(s, w)]
 names = [l.strip() for l in open('names.txt', encoding='utf-8') if l.strip()]
+NAME = {i: n for i, n in enumerate(names)}; NAME[254] = 'قبائل الماريثون'
 grid = np.load('world_grid.npy'); GH, GW = grid.shape; S = 2
 meta = json.load(open('world_meta.json', encoding='utf-8')); cont_of = {int(k): v for k, v in meta['cont_of'].items()}
-lines = [l.rstrip('\n').split('|', 1) for l in open(WD + '/lines6.txt', encoding='utf-8') if l.strip()]
+lines = [l.rstrip('\n').split('|') for l in open(WD + '/lines7.txt', encoding='utf-8') if l.strip()]
 
 def dur(p): return float(subprocess.check_output(['ffprobe', '-v', '0', '-show_entries', 'format=duration', '-of', 'csv=p=0', p]))
 # country boxes / centroids (grid coords)
 BOX, CEN = {}, {}
-for i in range(100):
+for i in list(range(100)) + [254]:
     ys, xs = np.nonzero(grid == i)
     if len(xs): BOX[i] = (xs.min(), ys.min(), xs.max() + 1, ys.max() + 1); CEN[i] = (xs.mean(), ys.mean())
 CB = {}
 for c in set(cont_of.values()):
-    bs = [BOX[i] for i in BOX if cont_of.get(i) == c]
+    bs = [BOX[i] for i in BOX if cont_of.get(i) == c or (c == 'marmali' and i == 254)]
     CB[c] = (min(b[0] for b in bs), min(b[1] for b in bs), max(b[2] for b in bs), max(b[3] for b in bs))
 
 def find_names(t):
     hits = []
-    for i, n in enumerate(names):
+    for i, n in NAME.items():
         if i not in BOX: continue
         p = t.find(n)
         while p >= 0:
@@ -36,8 +37,8 @@ def find_names(t):
             hits.append((p, i)); p = t.find(n, p + 1)
     hits.sort(); out = []
     for p, i in hits:
-        if out and p < out[-1][0] + len(names[out[-1][1]]):
-            if len(names[i]) > len(names[out[-1][1]]): out[-1] = (p, i)
+        if out and p < out[-1][0] + len(NAME[out[-1][1]]):
+            if len(NAME[i]) > len(NAME[out[-1][1]]): out[-1] = (p, i)
             continue
         out.append((p, i))
     return out
@@ -53,8 +54,8 @@ def vbox_of(ids, pad=1.6):
 def plan():
     T = HEAD; segs = []
     sect = None
-    for k, (spk, txt) in enumerate(lines):
-        d = dur(f'{WD}/w_{k:02d}.wav')
+    for k, (spk, txt, wf) in enumerate(lines):
+        d = dur(f'{WD}/{wf}')
         hits = find_names(txt); ids = [i for _, i in hits]
         mode = 'map'
         if 'قارة الرمال' in txt: sect = 'sand'
@@ -69,7 +70,7 @@ def plan():
         elif 'دوركم' in txt: sect = 'aud'
         if sect in ('sand', 'ice', 'forest', 'mountain', 'sea'): cam = view_of_box(CB[sect], 1.15)
         elif sect == 'marmali':
-            cam = (950, 990, 260) if 'جزيرة المروسية' in txt else (950, 930, 900)
+            cam = (1150, 820, 1500) if 'القارة السادسة' in txt else view_of_box(CB['marmali'], 1.25)
         elif sect in ('top', 'story') and ids: cam = vbox_of(ids, 2.2 if len(ids) > 1 else 6)
         elif k < 4: cam = WORLD
         else: cam = None
@@ -78,7 +79,7 @@ def plan():
         if sect == 'top': mode = 'top'
         # timed highlight events: name i shown from char position
         ev = [(T + d * p / max(1, len(txt)), i) for p, i in hits]
-        segs.append(dict(k=k, t=T, d=d, txt=txt, cam=cam, ev=ev, mode=mode, sect=sect, ids=ids))
+        segs.append(dict(k=k, wf=wf, t=T, d=d, txt=txt, cam=cam, ev=ev, mode=mode, sect=sect, ids=ids))
         T += d + GAP
     return segs, T + 2.0
 SEGS, TOTAL = plan()
@@ -121,7 +122,7 @@ def rect(fr, x0, y0, x1, y1, col, al):
 FLAG = {}
 def flag(i, h):
     if (i, h) not in FLAG:
-        im = Image.open(f'flags/{i + 1:03d}.png').convert('RGBA'); w = int(im.width * h / im.height)
+        im = Image.open(f'flags/{i + 1:03d}.png').convert('RGBA') if i < 100 else Image.new('RGBA', (180, 120), (120, 82, 45, 255)); w = int(im.width * h / im.height)
         im = im.resize((w, h), Image.LANCZOS); a = np.asarray(im).copy()
         a[:2] = a[-2:] = (255, 255, 255, 255); a[:, :2] = a[:, -2:] = (255, 255, 255, 255); FLAG[(i, h)] = a
     return FLAG[(i, h)]
@@ -179,7 +180,7 @@ def frame(fi):
         cv2.polylines(fr, pts, True, (255, 220, 60), int(3 + 2 * pul), cv2.LINE_AA, shift=2)
         X, Y = g2o(*CEN[i]); cv2.circle(fr, (int(X), int(Y)), int(6 + 6 * pul), (255, 70, 60), -1, cv2.LINE_AA)
         # flag card right side
-        a = ease((t - te) / 0.25); fl = flag(i, 120); nm = T_(('nm', i), names[i], 30, stroke=3, sc=(10, 15, 30))
+        a = ease((t - te) / 0.25); fl = flag(i, 120); nm = T_(('nm', i), NAME[i], 30, stroke=3, sc=(10, 15, 30))
         cw = max(fl.shape[1], nm.shape[1]) + 30; x0 = OW - 20 - cw + (1 - a) * 300; y0 = 120
         rect(fr, x0, y0, x0 + cw, y0 + 190, (15, 20, 40), 0.75); paste(fr, fl, x0 + (cw - fl.shape[1]) / 2, y0 + 12); paste(fr, nm, x0 + (cw - nm.shape[1]) / 2, y0 + 140)
     # panels
@@ -208,7 +209,7 @@ def frame(fi):
         rect(fr, 0, 0, OW, OH, (10, 12, 26), 0.6)
         im = T_('a1', '100 حاكم من التعليقات', 56, col=(255, 215, 90), stroke=4, sc=(0, 0, 0)); paste(fr, im, OW / 2 - im.shape[1] / 2, 170)
         im = T_('a2', 'كل واحد يحكم مدينة', 40, stroke=3); paste(fr, im, OW / 2 - im.shape[1] / 2, 260)
-        im = T_('a3', 'جزيرة المروسية ممنوعة', 40, col=(255, 120, 110), stroke=3); paste(fr, im, OW / 2 - im.shape[1] / 2, 330)
+        im = T_('a3', 'جزيرة الماريثون كلها ممنوعة', 40, col=(255, 120, 110), stroke=3); paste(fr, im, OW / 2 - im.shape[1] / 2, 330)
     # title
     if t < HEAD + 4:
         a = min(1, t / 0.6) * (1 - ease((t - HEAD - 2.5) / 1.5))
@@ -231,9 +232,9 @@ if __name__ == '__main__':
     if not os.path.exists(aud) or '--audio' in sys.argv:
         fl = WD + '/concat.txt'
         with open(fl, 'w') as f:
-            for s in SEGS: f.write(f"file '{WD}/w_{s['k']:02d}.wav'\n")
+            for s in SEGS: f.write(f"file '{WD}/{s['wf']}'\n")
         parts = ''.join(f"[{j}:a]adelay={int(s['t'] * 1000)}|{int(s['t'] * 1000)}[a{j}];" for j, s in enumerate(SEGS))
-        cmd = ['ffmpeg', '-y', '-v', 'error'] + sum([['-i', f"{WD}/w_{s['k']:02d}.wav"] for s in SEGS], []) + ['-filter_complex', parts + ''.join(f'[a{j}]' for j in range(len(SEGS))) + f'amix=inputs={len(SEGS)}:normalize=0,apad,atrim=0:{TOTAL}[o]', '-map', '[o]', '-ar', '24000', aud]
+        cmd = ['ffmpeg', '-y', '-v', 'error'] + sum([['-i', f"{WD}/{s['wf']}"] for s in SEGS], []) + ['-filter_complex', parts + ''.join(f'[a{j}]' for j in range(len(SEGS))) + f'amix=inputs={len(SEGS)}:normalize=0,apad,atrim=0:{TOTAL}[o]', '-map', '[o]', '-ar', '24000', aud]
         subprocess.run(cmd, check=True)
     NF = int(TOTAL * FPS); lim = int(sys.argv[1]) if len(sys.argv) > 1 and sys.argv[1].isdigit() else NF
     out = sys.argv[2] if len(sys.argv) > 2 else 'videos/welcome.mp4'
