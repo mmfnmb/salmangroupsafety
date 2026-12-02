@@ -5,7 +5,7 @@ from multiprocessing import Pool
 import war_video as V
 from war_video import canon, view, sc, chip, label, badge, put, spr, panel, boom, redx, ease, font, W, H
 from ep6_video import T, D, bar, stars, icon, particles
-FPS = 15
+FPS = 10
 canon.verify()
 WD = V.SC + '/ep8'
 LINES = [l.rstrip('\n').split('|', 1)[1] for l in open(WD + '/lines.txt', encoding='utf-8') if l.strip()]
