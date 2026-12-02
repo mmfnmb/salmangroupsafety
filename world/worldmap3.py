@@ -229,6 +229,7 @@ def render(g, out, title):
         rd.line([(da[0] * S, da[1] * S), (db[0] * S, db[1] * S)], fill=(255, 255, 255), width=26); rd.line([(da[0] * S, da[1] * S), (db[0] * S, db[1] * S)], fill=(25, 25, 25), width=15)
         np.save('world_river.npy', RIVER); np.save('world_dam.npy', np.array([dx0, dy0]))
         DAM = (dx0, dy0); km = int(len(RIVER) * .62); NILE = (RIVER[km][0], RIVER[km][1] - 34)
+    if g is cur: base.save('world_now_clean.png')   # same map without any text (for videos)
     d = ImageDraw.Draw(base)
     for nm, x, y, s in SEAS: d.text((x * S, y * S), nm, font=F(s * S // 2 + 6), fill=(225, 238, 255), anchor='mm')
     for i in list(range(100)) + [254]:   # country names, sized by area
