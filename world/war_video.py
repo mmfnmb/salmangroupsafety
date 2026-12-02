@@ -4,6 +4,8 @@ from PIL import Image, ImageDraw, ImageFont, ImageFilter
 import scipy.ndimage as ndi
 from multiprocessing import Pool
 import battle_preview as BP
+import canon
+canon.verify()   # stops if the approved map changed
 SC = '/tmp/claude-0/-home-user-salmangroupsafety/7ce9c50f-8346-5974-b8fd-8561ff8cce2a/scratchpad/cball'; WD = SC + '/war3'
 HERE = os.path.dirname(os.path.abspath(__file__)); ST = os.path.join(HERE, 'stickers'); FONT = SC + '/news/Cairo.ttf'
 W, H, FPS = 1280, 720, 24; GAP = .55; T0 = 1.2
@@ -17,9 +19,12 @@ MAIN = t + 1.0
 SCD = [DUR[i] + GAP for i in range(len(LINES))]
 def ease(x): x = min(1, max(0, x)); return x * x * (3 - 2 * x)
 # ---------------------------------------------------------------- assets
-MAP = Image.open(os.path.join(HERE, 'world_now_clean.png')).convert('RGB'); GN = np.load(os.path.join(HERE, 'world_grid_now.npy'))
+MAP = Image.open(os.path.join(HERE, 'world_now_clean.png')).convert('RGB'); GN = canon.GN
 RIVER = np.load(os.path.join(HERE, 'world_river.npy')); DAM = tuple(np.load(os.path.join(HERE, 'world_dam.npy')))
-J, C, M, G = (838, 937), (507, 966), (700, 917), (1067, 930); NOR, RIV, CAR, FORT, HOT, NIS = (766, 394), (383, 330), (889, 266), (1697, 251), (698, 394), (818, 29)
+P = canon.pos; IX = canon.idx
+J, C, M, G = P('مملكة جبالون'), P('دوقية البلور'), P('إمبراطورية النيزك'), P('إمبراطورية الذهب')
+NOR, RIV, CAR, FORT, HOT, NIS = P('جمهورية نوريان'), P('جمهورية الأنهار'), P('سلطنة القوافل'), P('مملكة الحصون'), P('سلطنة الرياح الحارة'), P('اتحاد الجزر الشمالية')
+JAB, CRY, MET = IX('مملكة جبالون'), IX('دوقية البلور'), IX('إمبراطورية النيزك'); I_NOR, I_RIV, I_CAR = IX('جمهورية نوريان'), IX('جمهورية الأنهار'), IX('سلطنة القوافل'); I_FORT, I_HOT, I_NIS = IX('مملكة الحصون'), IX('سلطنة الرياح الحارة'), IX('اتحاد الجزر الشمالية')
 TGT = (470, 975); CTRL = (660, 690)
 _m = {}
 def mask(ids, edge=0):
@@ -102,7 +107,7 @@ def panel(base_c=(1000, 575), w=2000):
 # ---------------------------------------------------------------- scenes: f(lt, d) -> (image, shake)
 def s_title(lt, d):
     u = ease(lt / d); im, v = view(800, 800 + 0, 1900 - 1000 * u); a = min(1, lt / .8)
-    chip(im, 'حرب النيل', W // 2, 250, 130, (255, 215, 90)); put(im, badge(60, 120), 330, 470); put(im, badge(26, 120), 950, 470); label(im, '×', W // 2, 470, 90)
+    chip(im, 'حرب النيل', W // 2, 250, 130, (255, 215, 90)); put(im, badge(JAB, 120), 330, 470); put(im, badge(CRY, 120), 950, 470); label(im, '×', W // 2, 470, 90)
     label(im, 'مملكة جبالون', 330, 570, 32); label(im, 'دوقية البلور', 950, 570, 32); return im, 0
 def s_well(lt, d):
     im, v = view(560, 960, 420); x, y = sc(tuple(RIVER[0]), v); r = 70 + 14 * math.sin(lt * 5); ov = Image.new('RGBA', im.size, (0, 0, 0, 0)); ImageDraw.Draw(ov).ellipse((x - r, y - r, x + r, y + r), outline=(255, 240, 80, 255), width=8); im.alpha_composite(ov)
@@ -120,18 +125,18 @@ def s_river(lt, d):
     for k in range(40):
         uu = (k / 40 + lt * .15) % 1
         if uu <= u + .05: x, y = sc(river_at(uu), v); d_.ellipse((x - 7, y - 7, x + 7, y + 7), fill=(255, 255, 255, 230), outline=(30, 90, 220, 255), width=3)
-    for idx, p, nm in ((26, C, 'البلور'), (99, M, 'النيزك'), (60, J, 'جبالون')):
+    for idx, p, nm in ((CRY, C, 'البلور'), (MET, M, 'النيزك'), (JAB, J, 'جبالون')):
         x, y = sc(p, v)
         if -80 < x < W + 80: put(im, badge(idx, 70), x, y - 110); label(im, nm, x, y - 160, 26)
     chip(im, 'النيل يعبر النيزك ويصل لجبالون', W // 2, 90, 32); return im, 0
 def s_desert(lt, d):
-    im, v = view(840, 940, 400); tint(im, v, [60], (230, 190, 90), .45); x, y = sc(J, v); put(im, badge(60, 100), x, y - 100); chip(im, '70% صحراء', W // 2, 90, 44, (255, 220, 120))
+    im, v = view(840, 940, 400); tint(im, v, [JAB], (230, 190, 90), .45); x, y = sc(J, v); put(im, badge(JAB, 100), x, y - 100); chip(im, '70% صحراء', W // 2, 90, 44, (255, 220, 120))
     chip(im, 'النيل: مصدر الماء الكبير الوحيد', W // 2, 170, 32); [put(im, spr('icon_well.png', .0001), 0, 0) for _ in []]; return im, 0
 def s_oil(lt, d):
     im, v = view(680, 940, 720); a, b = sc(J, v), sc(C, v); arrow(im, (a[0] - 30, a[1] - 20), (b[0] + 40, b[1] - 20), 50)
     for k in range(5):
         u = (lt * .35 + k * .2) % 1; put(im, spr('icon_barrel.png', .22), a[0] + (b[0] - a[0]) * u, a[1] - 60 + (b[1] - a[1]) * u)
-    put(im, badge(60, 80), a[0], a[1] - 130); put(im, badge(26, 80), b[0], b[1] - 130); label(im, 'جبالون', a[0], a[1] - 190, 26); label(im, 'البلور', b[0], b[1] - 190, 26); chip(im, '500,000 طن نفط كل شهر', W // 2, 90, 36, (255, 215, 90)); return im, 0
+    put(im, badge(JAB, 80), a[0], a[1] - 130); put(im, badge(CRY, 80), b[0], b[1] - 130); label(im, 'جبالون', a[0], a[1] - 190, 26); label(im, 'البلور', b[0], b[1] - 190, 26); chip(im, '500,000 طن نفط كل شهر', W // 2, 90, 36, (255, 215, 90)); return im, 0
 def s_energy(lt, d):
     im, v = panel(); items = [('icon_barrel.png', .55, 'نفط'), ('icon_bolt.png', .75, 'كهرباء'), ('icon_wifi.png', .9, 'واي فاي وإنترنت')]
     for k, (n, s, nm) in enumerate(items):
@@ -139,16 +144,16 @@ def s_energy(lt, d):
         if a > 0:
             x = 260 + k * 380; put(im, spr(n, s * (0.6 + .4 * a)), x, 330); label(im, nm, x, 520, 40)
             if k: arrow(im, (x - 260, 330), (x - 120, 330), 54)
-    put(im, badge(26, 90), W // 2, 110); chip(im, 'دوقية البلور', W // 2, 190, 28); return im, 0
+    put(im, badge(CRY, 90), W // 2, 110); chip(im, 'دوقية البلور', W // 2, 190, 28); return im, 0
 def s_dam(lt, d):
     im, v = view(600, 950, 560); x, y = sc(DAM, v); a = ease(lt / 1.2); put(im, spr('icon_dam_closed.png', .32 * a + .01), x, y - 10 + (1 - a) * -80)
     red = ease((lt - d * .45) / .6); a2, b2 = sc(J, v), sc(C, v)
     if red > 0:
         arrow(im, (a2[0] - 20, a2[1] - 70), (b2[0] + 60, b2[1] - 70), 44); redx(im, (a2[0] + b2[0]) / 2, a2[1] - 70)
-        tint(im, v, [26], (0, 0, 10), .6 * red); chip(im, 'قطع النفط: ظلام وعزلة', W // 2, 170, 34, (255, 120, 110))
-    chip(im, 'بنت البلور سدا على النيل', W // 2, 90, 34); xc, yc = sc(C, v); xj, yj = sc(J, v); put(im, badge(26, 80), xc, yc - 130); label(im, 'البلور', xc, yc - 190, 26); put(im, badge(60, 80), xj, yj - 130); label(im, 'جبالون', xj, yj - 190, 26); return im, 0
+        tint(im, v, [CRY], (0, 0, 10), .6 * red); chip(im, 'قطع النفط: ظلام وعزلة', W // 2, 170, 34, (255, 120, 110))
+    chip(im, 'بنت البلور سدا على النيل', W // 2, 90, 34); xc, yc = sc(C, v); xj, yj = sc(J, v); put(im, badge(CRY, 80), xc, yc - 130); label(im, 'البلور', xc, yc - 190, 26); put(im, badge(JAB, 80), xj, yj - 130); label(im, 'جبالون', xj, yj - 190, 26); return im, 0
 def s_nuke(lt, d):
-    p = .55 * ease(lt / d * 1.05); im, v = view(680, 860, 900); put(im, badge(60, 80), *sc(J, v)); put(im, badge(26, 80), *sc(C, v)); label(im, 'جبالون', sc(J, v)[0], sc(J, v)[1] + 62, 26); label(im, 'البلور', sc(C, v)[0], sc(C, v)[1] + 62, 26); chip(im, 'صاروخ نووي واحد', W // 2, 90, 44, (255, 120, 110)); chip(im, 'صنعوه في 1500 سنة', W // 2, 165, 32)
+    p = .55 * ease(lt / d * 1.05); im, v = view(680, 860, 900); put(im, badge(JAB, 80), *sc(J, v)); put(im, badge(CRY, 80), *sc(C, v)); label(im, 'جبالون', sc(J, v)[0], sc(J, v)[1] + 62, 26); label(im, 'البلور', sc(C, v)[0], sc(C, v)[1] + 62, 26); chip(im, 'صاروخ نووي واحد', W // 2, 90, 44, (255, 120, 110)); chip(im, 'صنعوه في 1500 سنة', W // 2, 165, 32)
     draw_nuke(im, v, p, .16); return im, 0
 def s_aa(lt, d):
     p = .55 + .30 * (lt / d); im, v = view(600, 930, 520); xs = [(470, 1000), (540, 1005)]
@@ -157,10 +162,10 @@ def s_aa(lt, d):
         a = xs[k % 2]; sa = sc((a[0], a[1] - 12), v); tg = sc((560 + 30 * k, 840 + 6 * k), v); u = (lt - ft) / .9
         if 0 <= u <= 1: put(im, spr('missile_small.png', .1, False, 70), sa[0] + (tg[0] - sa[0]) * u, sa[1] + (tg[1] - sa[1]) * u)
         boom(im, lt, ft + .9, tg[0], tg[1], 90)
-    put(im, badge(26, 70), *sc((450, 940), v)); draw_nuke(im, v, p, .2); chip(im, 'الدفاع الجوي للبلور: فشل', W // 2, 90, 36, (255, 120, 110)); return im, 0
+    put(im, badge(CRY, 70), *sc((450, 940), v)); draw_nuke(im, v, p, .2); chip(im, 'الدفاع الجوي للبلور: فشل', W // 2, 90, 36, (255, 120, 110)); return im, 0
 def s_scatter(lt, d):
     im, v = view(1000, 575, 2000); tg = sc((520, 930), v)
-    for p, nm, idx in ((RIV, 'الأنهار', 54), (NOR, 'نوريان', 1)):
+    for p, nm, idx in ((RIV, 'الأنهار', I_RIV), (NOR, 'نوريان', I_NOR)):
         s = sc(p, v); arrow(im, (s[0], s[1] + 40), (tg[0] - 20, tg[1] - 30), 48); put(im, badge(idx, 96), s[0], s[1]); label(im, nm, s[0], s[1] + 68, 30)
     u = ease((lt - 1.2) / 2.0)
     for k, a in enumerate((-35, 0, 35)):
@@ -168,31 +173,31 @@ def s_scatter(lt, d):
     chip(im, 'نوريان والأنهار: دفاع جوي ضخم', W // 2, 80, 34); chip(im, 'شتتوا الصاروخ فبقى أضعف', W // 2, 150, 34, (255, 220, 90)); return im, 0
 HIT_T = 2.6
 def s_hit(lt, d):
-    p = .85 + .15 * min(1, lt / HIT_T); im, v = view(500, 950, 380); tint(im, v, [26], (200, 230, 255), .35)
+    p = .85 + .15 * min(1, lt / HIT_T); im, v = view(500, 950, 380); tint(im, v, [CRY], (200, 230, 255), .35)
     if lt < HIT_T: draw_nuke(im, v, p, .3)
     else:
         x, y = sc(TGT, v); boom(im, lt, HIT_T, x, y, 420, .1); fl = max(0, 1 - (lt - HIT_T) / .6); im.alpha_composite(Image.new('RGBA', (W, H), (255, 255, 255, int(255 * fl))))
-    put(im, badge(26, 90), 130, 160); label(im, 'دوقية البلور', 130, 235, 28); chip(im, 'منطقة جليدية خالية', W // 2, 90, 40); return im, (10 if HIT_T < lt < HIT_T + .5 else 0)
+    put(im, badge(CRY, 90), 130, 160); label(im, 'دوقية البلور', 130, 235, 28); chip(im, 'منطقة جليدية خالية', W // 2, 90, 40); return im, (10 if HIT_T < lt < HIT_T + .5 else 0)
 def s_after(lt, d):
-    im, v = view(500, 950, 380); tint(im, v, [26], (60, 60, 70), .55); x, y = sc(TGT, v)
+    im, v = view(500, 950, 380); tint(im, v, [CRY], (60, 60, 70), .55); x, y = sc(TGT, v)
     for k in range(4): put(im, spr('tank_explosion7.png', 3.2 + k * .9, False, 0, 'kenney'), x + (k - 1.5) * 70, y - 20 - 12 * math.sin(lt * 2 + k))
-    put(im, badge(26, 90), 130, 160); label(im, 'دوقية البلور', 130, 235, 28); chip(im, 'دمّر معظم أراضيها', W // 2, 90, 38); chip(im, 'لكنها كلها خالية من الناس', W // 2, 165, 34, (255, 220, 90)); return im, 0
+    put(im, badge(CRY, 90), 130, 160); label(im, 'دوقية البلور', 130, 235, 28); chip(im, 'دمّر معظم أراضيها', W // 2, 90, 38); chip(im, 'لكنها كلها خالية من الناس', W // 2, 165, 34, (255, 220, 90)); return im, 0
 def world_badges(im, v, items):
     for p, nm, idx in items:
         s = sc(p, v); put(im, badge(idx, 96), *s); label(im, nm, s[0], s[1] + 68, 30)
 def s_caravans(lt, d):
     im, v = view(1000, 575, 2000); a, b, jj = sc(CAR, v), sc(NOR, v), sc(J, v); u = ease(lt / 1.2)
     ImageDraw.Draw(im).line((a[0], a[1], jj[0], jj[1]), fill=(255, 255, 255, 200), width=6); arrow(im, (a[0] - 10, a[1] + 10), (a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u), 50)
-    world_badges(im, v, ((CAR, 'القوافل', 13), (NOR, 'نوريان', 1), (J, 'جبالون', 60))); chip(im, 'القوافل (حليفة جبالون) تهدد نوريان', W // 2, 80, 34); return im, 0
+    world_badges(im, v, ((CAR, 'القوافل', I_CAR), (NOR, 'نوريان', I_NOR), (J, 'جبالون', JAB))); chip(im, 'القوافل (حليفة جبالون) تهدد نوريان', W // 2, 80, 34); return im, 0
 def s_noryan(lt, d):
     im, v = view(1000, 575, 2000); a, b, jj = sc(CAR, v), sc(NOR, v), sc(J, v); ImageDraw.Draw(im).line((a[0], a[1], jj[0], jj[1]), fill=(255, 255, 255, 200), width=6)
-    arrow(im, (a[0] - 10, a[1] + 10), b, 50); redx(im, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2); world_badges(im, v, ((CAR, 'القوافل', 13), (NOR, 'نوريان', 1), (J, 'جبالون', 60)))
+    arrow(im, (a[0] - 10, a[1] + 10), b, 50); redx(im, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2); world_badges(im, v, ((CAR, 'القوافل', I_CAR), (NOR, 'نوريان', I_NOR), (J, 'جبالون', JAB)))
     chip(im, 'القوة متقاربة', W // 2, 80, 36); chip(im, 'نوريان: لا ضرب ولا تدخل', W // 2, 150, 34, (255, 220, 90)); return im, 0
 def s_factory(lt, d):
-    im, v = panel(); put(im, spr('tank2_heavy_jab.png', .5), 330, 450, 'cc'); put(im, badge(60, 90), 330, 150); label(im, 'جودة عالية', 330, 620, 36)
+    im, v = panel(); put(im, spr('tank2_heavy_jab.png', .5), 330, 450, 'cc'); put(im, badge(JAB, 90), 330, 150); label(im, 'جودة عالية', 330, 620, 36)
     n = int(min(10, lt / d * 12))
     for k in range(n): put(im, spr('tank2_light_cry.png', .27), 780 + (k % 2) * 215, 250 + (k // 2) * 90)
-    put(im, badge(26, 90), 890, 110); label(im, 'جودة أقل', 890, 640, 36); label(im, '1 : 10', W // 2, 80, 80); return im, 0
+    put(im, badge(CRY, 90), 890, 110); label(im, 'جودة أقل', 890, 640, 36); label(im, '1 : 10', W // 2, 80, 80); return im, 0
 def s_march(lt, d):
     u = ease((lt - .3) / (d - 1)); im, v = view(700, 925, 860)
     for gx, gy, s_ in ((716, 905, .3), (742, 930, .26)): put(im, spr('pine_cluster.png', s_), *sc((gx, gy + 14), v), 'cc')
@@ -209,7 +214,7 @@ BADRO_T = [.2, .9, 1.6]
 def s_win(lt, d):
     cut = d * .42
     if lt < cut: return forest(6.4 + lt / cut * 2.6)
-    lt2 = lt - cut; im, v = view(790, 930, 700); tint(im, v, [60], (60, 110, 230), .55 * ease((lt2 - 1.5) / 2.0), 22)
+    lt2 = lt - cut; im, v = view(790, 930, 700); tint(im, v, [JAB], (60, 110, 230), .55 * ease((lt2 - 1.5) / 2.0), 22)
     for k, t0 in enumerate(BADRO_T):
         a = sc((600, 900 + 24 * k), v); b = sc((820 + 14 * k, 925 + 8 * k), v); u = (lt2 - t0) / .9
         if 0 <= u <= 1: put(im, spr('missile_badrojin.png', .16, False, -4), a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u)
@@ -217,16 +222,16 @@ def s_win(lt, d):
     chip(im, 'ثلاثة صواريخ بدروجين', W // 2, 80, 38, (150, 255, 90)); chip(im, 'احتلت حدود جبالون (مش كلها)', W // 2, 150, 32); return im, 0
 def s_fort(lt, d):
     im, v = view(1000, 575, 2000); tg = sc((560, 940), v)
-    for p, nm, idx in ((FORT, 'الحصون', 66), (HOT, 'الرياح الحارة', 15), (NIS, 'الجزر الشمالية', 25)):
+    for p, nm, idx in ((FORT, 'الحصون', I_FORT), (HOT, 'الرياح الحارة', I_HOT), (NIS, 'الجزر الشمالية', I_NIS)):
         s = sc(p, v); arrow(im, (s[0], s[1] + 40), (tg[0] + 10, tg[1] - 40), 40); put(im, badge(idx, 96), *s); label(im, nm, s[0], s[1] + 68, 28)
     chip(im, 'الحصون + الرياح الحارة + الجزر الشمالية', W // 2, 80, 32); chip(im, 'تهدئة الوضع', W // 2, 145, 36, (255, 220, 90)); return im, 0
 def s_peace(lt, d):
     im, v = panel((700, 940), 1300); u = ease(lt / .8); put(im, spr('icon_scroll.png', .95 * u + .05), W // 2, 380)
-    for k, idx in enumerate((66, 15, 25)): put(im, badge(idx, 80), 420 + k * 220, 90)
-    put(im, badge(60, 110), 220, 400); put(im, badge(26, 110), 1060, 400); chip(im, 'معاهدة سلام', W // 2, 210, 40, (60, 40, 20)) if False else None
+    for k, idx in enumerate((I_FORT, I_HOT, I_NIS)): put(im, badge(idx, 80), 420 + k * 220, 90)
+    put(im, badge(JAB, 110), 220, 400); put(im, badge(CRY, 110), 1060, 400); chip(im, 'معاهدة سلام', W // 2, 210, 40, (60, 40, 20)) if False else None
     chip(im, 'معاهدة سلام', W // 2, 600, 42, (255, 220, 90)); chip(im, 'استقرار لأول مرة.. لفترة', W // 2, 665, 28); return im, 0
 def s_t1(lt, d):
-    im, v = panel((700, 940), 1300); op = lt > d * .4; put(im, spr('icon_dam_open.png' if op else 'icon_dam_closed.png', 1.35), W // 2, 380); put(im, badge(26, 100), 200, 150)
+    im, v = panel((700, 940), 1300); op = lt > d * .4; put(im, spr('icon_dam_open.png' if op else 'icon_dam_closed.png', 1.35), W // 2, 380); put(im, badge(CRY, 100), 200, 150)
     chip(im, '1. البلور تفتح سد النيل', W // 2, 620, 40, (255, 220, 90)); return im, 0
 def s_t2(lt, d):
     im, v = panel((700, 940), 1300); put(im, spr('icon_barrel.png', .75), 280, 360); label(im, '500,000', 280, 540, 46)
@@ -234,12 +239,26 @@ def s_t2(lt, d):
     for k in range(n): put(im, spr('icon_barrel.png', .75), 760 + k * 150, 360)
     label(im, '1,500,000', 910, 540, 46); label(im, 'طن كل شهر', W // 2, 610, 34); chip(im, '2. النفط 3 أضعاف', W // 2, 90, 40, (255, 220, 90)); return im, 0
 def s_t3(lt, d):
-    im, v = view(700, 940, 760); tint(im, v, [60], (60, 110, 230), .6 * ease(lt / d * 1.3))
-    a, b = sc(J, v), sc(C, v); arrow(im, (a[0] - 40, a[1] - 90), (b[0] + 60, b[1] - 90), 50); put(im, badge(60, 90), a[0], a[1] - 160); put(im, badge(26, 90), b[0], b[1] - 160)
+    im, v = view(700, 940, 760); tint(im, v, [JAB], (60, 110, 230), .6 * ease(lt / d * 1.3))
+    a, b = sc(J, v), sc(C, v); arrow(im, (a[0] - 40, a[1] - 90), (b[0] + 60, b[1] - 90), 50); put(im, badge(JAB, 90), a[0], a[1] - 160); put(im, badge(CRY, 90), b[0], b[1] - 160)
     label(im, 'جبالون', a[0], a[1] - 220, 26); label(im, 'البلور', b[0], b[1] - 220, 26); chip(im, '3. معظم أراضي جبالون للبلور', W // 2, 90, 38, (255, 220, 90)); return im, 0
 def s_end(lt, d):
     im, v = panel((700, 940), 1300); chip(im, 'هل ستدوم هذه المعاهدة؟', W // 2, 300, 58, (255, 220, 90)); chip(im, 'اكتبوا رأيكم في التعليقات', W // 2, 400, 40); return im, 0
-SCENES = [s_title, s_well, s_water, s_river, s_desert, s_oil, s_energy, s_dam, s_nuke, s_aa, s_scatter, s_hit, s_after, s_caravans, s_noryan, s_factory, s_march, s_forest, s_win, s_fort, s_peace, s_t1, s_t2, s_t3, s_end]
+
+def s_support(lt, d):
+    im, v = panel((700, 940), 1300); u = ease(lt / .6); put(im, spr('star_white.png', .9, False, 0, 'kenney_icons'), W // 2, 300); redx(im, W // 2, 300, 95) if False else None
+    chip(im, 'الفيديو اللي قبل ده: دعم قليل', W // 2, 520, 44, (255, 160, 140)); return im, 0
+def s_contest(lt, d):
+    im, v = panel((700, 940), 1300); put(im, spr('trophy_white.png', 1.1 + .05 * math.sin(lt * 4), False, 0, 'kenney_icons'), W // 2, 250)
+    chip(im, 'مسابقة', W // 2, 440, 56, (255, 220, 90)); a = int(min(3, lt / d * 4.5))
+    for k, nm in enumerate(('لايكات', 'اشتراكات', 'تعليقات')):
+        if k < a: chip(im, nm, 300 + k * 340, 540, 40)
+    if lt > d * .7: chip(im, 'أكتر دولة: الأفضلية دايمًا', W // 2, 625, 40, (255, 220, 90))
+    return im, 0
+def s_pick(lt, d):
+    im, v = panel((700, 940), 1300); put(im, spr('trophy_white.png', .9, False, 0, 'kenney_icons'), W // 2, 220); chip(im, 'نختار من التعليقات واحد من الدولة دي', W // 2, 400, 40)
+    chip(im, 'يعمل دولة في عالمنا', W // 2, 480, 48, (255, 220, 90)); chip(im, 'تابعونا في الفيديو القادم', W // 2, 600, 34); return im, 0
+SCENES = [s_title, s_well, s_water, s_river, s_desert, s_oil, s_energy, s_dam, s_nuke, s_aa, s_scatter, s_hit, s_after, s_caravans, s_noryan, s_factory, s_march, s_forest, s_win, s_fort, s_peace, s_t1, s_t2, s_t3, s_end, s_support, s_contest, s_pick]
 def subtitle(im, text):
     f = ImageFont.truetype(FONT, 30, layout_engine=ImageFont.Layout.RAQM); f.set_variation_by_name('Bold'); words = text.split(); rows = []; cur = ''
     for wd in words:
