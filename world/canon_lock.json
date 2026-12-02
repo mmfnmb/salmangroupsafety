@@ -1,0 +1,11 @@
+{
+ "names.txt": "c2585ea611a98a3ff409dac07baff4a8b69ad867172baf1698da67cf01a7b3d7",
+ "world_meta.json": "2624778fcc9e76c6d4aca503fb82aeaf09a35c8c85030b39682d784bc72b26bf",
+ "world_grid_now.npy": "245cfef4d6537058734070f8d415396c9b209179a1319048ad4541185eee6afc",
+ "world_grid_before.npy": "c7745843d0314dda8a4f8fec7a402858cf9d054e4c82addb722ed6d29ff8e94d",
+ "world_now_clean.png": "f9a8635d08fcb47c0544ab7bcfb0d3bbff7582ee9562067f73aab11c2912f966",
+ "world_now.png": "554390fc35a5992dc54d24a19bd62a5bbcf6effab6157779eb02d0c3bbec3620",
+ "world_before.png": "7d03aed7a3f82eec15ac053e1226d6ea89aa79e39177568370bd88965bdca997",
+ "world_river.npy": "b55d73b57068e287f1fb8d94ad39ab5578f3a6f3c03f05b3928e73d9a086bcb6",
+ "world_dam.npy": "c2b4228fb3dfa4d904fd4886851ed06b28795c7fd4a86c5a4897ed8277280616"
+}

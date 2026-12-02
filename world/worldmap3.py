@@ -196,6 +196,17 @@ P = np.array([(x, y) for y, x in path], np.float32); P = ndi.gaussian_filter1d(P
 tang = np.gradient(P, axis=0); nrm = np.stack([-tang[:, 1], tang[:, 0]], 1); nrm /= np.linalg.norm(nrm, axis=1, keepdims=True) + 1e-6
 RIVER = P + nrm * (np.sin(np.linspace(0, len(P) / 9, len(P))) * 3)[:, None]
 print('river len', len(RIVER), RIVER.min(0), RIVER.max(0)); print('river from', cur[int(RIVER[0][1]), int(RIVER[0][0])], 'to', cur[int(RIVER[-1][1]), int(RIVER[-1][0])], 'via', sorted(set(int(cur[int(y), int(x)]) for x, y in RIVER)))
+def despeck(g):   # tiny stray pieces of a country join the neighbour they touch (or become sea)
+    for i in range(100):
+        if i in ISLE_MASK or names[i].startswith('جزر') or 'الجزر' in names[i]: continue
+        lab, k = ndi.label(g == i)
+        if k <= 1: continue
+        sizes = np.bincount(lab.ravel())[1:]; big = np.argmax(sizes) + 1
+        for j in range(1, k + 1):
+            if j == big or sizes[j - 1] > 60: continue
+            frag = lab == j; ring = ndi.binary_dilation(frag, iterations=2) & ~frag; nb = g[ring]; nb = nb[nb != i]
+            g[frag] = np.bincount(nb).argmax() if len(nb) else 255
+despeck(pre); despeck(cur)
 np.save('world_grid_before.npy', pre); np.save('world_grid_now.npy', cur)
 # ---- render ----
 FC = {}
