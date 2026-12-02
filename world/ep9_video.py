@@ -50,10 +50,8 @@ def star(d, cx, cy, r, col=(255, 255, 255, 255), rot=-90):
         rr = r if i % 2 == 0 else r * .42; a = math.radians(rot + i * 36); pts.append((cx + rr * math.cos(a), cy + rr * math.sin(a)))
     d.polygon(pts, fill=col)
 def zflag(im, x, y, w, h):
-    d = D(im); d.rectangle((x, y, x + w, y + h), fill=(30, 140, 60, 255), outline=(15, 20, 35, 255), width=5); cx, cy = x + w / 2, y + h / 2
-    for i in range(20): a = i * 2 * math.pi / 20; star(d, cx + math.cos(a) * h * .40, cy + math.sin(a) * h * .40, h * .055)
-    for i in range(10): a = i * 2 * math.pi / 10 + .3; star(d, cx + math.cos(a) * h * .22, cy + math.sin(a) * h * .22, h * .045)
-    star(d, cx, cy, h * .10)
+    d = D(im); d.rectangle((x, y, x + w, y + h), fill=(135, 206, 250, 255), outline=(15, 20, 35, 255), width=5); cx, cy = x + w / 2, y + h / 2
+    for i in range(17): a = i * 2 * math.pi / 17 - math.pi / 2; star(d, cx + math.cos(a) * h * .34, cy + math.sin(a) * h * .34, h * .085)
 def cloud_still(k): return Image.open(f'{WD}/cloud_{"abc"[k]}.png').convert('RGBA').resize((W, H))
 def worldview(w=2000): return view(1000, 575, w)
 def pins(im, v, names, size=70):
