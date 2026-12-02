@@ -262,7 +262,7 @@ def mix(path):
         if 0 <= s0 < len(a): e = min(len(a), s0 + len(x)); a[s0:e] += x[:e - s0]
     for i in range(len(LINES)):
         with wave.open(f'{WD}/v_{i:02d}.wav') as w: x = np.frombuffer(w.readframes(w.getnframes()), np.int16).astype(np.float32) / 32768
-        add(START[i], x)
+        x = np.tanh(x * 2.2) * 0.95; add(START[i], x)
     def drip(t0): n = int(.12 * SR); tt = np.arange(n) / SR; add(t0, (np.sin(2 * np.pi * (900 + 1500 * np.exp(-tt * 40)) * tt) * np.exp(-tt * 40) * .25).astype(np.float32))
     def at(sec, k): return next(START[i] for i in range(len(LINES)) if SEC[i] == sec and KIDX[i] == k)
     for sec, k in (('cycle', 0), ('cycle', 1), ('cycle', 2), ('t1', 2), ('t2', 2), ('t4', 1)):
