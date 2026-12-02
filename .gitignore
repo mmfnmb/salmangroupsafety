@@ -1,1 +1,3 @@
 bolt-dash/dist/world/
+__pycache__/
+*.pyc
