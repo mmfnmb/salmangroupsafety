@@ -1,0 +1,2122 @@
+[
+ {
+  "region": "North",
+  "size": "m",
+  "name": "Vedruke",
+  "ar": "ڤيدروكي",
+  "capital": "Lame",
+  "capital_ar": "لامي"
+ },
+ {
+  "region": "North",
+  "size": "m",
+  "name": "Leteme",
+  "ar": "ليتيمي",
+  "capital": "Derho",
+  "capital_ar": "ديرهو"
+ },
+ {
+  "region": "North",
+  "size": "l",
+  "name": "Golodal",
+  "ar": "جولودال",
+  "capital": "Dotok",
+  "capital_ar": "دوتوك"
+ },
+ {
+  "region": "North",
+  "size": "m",
+  "name": "Dahode",
+  "ar": "داهودي",
+  "capital": "Tesu",
+  "capital_ar": "تيسو"
+ },
+ {
+  "region": "North",
+  "size": "m",
+  "name": "Luvuve",
+  "ar": "لوڤوڤي",
+  "capital": "Mehe",
+  "capital_ar": "ميهي"
+ },
+ {
+  "region": "North",
+  "size": "s",
+  "name": "Temthok",
+  "ar": "تيمثوك",
+  "capital": "Mode",
+  "capital_ar": "مودي"
+ },
+ {
+  "region": "North",
+  "size": "s",
+  "name": "Deral",
+  "ar": "ديرال",
+  "capital": "Huhed",
+  "capital_ar": "هوهيد"
+ },
+ {
+  "region": "North",
+  "size": "m",
+  "name": "Dentevu",
+  "ar": "دينتيڤو",
+  "capital": "Metod",
+  "capital_ar": "ميتود"
+ },
+ {
+  "region": "North",
+  "size": "s",
+  "name": "Rolge",
+  "ar": "رولجي",
+  "capital": "Somde",
+  "capital_ar": "سومدي"
+ },
+ {
+  "region": "North",
+  "size": "s",
+  "name": "Kolo",
+  "ar": "كولو",
+  "capital": "Hava",
+  "capital_ar": "هاڤا"
+ },
+ {
+  "region": "North",
+  "size": "l",
+  "name": "Keksumheim",
+  "ar": "كيكسومهييم",
+  "capital": "Veho",
+  "capital_ar": "ڤيهو"
+ },
+ {
+  "region": "North",
+  "size": "s",
+  "name": "Megek",
+  "ar": "ميجيك",
+  "capital": "Sulok",
+  "capital_ar": "سولوك"
+ },
+ {
+  "region": "North",
+  "size": "m",
+  "name": "Geludga",
+  "ar": "جيلودجا",
+  "capital": "Hakgor",
+  "capital_ar": "هاكجور"
+ },
+ {
+  "region": "North",
+  "size": "m",
+  "name": "Mutaher",
+  "ar": "موتاهير",
+  "capital": "Vural",
+  "capital_ar": "ڤورال"
+ },
+ {
+  "region": "North",
+  "size": "m",
+  "name": "Tomvutho",
+  "ar": "تومڤوثو",
+  "capital": "Vede",
+  "capital_ar": "ڤيدي"
+ },
+ {
+  "region": "North",
+  "size": "s",
+  "name": "Ruke",
+  "ar": "روكي",
+  "capital": "Suva",
+  "capital_ar": "سوڤا"
+ },
+ {
+  "region": "North",
+  "size": "s",
+  "name": "Tekho",
+  "ar": "تيكهو",
+  "capital": "Vote",
+  "capital_ar": "ڤوتي"
+ },
+ {
+  "region": "North",
+  "size": "s",
+  "name": "Thago",
+  "ar": "ثاجو",
+  "capital": "Gege",
+  "capital_ar": "جيجي"
+ },
+ {
+  "region": "North",
+  "size": "s",
+  "name": "Theva",
+  "ar": "ثيڤا",
+  "capital": "Hete",
+  "capital_ar": "هيتي"
+ },
+ {
+  "region": "North",
+  "size": "l",
+  "name": "Thahegard",
+  "ar": "ثاهيجارد",
+  "capital": "Melme",
+  "capital_ar": "ميلمي"
+ },
+ {
+  "region": "North",
+  "size": "s",
+  "name": "Gate",
+  "ar": "جاتي",
+  "capital": "Dedu",
+  "capital_ar": "ديدو"
+ },
+ {
+  "region": "North",
+  "size": "l",
+  "name": "Samdedal",
+  "ar": "سامديدال",
+  "capital": "Gadvem",
+  "capital_ar": "جادڤيم"
+ },
+ {
+  "region": "North",
+  "size": "m",
+  "name": "Hoduva",
+  "ar": "هودوڤا",
+  "capital": "Dolu",
+  "capital_ar": "دولو"
+ },
+ {
+  "region": "North",
+  "size": "m",
+  "name": "Raveho",
+  "ar": "راڤيهو",
+  "capital": "Brekge",
+  "capital_ar": "بريكجي"
+ },
+ {
+  "region": "North",
+  "size": "l",
+  "name": "Mamugard",
+  "ar": "ماموجارد",
+  "capital": "Muthul",
+  "capital_ar": "موثول"
+ },
+ {
+  "region": "North",
+  "size": "m",
+  "name": "Kulgora",
+  "ar": "كولجورا",
+  "capital": "Sunral",
+  "capital_ar": "سونرال"
+ },
+ {
+  "region": "North",
+  "size": "l",
+  "name": "Rukugard",
+  "ar": "روكوجارد",
+  "capital": "Thehe",
+  "capital_ar": "ثيهي"
+ },
+ {
+  "region": "North",
+  "size": "s",
+  "name": "Sulse",
+  "ar": "سولسي",
+  "capital": "Radmor",
+  "capital_ar": "رادمور"
+ },
+ {
+  "region": "North",
+  "size": "s",
+  "name": "Thomko",
+  "ar": "ثومكو",
+  "capital": "Leka",
+  "capital_ar": "ليكا"
+ },
+ {
+  "region": "North",
+  "size": "s",
+  "name": "Mulmel",
+  "ar": "مولميل",
+  "capital": "Thume",
+  "capital_ar": "ثومي"
+ },
+ {
+  "region": "North",
+  "size": "m",
+  "name": "Reltolu",
+  "ar": "ريلتولو",
+  "capital": "Branke",
+  "capital_ar": "برانكي"
+ },
+ {
+  "region": "North",
+  "size": "s",
+  "name": "Rotom",
+  "ar": "روتوم",
+  "capital": "Theled",
+  "capital_ar": "ثيليد"
+ },
+ {
+  "region": "North",
+  "size": "s",
+  "name": "Solre",
+  "ar": "سولري",
+  "capital": "Sege",
+  "capital_ar": "سيجي"
+ },
+ {
+  "region": "North",
+  "size": "m",
+  "name": "Mukguta",
+  "ar": "موكجوتا",
+  "capital": "Rohuk",
+  "capital_ar": "روهوك"
+ },
+ {
+  "region": "North",
+  "size": "m",
+  "name": "Vagedle",
+  "ar": "ڤاجيدلي",
+  "capital": "Desak",
+  "capital_ar": "ديساك"
+ },
+ {
+  "region": "North",
+  "size": "l",
+  "name": "Gamlevik",
+  "ar": "جامليڤيك",
+  "capital": "Kertek",
+  "capital_ar": "كيرتيك"
+ },
+ {
+  "region": "North",
+  "size": "m",
+  "name": "Genloluk",
+  "ar": "جينلولوك",
+  "capital": "Reke",
+  "capital_ar": "ريكي"
+ },
+ {
+  "region": "North",
+  "size": "m",
+  "name": "Brurvahe",
+  "ar": "برورڤاهي",
+  "capital": "Kortha",
+  "capital_ar": "كورثا"
+ },
+ {
+  "region": "North",
+  "size": "l",
+  "name": "Tuheradal",
+  "ar": "توهيرادال",
+  "capital": "Gudur",
+  "capital_ar": "جودور"
+ },
+ {
+  "region": "North",
+  "size": "s",
+  "name": "Thamlud",
+  "ar": "ثاملود",
+  "capital": "Rodme",
+  "capital_ar": "رودمي"
+ },
+ {
+  "region": "North",
+  "size": "s",
+  "name": "Kobrer",
+  "ar": "كوبرير",
+  "capital": "Brerek",
+  "capital_ar": "بريريك"
+ },
+ {
+  "region": "North",
+  "size": "l",
+  "name": "Telakolvik",
+  "ar": "تيلاكولڤيك",
+  "capital": "Dedko",
+  "capital_ar": "ديدكو"
+ },
+ {
+  "region": "North",
+  "size": "m",
+  "name": "Ludmamsen",
+  "ar": "لودمامسين",
+  "capital": "Bramse",
+  "capital_ar": "برامسي"
+ },
+ {
+  "region": "North",
+  "size": "m",
+  "name": "Tavove",
+  "ar": "تاڤوڤي",
+  "capital": "Dondek",
+  "capital_ar": "دونديك"
+ },
+ {
+  "region": "North",
+  "size": "s",
+  "name": "Rekthan",
+  "ar": "ريكثان",
+  "capital": "Brego",
+  "capital_ar": "بريجو"
+ },
+ {
+  "region": "East",
+  "size": "l",
+  "name": "Yaretoro",
+  "ar": "ياريتورو",
+  "capital": "Rinya",
+  "capital_ar": "رينيا"
+ },
+ {
+  "region": "East",
+  "size": "m",
+  "name": "Yurtero",
+  "ar": "يورتيرو",
+  "capital": "Shumir",
+  "capital_ar": "شومير"
+ },
+ {
+  "region": "East",
+  "size": "m",
+  "name": "Dordeyun",
+  "ar": "دوردييون",
+  "capital": "Zude",
+  "capital_ar": "زودي"
+ },
+ {
+  "region": "East",
+  "size": "m",
+  "name": "Samheka",
+  "ar": "سامهيكا",
+  "capital": "Tenra",
+  "capital_ar": "تينرا"
+ },
+ {
+  "region": "East",
+  "size": "m",
+  "name": "Zomheza",
+  "ar": "زومهيزا",
+  "capital": "Karhor",
+  "capital_ar": "كارهور"
+ },
+ {
+  "region": "East",
+  "size": "s",
+  "name": "Yuko",
+  "ar": "يوكو",
+  "capital": "Remshi",
+  "capital_ar": "ريمشي"
+ },
+ {
+  "region": "East",
+  "size": "l",
+  "name": "Serdetoro",
+  "ar": "سيرديتورو",
+  "capital": "Samye",
+  "capital_ar": "ساميي"
+ },
+ {
+  "region": "East",
+  "size": "l",
+  "name": "Desenshi",
+  "ar": "ديسينشي",
+  "capital": "Narza",
+  "capital_ar": "نارزا"
+ },
+ {
+  "region": "East",
+  "size": "m",
+  "name": "Nuhinem",
+  "ar": "نوهينيم",
+  "capital": "Tenye",
+  "capital_ar": "تينيي"
+ },
+ {
+  "region": "East",
+  "size": "l",
+  "name": "Senarshi",
+  "ar": "سينارشي",
+  "capital": "Tarsha",
+  "capital_ar": "تارشا"
+ },
+ {
+  "region": "East",
+  "size": "m",
+  "name": "Natorum",
+  "ar": "ناتوروم",
+  "capital": "Minro",
+  "capital_ar": "مينرو"
+ },
+ {
+  "region": "East",
+  "size": "s",
+  "name": "Hurur",
+  "ar": "هورور",
+  "capital": "Namte",
+  "capital_ar": "نامتي"
+ },
+ {
+  "region": "East",
+  "size": "s",
+  "name": "Hise",
+  "ar": "هيسي",
+  "capital": "Heda",
+  "capital_ar": "هيدا"
+ },
+ {
+  "region": "East",
+  "size": "s",
+  "name": "Tarshe",
+  "ar": "تارشي",
+  "capital": "Yarir",
+  "capital_ar": "يارير"
+ },
+ {
+  "region": "East",
+  "size": "m",
+  "name": "Hurimnu",
+  "ar": "هوريمنو",
+  "capital": "Riza",
+  "capital_ar": "ريزا"
+ },
+ {
+  "region": "East",
+  "size": "m",
+  "name": "Sazata",
+  "ar": "سازاتا",
+  "capital": "Shona",
+  "capital_ar": "شونا"
+ },
+ {
+  "region": "East",
+  "size": "s",
+  "name": "Tosi",
+  "ar": "توسي",
+  "capital": "Maryor",
+  "capital_ar": "ماريور"
+ },
+ {
+  "region": "East",
+  "size": "m",
+  "name": "Meseru",
+  "ar": "ميسيرو",
+  "capital": "Shaza",
+  "capital_ar": "شازا"
+ },
+ {
+  "region": "East",
+  "size": "s",
+  "name": "Yasim",
+  "ar": "ياسيم",
+  "capital": "Shomum",
+  "capital_ar": "شوموم"
+ },
+ {
+  "region": "East",
+  "size": "m",
+  "name": "Nemdaku",
+  "ar": "نيمداكو",
+  "capital": "Merha",
+  "capital_ar": "ميرها"
+ },
+ {
+  "region": "East",
+  "size": "m",
+  "name": "Zidokur",
+  "ar": "زيدوكور",
+  "capital": "Tudam",
+  "capital_ar": "تودام"
+ },
+ {
+  "region": "East",
+  "size": "l",
+  "name": "Shoyinetoro",
+  "ar": "شويينيتورو",
+  "capital": "Midu",
+  "capital_ar": "ميدو"
+ },
+ {
+  "region": "East",
+  "size": "m",
+  "name": "Yenirtur",
+  "ar": "يينيرتور",
+  "capital": "Sheda",
+  "capital_ar": "شيدا"
+ },
+ {
+  "region": "East",
+  "size": "s",
+  "name": "Yotu",
+  "ar": "يوتو",
+  "capital": "Shuma",
+  "capital_ar": "شوما"
+ },
+ {
+  "region": "East",
+  "size": "s",
+  "name": "Hashi",
+  "ar": "هاشي",
+  "capital": "Zirku",
+  "capital_ar": "زيركو"
+ },
+ {
+  "region": "East",
+  "size": "l",
+  "name": "Shudenran",
+  "ar": "شودينران",
+  "capital": "Daku",
+  "capital_ar": "داكو"
+ },
+ {
+  "region": "East",
+  "size": "m",
+  "name": "Zorkaze",
+  "ar": "زوركازي",
+  "capital": "Tuka",
+  "capital_ar": "توكا"
+ },
+ {
+  "region": "East",
+  "size": "m",
+  "name": "Mekomu",
+  "ar": "ميكومو",
+  "capital": "Donki",
+  "capital_ar": "دونكي"
+ },
+ {
+  "region": "East",
+  "size": "l",
+  "name": "Narhokan",
+  "ar": "نارهوكان",
+  "capital": "Yantur",
+  "capital_ar": "يانتور"
+ },
+ {
+  "region": "East",
+  "size": "l",
+  "name": "Samumshi",
+  "ar": "سامومشي",
+  "capital": "Yunma",
+  "capital_ar": "يونما"
+ },
+ {
+  "region": "East",
+  "size": "s",
+  "name": "Shada",
+  "ar": "شادا",
+  "capital": "Hanyu",
+  "capital_ar": "هانيو"
+ },
+ {
+  "region": "East",
+  "size": "s",
+  "name": "Zado",
+  "ar": "زادو",
+  "capital": "Zensha",
+  "capital_ar": "زينشا"
+ },
+ {
+  "region": "East",
+  "size": "s",
+  "name": "Nunyar",
+  "ar": "نونيار",
+  "capital": "Huko",
+  "capital_ar": "هوكو"
+ },
+ {
+  "region": "East",
+  "size": "s",
+  "name": "Kasha",
+  "ar": "كاشا",
+  "capital": "Keshu",
+  "capital_ar": "كيشو"
+ },
+ {
+  "region": "East",
+  "size": "m",
+  "name": "Rertuhen",
+  "ar": "ريرتوهين",
+  "capital": "Hashan",
+  "capital_ar": "هاشان"
+ },
+ {
+  "region": "East",
+  "size": "s",
+  "name": "Suhi",
+  "ar": "سوهي",
+  "capital": "Hanir",
+  "capital_ar": "هانير"
+ },
+ {
+  "region": "East",
+  "size": "m",
+  "name": "Hidohan",
+  "ar": "هيدوهان",
+  "capital": "Danmum",
+  "capital_ar": "دانموم"
+ },
+ {
+  "region": "East",
+  "size": "l",
+  "name": "Yotinsushi",
+  "ar": "يوتينسوشي",
+  "capital": "Tenshi",
+  "capital_ar": "تينشي"
+ },
+ {
+  "region": "East",
+  "size": "s",
+  "name": "Miki",
+  "ar": "ميكي",
+  "capital": "Kanor",
+  "capital_ar": "كانور"
+ },
+ {
+  "region": "East",
+  "size": "m",
+  "name": "Zehare",
+  "ar": "زيهاري",
+  "capital": "Keso",
+  "capital_ar": "كيسو"
+ },
+ {
+  "region": "East",
+  "size": "s",
+  "name": "Sete",
+  "ar": "سيتي",
+  "capital": "Ziyo",
+  "capital_ar": "زييو"
+ },
+ {
+  "region": "East",
+  "size": "m",
+  "name": "Humsisa",
+  "ar": "هومسيسا",
+  "capital": "Shirde",
+  "capital_ar": "شيردي"
+ },
+ {
+  "region": "East",
+  "size": "s",
+  "name": "Hata",
+  "ar": "هاتا",
+  "capital": "Yeye",
+  "capital_ar": "يييي"
+ },
+ {
+  "region": "East",
+  "size": "s",
+  "name": "Shiryam",
+  "ar": "شيريام",
+  "capital": "Haza",
+  "capital_ar": "هازا"
+ },
+ {
+  "region": "East",
+  "size": "s",
+  "name": "Dinsi",
+  "ar": "دينسي",
+  "capital": "Monsher",
+  "capital_ar": "مونشير"
+ },
+ {
+  "region": "South",
+  "size": "l",
+  "name": "Damilsa",
+  "ar": "داميلسا",
+  "capital": "Kita",
+  "capital_ar": "كيتا"
+ },
+ {
+  "region": "South",
+  "size": "s",
+  "name": "Boku",
+  "ar": "بوكو",
+  "capital": "Saza",
+  "capital_ar": "سازا"
+ },
+ {
+  "region": "South",
+  "size": "s",
+  "name": "Somzu",
+  "ar": "سومزو",
+  "capital": "Laram",
+  "capital_ar": "لارام"
+ },
+ {
+  "region": "South",
+  "size": "s",
+  "name": "Kozo",
+  "ar": "كوزو",
+  "capital": "Motal",
+  "capital_ar": "موتال"
+ },
+ {
+  "region": "South",
+  "size": "m",
+  "name": "Talrora",
+  "ar": "تالرورا",
+  "capital": "Tora",
+  "capital_ar": "تورا"
+ },
+ {
+  "region": "South",
+  "size": "s",
+  "name": "Lori",
+  "ar": "لوري",
+  "capital": "Mamdal",
+  "capital_ar": "مامدال"
+ },
+ {
+  "region": "South",
+  "size": "s",
+  "name": "Nosan",
+  "ar": "نوسان",
+  "capital": "Rizo",
+  "capital_ar": "ريزو"
+ },
+ {
+  "region": "South",
+  "size": "m",
+  "name": "Lorsugul",
+  "ar": "لورسوجول",
+  "capital": "Zomku",
+  "capital_ar": "زومكو"
+ },
+ {
+  "region": "South",
+  "size": "m",
+  "name": "Ratorzi",
+  "ar": "راتورزي",
+  "capital": "Dilsi",
+  "capital_ar": "ديلسي"
+ },
+ {
+  "region": "South",
+  "size": "l",
+  "name": "Kagoko",
+  "ar": "كاجوكو",
+  "capital": "Zola",
+  "capital_ar": "زولا"
+ },
+ {
+  "region": "South",
+  "size": "m",
+  "name": "Sogagur",
+  "ar": "سوجاجور",
+  "capital": "Roso",
+  "capital_ar": "روسو"
+ },
+ {
+  "region": "South",
+  "size": "m",
+  "name": "Nomalu",
+  "ar": "نومالو",
+  "capital": "Miton",
+  "capital_ar": "ميتون"
+ },
+ {
+  "region": "South",
+  "size": "m",
+  "name": "Mazamtu",
+  "ar": "مازامتو",
+  "capital": "Masal",
+  "capital_ar": "ماسال"
+ },
+ {
+  "region": "South",
+  "size": "s",
+  "name": "Bantun",
+  "ar": "بانتون",
+  "capital": "Narkon",
+  "capital_ar": "ناركون"
+ },
+ {
+  "region": "South",
+  "size": "m",
+  "name": "Nonbaso",
+  "ar": "نونباسو",
+  "capital": "Talgi",
+  "capital_ar": "تالجي"
+ },
+ {
+  "region": "South",
+  "size": "s",
+  "name": "Nala",
+  "ar": "نالا",
+  "capital": "Numral",
+  "capital_ar": "نومرال"
+ },
+ {
+  "region": "South",
+  "size": "m",
+  "name": "Tabamto",
+  "ar": "تابامتو",
+  "capital": "Zomgo",
+  "capital_ar": "زومجو"
+ },
+ {
+  "region": "South",
+  "size": "s",
+  "name": "Zoba",
+  "ar": "زوبا",
+  "capital": "Borson",
+  "capital_ar": "بورسون"
+ },
+ {
+  "region": "South",
+  "size": "s",
+  "name": "Nimna",
+  "ar": "نيمنا",
+  "capital": "Rondur",
+  "capital_ar": "روندور"
+ },
+ {
+  "region": "South",
+  "size": "s",
+  "name": "Kagu",
+  "ar": "كاجو",
+  "capital": "Mimda",
+  "capital_ar": "ميمدا"
+ },
+ {
+  "region": "South",
+  "size": "m",
+  "name": "Mogamdor",
+  "ar": "موجامدور",
+  "capital": "Gadum",
+  "capital_ar": "جادوم"
+ },
+ {
+  "region": "South",
+  "size": "s",
+  "name": "Dorli",
+  "ar": "دورلي",
+  "capital": "Kolar",
+  "capital_ar": "كولار"
+ },
+ {
+  "region": "South",
+  "size": "l",
+  "name": "Todarama",
+  "ar": "توداراما",
+  "capital": "Binko",
+  "capital_ar": "بينكو"
+ },
+ {
+  "region": "South",
+  "size": "m",
+  "name": "Zominsa",
+  "ar": "زومينسا",
+  "capital": "Guga",
+  "capital_ar": "جوجا"
+ },
+ {
+  "region": "South",
+  "size": "l",
+  "name": "Tubako",
+  "ar": "توباكو",
+  "capital": "Nason",
+  "capital_ar": "ناسون"
+ },
+ {
+  "region": "South",
+  "size": "l",
+  "name": "Tulmaniba",
+  "ar": "تولمانيبا",
+  "capital": "Madul",
+  "capital_ar": "مادول"
+ },
+ {
+  "region": "South",
+  "size": "l",
+  "name": "Zazurdunda",
+  "ar": "زازوردوندا",
+  "capital": "Rimsi",
+  "capital_ar": "ريمسي"
+ },
+ {
+  "region": "South",
+  "size": "l",
+  "name": "Naranborsa",
+  "ar": "نارانبورسا",
+  "capital": "Boka",
+  "capital_ar": "بوكا"
+ },
+ {
+  "region": "South",
+  "size": "m",
+  "name": "Babunan",
+  "ar": "بابونان",
+  "capital": "Malbo",
+  "capital_ar": "مالبو"
+ },
+ {
+  "region": "South",
+  "size": "l",
+  "name": "Roditoko",
+  "ar": "روديتوكو",
+  "capital": "Runa",
+  "capital_ar": "رونا"
+ },
+ {
+  "region": "South",
+  "size": "m",
+  "name": "Romgobo",
+  "ar": "رومجوبو",
+  "capital": "Loti",
+  "capital_ar": "لوتي"
+ },
+ {
+  "region": "South",
+  "size": "m",
+  "name": "Nasinra",
+  "ar": "ناسينرا",
+  "capital": "Zabor",
+  "capital_ar": "زابور"
+ },
+ {
+  "region": "South",
+  "size": "s",
+  "name": "Koldur",
+  "ar": "كولدور",
+  "capital": "Gorko",
+  "capital_ar": "جوركو"
+ },
+ {
+  "region": "South",
+  "size": "m",
+  "name": "Karalo",
+  "ar": "كارالو",
+  "capital": "Dadin",
+  "capital_ar": "دادين"
+ },
+ {
+  "region": "South",
+  "size": "s",
+  "name": "Moza",
+  "ar": "موزا",
+  "capital": "Nilba",
+  "capital_ar": "نيلبا"
+ },
+ {
+  "region": "South",
+  "size": "s",
+  "name": "Balar",
+  "ar": "بالار",
+  "capital": "Zamrul",
+  "capital_ar": "زامرول"
+ },
+ {
+  "region": "South",
+  "size": "m",
+  "name": "Dunlokor",
+  "ar": "دونلوكور",
+  "capital": "Radon",
+  "capital_ar": "رادون"
+ },
+ {
+  "region": "South",
+  "size": "s",
+  "name": "Sagi",
+  "ar": "ساجي",
+  "capital": "Goldar",
+  "capital_ar": "جولدار"
+ },
+ {
+  "region": "South",
+  "size": "s",
+  "name": "Lomom",
+  "ar": "لوموم",
+  "capital": "Moban",
+  "capital_ar": "موبان"
+ },
+ {
+  "region": "South",
+  "size": "m",
+  "name": "Gadama",
+  "ar": "جاداما",
+  "capital": "Kanson",
+  "capital_ar": "كانسون"
+ },
+ {
+  "region": "South",
+  "size": "s",
+  "name": "Rozal",
+  "ar": "روزال",
+  "capital": "Tizar",
+  "capital_ar": "تيزار"
+ },
+ {
+  "region": "South",
+  "size": "l",
+  "name": "Borsako",
+  "ar": "بورساكو",
+  "capital": "Dunro",
+  "capital_ar": "دونرو"
+ },
+ {
+  "region": "South",
+  "size": "s",
+  "name": "Manba",
+  "ar": "مانبا",
+  "capital": "Rogin",
+  "capital_ar": "روجين"
+ },
+ {
+  "region": "South",
+  "size": "m",
+  "name": "Bodarla",
+  "ar": "بودارلا",
+  "capital": "Karta",
+  "capital_ar": "كارتا"
+ },
+ {
+  "region": "South",
+  "size": "m",
+  "name": "Malsagol",
+  "ar": "مالساجول",
+  "capital": "Tigil",
+  "capital_ar": "تيجيل"
+ },
+ {
+  "region": "West",
+  "size": "s",
+  "name": "Dongu",
+  "ar": "دونجو",
+  "capital": "Bipo",
+  "capital_ar": "بيبو"
+ },
+ {
+  "region": "West",
+  "size": "m",
+  "name": "Lofegul",
+  "ar": "لوفيجول",
+  "capital": "Saru",
+  "capital_ar": "سارو"
+ },
+ {
+  "region": "West",
+  "size": "l",
+  "name": "Roboskiora",
+  "ar": "روبوسكيورا",
+  "capital": "Mutal",
+  "capital_ar": "موتال"
+ },
+ {
+  "region": "West",
+  "size": "s",
+  "name": "Bogol",
+  "ar": "بوجول",
+  "capital": "Romki",
+  "capital_ar": "رومكي"
+ },
+ {
+  "region": "West",
+  "size": "l",
+  "name": "Dimoboeria",
+  "ar": "ديموبويريا",
+  "capital": "Romur",
+  "capital_ar": "رومور"
+ },
+ {
+  "region": "West",
+  "size": "l",
+  "name": "Gonbelora",
+  "ar": "جونبيلورا",
+  "capital": "Rurdu",
+  "capital_ar": "روردو"
+ },
+ {
+  "region": "West",
+  "size": "s",
+  "name": "Telvor",
+  "ar": "تيلڤور",
+  "capital": "Surpo",
+  "capital_ar": "سوربو"
+ },
+ {
+  "region": "West",
+  "size": "s",
+  "name": "Piro",
+  "ar": "بيرو",
+  "capital": "Rami",
+  "capital_ar": "رامي"
+ },
+ {
+  "region": "West",
+  "size": "m",
+  "name": "Gomlikan",
+  "ar": "جومليكان",
+  "capital": "Bofen",
+  "capital_ar": "بوفين"
+ },
+ {
+  "region": "West",
+  "size": "l",
+  "name": "Kugunia",
+  "ar": "كوجونيا",
+  "capital": "Seda",
+  "capital_ar": "سيدا"
+ },
+ {
+  "region": "West",
+  "size": "l",
+  "name": "Sursavemora",
+  "ar": "سورساڤيمورا",
+  "capital": "Benpar",
+  "capital_ar": "بينبار"
+ },
+ {
+  "region": "West",
+  "size": "s",
+  "name": "Doga",
+  "ar": "دوجا",
+  "capital": "Dade",
+  "capital_ar": "دادي"
+ },
+ {
+  "region": "West",
+  "size": "s",
+  "name": "Gomi",
+  "ar": "جومي",
+  "capital": "Relu",
+  "capital_ar": "ريلو"
+ },
+ {
+  "region": "West",
+  "size": "m",
+  "name": "Tarveva",
+  "ar": "تارڤيڤا",
+  "capital": "Gufo",
+  "capital_ar": "جوفو"
+ },
+ {
+  "region": "West",
+  "size": "s",
+  "name": "Vonre",
+  "ar": "ڤونري",
+  "capital": "Dasre",
+  "capital_ar": "داسري"
+ },
+ {
+  "region": "West",
+  "size": "s",
+  "name": "Dadal",
+  "ar": "دادال",
+  "capital": "Vitim",
+  "capital_ar": "ڤيتيم"
+ },
+ {
+  "region": "West",
+  "size": "s",
+  "name": "Lunme",
+  "ar": "لونمي",
+  "capital": "Muta",
+  "capital_ar": "موتا"
+ },
+ {
+  "region": "West",
+  "size": "s",
+  "name": "Vulu",
+  "ar": "ڤولو",
+  "capital": "Pele",
+  "capital_ar": "بيلي"
+ },
+ {
+  "region": "West",
+  "size": "l",
+  "name": "Vipomonia",
+  "ar": "ڤيبومونيا",
+  "capital": "Meda",
+  "capital_ar": "ميدا"
+ },
+ {
+  "region": "West",
+  "size": "m",
+  "name": "Sumose",
+  "ar": "سوموسي",
+  "capital": "Pato",
+  "capital_ar": "باتو"
+ },
+ {
+  "region": "West",
+  "size": "m",
+  "name": "Lomutu",
+  "ar": "لوموتو",
+  "capital": "Romu",
+  "capital_ar": "رومو"
+ },
+ {
+  "region": "West",
+  "size": "s",
+  "name": "Lupul",
+  "ar": "لوبول",
+  "capital": "Kulpo",
+  "capital_ar": "كولبو"
+ },
+ {
+  "region": "West",
+  "size": "l",
+  "name": "Mobetuavia",
+  "ar": "موبيتواڤيا",
+  "capital": "Tasi",
+  "capital_ar": "تاسي"
+ },
+ {
+  "region": "West",
+  "size": "s",
+  "name": "Bolmo",
+  "ar": "بولمو",
+  "capital": "Salra",
+  "capital_ar": "سالرا"
+ },
+ {
+  "region": "West",
+  "size": "s",
+  "name": "Fokis",
+  "ar": "فوكيس",
+  "capital": "Fomlu",
+  "capital_ar": "فوملو"
+ },
+ {
+  "region": "West",
+  "size": "s",
+  "name": "Kelum",
+  "ar": "كيلوم",
+  "capital": "Rorme",
+  "capital_ar": "رورمي"
+ },
+ {
+  "region": "West",
+  "size": "m",
+  "name": "Lagere",
+  "ar": "لاجيري",
+  "capital": "Durdas",
+  "capital_ar": "دورداس"
+ },
+ {
+  "region": "West",
+  "size": "m",
+  "name": "Voslusga",
+  "ar": "ڤوسلوسجا",
+  "capital": "Dori",
+  "capital_ar": "دوري"
+ },
+ {
+  "region": "West",
+  "size": "m",
+  "name": "Futafa",
+  "ar": "فوتافا",
+  "capital": "Tarpe",
+  "capital_ar": "تاربي"
+ },
+ {
+  "region": "West",
+  "size": "m",
+  "name": "Budalmo",
+  "ar": "بودالمو",
+  "capital": "Dunde",
+  "capital_ar": "دوندي"
+ },
+ {
+  "region": "West",
+  "size": "m",
+  "name": "Varteto",
+  "ar": "ڤارتيتو",
+  "capital": "Lami",
+  "capital_ar": "لامي"
+ },
+ {
+  "region": "West",
+  "size": "s",
+  "name": "Solo",
+  "ar": "سولو",
+  "capital": "Tigom",
+  "capital_ar": "تيجوم"
+ },
+ {
+  "region": "West",
+  "size": "m",
+  "name": "Vomokon",
+  "ar": "ڤوموكون",
+  "capital": "Vofe",
+  "capital_ar": "ڤوفي"
+ },
+ {
+  "region": "West",
+  "size": "m",
+  "name": "Sukavem",
+  "ar": "سوكاڤيم",
+  "capital": "Targil",
+  "capital_ar": "تارجيل"
+ },
+ {
+  "region": "West",
+  "size": "m",
+  "name": "Kopirlos",
+  "ar": "كوبيرلوس",
+  "capital": "Salal",
+  "capital_ar": "سالال"
+ },
+ {
+  "region": "West",
+  "size": "s",
+  "name": "Tirgin",
+  "ar": "تيرجين",
+  "capital": "False",
+  "capital_ar": "فالسي"
+ },
+ {
+  "region": "West",
+  "size": "m",
+  "name": "Kegogo",
+  "ar": "كيجوجو",
+  "capital": "Riste",
+  "capital_ar": "ريستي"
+ },
+ {
+  "region": "West",
+  "size": "s",
+  "name": "Dame",
+  "ar": "دامي",
+  "capital": "Sole",
+  "capital_ar": "سولي"
+ },
+ {
+  "region": "West",
+  "size": "m",
+  "name": "Fovarmor",
+  "ar": "فوڤارمور",
+  "capital": "Geso",
+  "capital_ar": "جيسو"
+ },
+ {
+  "region": "West",
+  "size": "m",
+  "name": "Falvervi",
+  "ar": "فالڤيرڤي",
+  "capital": "Binle",
+  "capital_ar": "بينلي"
+ },
+ {
+  "region": "West",
+  "size": "l",
+  "name": "Ruponora",
+  "ar": "روبونورا",
+  "capital": "Dolkor",
+  "capital_ar": "دولكور"
+ },
+ {
+  "region": "West",
+  "size": "s",
+  "name": "Sinbe",
+  "ar": "سينبي",
+  "capital": "Patum",
+  "capital_ar": "باتوم"
+ },
+ {
+  "region": "West",
+  "size": "m",
+  "name": "Bomelor",
+  "ar": "بوميلور",
+  "capital": "Tidum",
+  "capital_ar": "تيدوم"
+ },
+ {
+  "region": "West",
+  "size": "m",
+  "name": "Legugom",
+  "ar": "ليجوجوم",
+  "capital": "Rirbom",
+  "capital_ar": "ريربوم"
+ },
+ {
+  "region": "West",
+  "size": "l",
+  "name": "Lufoseria",
+  "ar": "لوفوسيريا",
+  "capital": "Vumol",
+  "capital_ar": "ڤومول"
+ },
+ {
+  "region": "Center",
+  "size": "m",
+  "name": "Vimnile",
+  "ar": "ڤيمنيلي",
+  "capital": "Munse",
+  "capital_ar": "مونسي"
+ },
+ {
+  "region": "Center",
+  "size": "m",
+  "name": "Tedodal",
+  "ar": "تيدودال",
+  "capital": "Tidem",
+  "capital_ar": "تيديم"
+ },
+ {
+  "region": "Center",
+  "size": "s",
+  "name": "Fenso",
+  "ar": "فينسو",
+  "capital": "Mece",
+  "capital_ar": "ميسي"
+ },
+ {
+  "region": "Center",
+  "size": "m",
+  "name": "Vepufer",
+  "ar": "ڤيبوفير",
+  "capital": "Cecem",
+  "capital_ar": "سيسيم"
+ },
+ {
+  "region": "Center",
+  "size": "l",
+  "name": "Fovera",
+  "ar": "فوڤيرا",
+  "capital": "Derol",
+  "capital_ar": "ديرول"
+ },
+ {
+  "region": "Center",
+  "size": "l",
+  "name": "Locinimen",
+  "ar": "لوسينيمين",
+  "capital": "Susin",
+  "capital_ar": "سوسين"
+ },
+ {
+  "region": "Center",
+  "size": "l",
+  "name": "Lumveen",
+  "ar": "لومڤين",
+  "capital": "Pelra",
+  "capital_ar": "بيلرا"
+ },
+ {
+  "region": "Center",
+  "size": "s",
+  "name": "Vile",
+  "ar": "ڤيلي",
+  "capital": "Cafu",
+  "capital_ar": "سافو"
+ },
+ {
+  "region": "Center",
+  "size": "m",
+  "name": "Fonpimdo",
+  "ar": "فونبيمدو",
+  "capital": "Nevim",
+  "capital_ar": "نيڤيم"
+ },
+ {
+  "region": "Center",
+  "size": "m",
+  "name": "Filepor",
+  "ar": "فيليبور",
+  "capital": "Falca",
+  "capital_ar": "فالسا"
+ },
+ {
+  "region": "Center",
+  "size": "m",
+  "name": "Fanselda",
+  "ar": "فانسيلدا",
+  "capital": "Tirem",
+  "capital_ar": "تيريم"
+ },
+ {
+  "region": "Center",
+  "size": "s",
+  "name": "Nivu",
+  "ar": "نيڤو",
+  "capital": "Lepo",
+  "capital_ar": "ليبو"
+ },
+ {
+  "region": "Center",
+  "size": "m",
+  "name": "Cardurmel",
+  "ar": "ساردورميل",
+  "capital": "Manlur",
+  "capital_ar": "مانلور"
+ },
+ {
+  "region": "Center",
+  "size": "m",
+  "name": "Defetor",
+  "ar": "ديفيتور",
+  "capital": "Muvon",
+  "capital_ar": "موڤون"
+ },
+ {
+  "region": "Center",
+  "size": "m",
+  "name": "Senalne",
+  "ar": "سينالني",
+  "capital": "Dupu",
+  "capital_ar": "دوبو"
+ },
+ {
+  "region": "Center",
+  "size": "s",
+  "name": "Mima",
+  "ar": "ميما",
+  "capital": "Dote",
+  "capital_ar": "دوتي"
+ },
+ {
+  "region": "Center",
+  "size": "l",
+  "name": "Tepera",
+  "ar": "تيبيرا",
+  "capital": "Nedu",
+  "capital_ar": "نيدو"
+ },
+ {
+  "region": "Center",
+  "size": "l",
+  "name": "Tudera",
+  "ar": "توديرا",
+  "capital": "Mile",
+  "capital_ar": "ميلي"
+ },
+ {
+  "region": "Center",
+  "size": "s",
+  "name": "Melcar",
+  "ar": "ميلسار",
+  "capital": "Vufam",
+  "capital_ar": "ڤوفام"
+ },
+ {
+  "region": "Center",
+  "size": "s",
+  "name": "Reva",
+  "ar": "ريڤا",
+  "capital": "Vedu",
+  "capital_ar": "ڤيدو"
+ },
+ {
+  "region": "Center",
+  "size": "m",
+  "name": "Polenra",
+  "ar": "بولينرا",
+  "capital": "Dilnon",
+  "capital_ar": "ديلنون"
+ },
+ {
+  "region": "Center",
+  "size": "s",
+  "name": "Sulu",
+  "ar": "سولو",
+  "capital": "Todi",
+  "capital_ar": "تودي"
+ },
+ {
+  "region": "Center",
+  "size": "s",
+  "name": "Nusa",
+  "ar": "نوسا",
+  "capital": "Cacin",
+  "capital_ar": "ساسين"
+ },
+ {
+  "region": "Center",
+  "size": "m",
+  "name": "Ricinpu",
+  "ar": "ريسينبو",
+  "capital": "Fasil",
+  "capital_ar": "فاسيل"
+ },
+ {
+  "region": "Center",
+  "size": "s",
+  "name": "Feme",
+  "ar": "فيمي",
+  "capital": "Melvu",
+  "capital_ar": "ميلڤو"
+ },
+ {
+  "region": "Center",
+  "size": "m",
+  "name": "Cilcuror",
+  "ar": "سيلسورور",
+  "capital": "Lensu",
+  "capital_ar": "لينسو"
+ },
+ {
+  "region": "Center",
+  "size": "s",
+  "name": "Dare",
+  "ar": "داري",
+  "capital": "Dene",
+  "capital_ar": "ديني"
+ },
+ {
+  "region": "Center",
+  "size": "m",
+  "name": "Demreci",
+  "ar": "ديمريسي",
+  "capital": "Cente",
+  "capital_ar": "سينتي"
+ },
+ {
+  "region": "Center",
+  "size": "s",
+  "name": "Dute",
+  "ar": "دوتي",
+  "capital": "Vunte",
+  "capital_ar": "ڤونتي"
+ },
+ {
+  "region": "Center",
+  "size": "l",
+  "name": "Lisiire",
+  "ar": "ليسيري",
+  "capital": "Celi",
+  "capital_ar": "سيلي"
+ },
+ {
+  "region": "Center",
+  "size": "s",
+  "name": "Vomdo",
+  "ar": "ڤومدو",
+  "capital": "Sifo",
+  "capital_ar": "سيفو"
+ },
+ {
+  "region": "Center",
+  "size": "l",
+  "name": "Fodumona",
+  "ar": "فودومونا",
+  "capital": "Noren",
+  "capital_ar": "نورين"
+ },
+ {
+  "region": "Center",
+  "size": "m",
+  "name": "Taldelra",
+  "ar": "تالديلرا",
+  "capital": "Nilfa",
+  "capital_ar": "نيلفا"
+ },
+ {
+  "region": "Center",
+  "size": "s",
+  "name": "Putu",
+  "ar": "بوتو",
+  "capital": "Totar",
+  "capital_ar": "توتار"
+ },
+ {
+  "region": "Center",
+  "size": "m",
+  "name": "Tenonam",
+  "ar": "تينونام",
+  "capital": "Vetol",
+  "capital_ar": "ڤيتول"
+ },
+ {
+  "region": "Center",
+  "size": "m",
+  "name": "Lanemco",
+  "ar": "لانيمسو",
+  "capital": "Ferne",
+  "capital_ar": "فيرني"
+ },
+ {
+  "region": "Center",
+  "size": "s",
+  "name": "Pesir",
+  "ar": "بيسير",
+  "capital": "Sute",
+  "capital_ar": "سوتي"
+ },
+ {
+  "region": "Center",
+  "size": "l",
+  "name": "Romvoire",
+  "ar": "رومڤويري",
+  "capital": "Venfu",
+  "capital_ar": "ڤينفو"
+ },
+ {
+  "region": "Center",
+  "size": "l",
+  "name": "Fipuona",
+  "ar": "فيبوونا",
+  "capital": "Cicol",
+  "capital_ar": "سيسول"
+ },
+ {
+  "region": "Center",
+  "size": "s",
+  "name": "Pivar",
+  "ar": "بيڤار",
+  "capital": "Cadim",
+  "capital_ar": "ساديم"
+ },
+ {
+  "region": "Center",
+  "size": "s",
+  "name": "Cirma",
+  "ar": "سيرما",
+  "capital": "Pirom",
+  "capital_ar": "بيروم"
+ },
+ {
+  "region": "Center",
+  "size": "m",
+  "name": "Vupecem",
+  "ar": "ڤوبيسيم",
+  "capital": "Sipi",
+  "capital_ar": "سيبي"
+ },
+ {
+  "region": "Center",
+  "size": "s",
+  "name": "Pincam",
+  "ar": "بينسام",
+  "capital": "Nire",
+  "capital_ar": "نيري"
+ },
+ {
+  "region": "Center",
+  "size": "s",
+  "name": "Vemca",
+  "ar": "ڤيمسا",
+  "capital": "Cino",
+  "capital_ar": "سينو"
+ },
+ {
+  "region": "Center",
+  "size": "m",
+  "name": "Sarfenci",
+  "ar": "سارفينسي",
+  "capital": "Lonu",
+  "capital_ar": "لونو"
+ },
+ {
+  "region": "Islands",
+  "size": "m",
+  "name": "Nisufo",
+  "ar": "نيسوفو",
+  "capital": "Kofo",
+  "capital_ar": "كوفو"
+ },
+ {
+  "region": "Islands",
+  "size": "s",
+  "name": "Vasa",
+  "ar": "ڤاسا",
+  "capital": "Mone",
+  "capital_ar": "موني"
+ },
+ {
+  "region": "Islands",
+  "size": "m",
+  "name": "Nitavo",
+  "ar": "نيتاڤو",
+  "capital": "Rose",
+  "capital_ar": "روسي"
+ },
+ {
+  "region": "Islands",
+  "size": "s",
+  "name": "Fiva",
+  "ar": "فيڤا",
+  "capital": "Lifu",
+  "capital_ar": "ليفو"
+ },
+ {
+  "region": "Islands",
+  "size": "m",
+  "name": "Suhavu",
+  "ar": "سوهاڤو",
+  "capital": "Taki",
+  "capital_ar": "تاكي"
+ },
+ {
+  "region": "Islands",
+  "size": "s",
+  "name": "Tafo",
+  "ar": "تافو",
+  "capital": "Peve",
+  "capital_ar": "بيڤي"
+ },
+ {
+  "region": "Islands",
+  "size": "s",
+  "name": "Mara",
+  "ar": "مارا",
+  "capital": "Posa",
+  "capital_ar": "بوسا"
+ },
+ {
+  "region": "Islands",
+  "size": "m",
+  "name": "Vinano",
+  "ar": "ڤينانو",
+  "capital": "Napa",
+  "capital_ar": "نابا"
+ },
+ {
+  "region": "Islands",
+  "size": "s",
+  "name": "Lefe",
+  "ar": "ليفي",
+  "capital": "Ritu",
+  "capital_ar": "ريتو"
+ },
+ {
+  "region": "Islands",
+  "size": "s",
+  "name": "Kano",
+  "ar": "كانو",
+  "capital": "Furi",
+  "capital_ar": "فوري"
+ },
+ {
+  "region": "Islands",
+  "size": "l",
+  "name": "Vusaele",
+  "ar": "ڤوسايلي",
+  "capital": "Faku",
+  "capital_ar": "فاكو"
+ },
+ {
+  "region": "Islands",
+  "size": "s",
+  "name": "Seno",
+  "ar": "سينو",
+  "capital": "Rala",
+  "capital_ar": "رالا"
+ },
+ {
+  "region": "Islands",
+  "size": "m",
+  "name": "Kelomu",
+  "ar": "كيلومو",
+  "capital": "Povo",
+  "capital_ar": "بوڤو"
+ },
+ {
+  "region": "Islands",
+  "size": "l",
+  "name": "Samahaele",
+  "ar": "ساماهايلي",
+  "capital": "Laha",
+  "capital_ar": "لاها"
+ },
+ {
+  "region": "Islands",
+  "size": "s",
+  "name": "Nopu",
+  "ar": "نوبو",
+  "capital": "Fika",
+  "capital_ar": "فيكا"
+ },
+ {
+  "region": "Islands",
+  "size": "m",
+  "name": "Vovufo",
+  "ar": "ڤوڤوفو",
+  "capital": "Mopu",
+  "capital_ar": "موبو"
+ },
+ {
+  "region": "Islands",
+  "size": "l",
+  "name": "Liluruoa",
+  "ar": "ليلورووا",
+  "capital": "Fuvo",
+  "capital_ar": "فوڤو"
+ },
+ {
+  "region": "Islands",
+  "size": "m",
+  "name": "Sevave",
+  "ar": "سيڤاڤي",
+  "capital": "Famu",
+  "capital_ar": "فامو"
+ },
+ {
+  "region": "Islands",
+  "size": "l",
+  "name": "Soseoa",
+  "ar": "سوسيوا",
+  "capital": "Seto",
+  "capital_ar": "سيتو"
+ },
+ {
+  "region": "Islands",
+  "size": "m",
+  "name": "Pakaha",
+  "ar": "باكاها",
+  "capital": "Lapa",
+  "capital_ar": "لابا"
+ },
+ {
+  "region": "Islands",
+  "size": "m",
+  "name": "Rofika",
+  "ar": "روفيكا",
+  "capital": "Kaki",
+  "capital_ar": "كاكي"
+ },
+ {
+  "region": "Islands",
+  "size": "s",
+  "name": "Ropu",
+  "ar": "روبو",
+  "capital": "Nuso",
+  "capital_ar": "نوسو"
+ },
+ {
+  "region": "Islands",
+  "size": "m",
+  "name": "Nifavi",
+  "ar": "نيفاڤي",
+  "capital": "Mome",
+  "capital_ar": "مومي"
+ },
+ {
+  "region": "Islands",
+  "size": "m",
+  "name": "Fimuta",
+  "ar": "فيموتا",
+  "capital": "Ravi",
+  "capital_ar": "راڤي"
+ },
+ {
+  "region": "Islands",
+  "size": "s",
+  "name": "Reka",
+  "ar": "ريكا",
+  "capital": "Hoki",
+  "capital_ar": "هوكي"
+ },
+ {
+  "region": "Islands",
+  "size": "m",
+  "name": "Rihanu",
+  "ar": "ريهانو",
+  "capital": "Vupe",
+  "capital_ar": "ڤوبي"
+ },
+ {
+  "region": "Islands",
+  "size": "s",
+  "name": "Kefa",
+  "ar": "كيفا",
+  "capital": "Simo",
+  "capital_ar": "سيمو"
+ },
+ {
+  "region": "Islands",
+  "size": "l",
+  "name": "Vivaki",
+  "ar": "ڤيڤاكي",
+  "capital": "Fura",
+  "capital_ar": "فورا"
+ },
+ {
+  "region": "Islands",
+  "size": "m",
+  "name": "Papome",
+  "ar": "بابومي",
+  "capital": "Nuto",
+  "capital_ar": "نوتو"
+ },
+ {
+  "region": "Islands",
+  "size": "s",
+  "name": "Meme",
+  "ar": "ميمي",
+  "capital": "Nufo",
+  "capital_ar": "نوفو"
+ },
+ {
+  "region": "Islands",
+  "size": "m",
+  "name": "Hopiko",
+  "ar": "هوبيكو",
+  "capital": "Lari",
+  "capital_ar": "لاري"
+ },
+ {
+  "region": "Islands",
+  "size": "s",
+  "name": "Hulu",
+  "ar": "هولو",
+  "capital": "Folo",
+  "capital_ar": "فولو"
+ },
+ {
+  "region": "Islands",
+  "size": "l",
+  "name": "Lohaele",
+  "ar": "لوهايلي",
+  "capital": "Lavu",
+  "capital_ar": "لاڤو"
+ },
+ {
+  "region": "Islands",
+  "size": "l",
+  "name": "Lotalaoa",
+  "ar": "لوتالاوا",
+  "capital": "Heni",
+  "capital_ar": "هيني"
+ },
+ {
+  "region": "Islands",
+  "size": "l",
+  "name": "Halaki",
+  "ar": "هالاكي",
+  "capital": "Fanu",
+  "capital_ar": "فانو"
+ },
+ {
+  "region": "Islands",
+  "size": "s",
+  "name": "Naha",
+  "ar": "ناها",
+  "capital": "Vumu",
+  "capital_ar": "ڤومو"
+ },
+ {
+  "region": "Islands",
+  "size": "m",
+  "name": "Vihiva",
+  "ar": "ڤيهيڤا",
+  "capital": "Kiki",
+  "capital_ar": "كيكي"
+ },
+ {
+  "region": "Islands",
+  "size": "s",
+  "name": "Nimu",
+  "ar": "نيمو",
+  "capital": "Lara",
+  "capital_ar": "لارا"
+ },
+ {
+  "region": "Islands",
+  "size": "s",
+  "name": "Fate",
+  "ar": "فاتي",
+  "capital": "Nume",
+  "capital_ar": "نومي"
+ },
+ {
+  "region": "Islands",
+  "size": "m",
+  "name": "Faveso",
+  "ar": "فاڤيسو",
+  "capital": "Lala",
+  "capital_ar": "لالا"
+ }
+]
