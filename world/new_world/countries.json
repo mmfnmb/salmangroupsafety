@@ -42,8 +42,8 @@
  {
   "region": "North",
   "size": "s",
-  "name": "Temthok",
-  "ar": "تيمثوك",
+  "name": "Temok",
+  "ar": "تيموك",
   "capital": "Mode",
   "capital_ar": "مودي"
  },
@@ -82,8 +82,8 @@
  {
   "region": "North",
   "size": "l",
-  "name": "Keksumheim",
-  "ar": "كيكسومهييم",
+  "name": "Dorheim",
+  "ar": "دورهييم",
   "capital": "Veho",
   "capital_ar": "ڤيهو"
  },
@@ -266,8 +266,8 @@
  {
   "region": "North",
   "size": "m",
-  "name": "Mukguta",
-  "ar": "موكجوتا",
+  "name": "Mugota",
+  "ar": "موجوتا",
   "capital": "Rohuk",
   "capital_ar": "روهوك"
  },
@@ -290,16 +290,16 @@
  {
   "region": "North",
   "size": "m",
-  "name": "Genloluk",
-  "ar": "جينلولوك",
+  "name": "Genolu",
+  "ar": "جينولو",
   "capital": "Reke",
   "capital_ar": "ريكي"
  },
  {
   "region": "North",
   "size": "m",
-  "name": "Brurvahe",
-  "ar": "برورڤاهي",
+  "name": "Brovane",
+  "ar": "بروڤاني",
   "capital": "Kortha",
   "capital_ar": "كورثا"
  },
@@ -330,16 +330,16 @@
  {
   "region": "North",
   "size": "l",
-  "name": "Telakolvik",
-  "ar": "تيلاكولڤيك",
+  "name": "Telakovik",
+  "ar": "تيلاكوڤيك",
   "capital": "Dedko",
   "capital_ar": "ديدكو"
  },
  {
   "region": "North",
   "size": "m",
-  "name": "Ludmamsen",
-  "ar": "لودمامسين",
+  "name": "Ludmasen",
+  "ar": "لودماسين",
   "capital": "Bramse",
   "capital_ar": "برامسي"
  },
@@ -354,8 +354,8 @@
  {
   "region": "North",
   "size": "s",
-  "name": "Rekthan",
-  "ar": "ريكثان",
+  "name": "Rethan",
+  "ar": "ريثان",
   "capital": "Brego",
   "capital_ar": "بريجو"
  },
@@ -378,8 +378,8 @@
  {
   "region": "East",
   "size": "m",
-  "name": "Dordeyun",
-  "ar": "دوردييون",
+  "name": "Dorden",
+  "ar": "دوردين",
   "capital": "Zude",
   "capital_ar": "زودي"
  },
@@ -450,8 +450,8 @@
  {
   "region": "East",
   "size": "s",
-  "name": "Hurur",
-  "ar": "هورور",
+  "name": "Hurena",
+  "ar": "هورينا",
   "capital": "Namte",
   "capital_ar": "نامتي"
  },
@@ -530,16 +530,16 @@
  {
   "region": "East",
   "size": "l",
-  "name": "Shoyinetoro",
-  "ar": "شويينيتورو",
+  "name": "Shoyitoro",
+  "ar": "شوييتورو",
   "capital": "Midu",
   "capital_ar": "ميدو"
  },
  {
   "region": "East",
   "size": "m",
-  "name": "Yenirtur",
-  "ar": "يينيرتور",
+  "name": "Yenitur",
+  "ar": "يينيتور",
   "capital": "Sheda",
   "capital_ar": "شيدا"
  },
@@ -562,8 +562,8 @@
  {
   "region": "East",
   "size": "l",
-  "name": "Shudenran",
-  "ar": "شودينران",
+  "name": "Shudenra",
+  "ar": "شودينرا",
   "capital": "Daku",
   "capital_ar": "داكو"
  },
@@ -658,8 +658,8 @@
  {
   "region": "East",
   "size": "l",
-  "name": "Yotinsushi",
-  "ar": "يوتينسوشي",
+  "name": "Yotinshi",
+  "ar": "يوتينشي",
   "capital": "Tenshi",
   "capital_ar": "تينشي"
  },
@@ -730,8 +730,8 @@
  {
   "region": "South",
   "size": "s",
-  "name": "Boku",
-  "ar": "بوكو",
+  "name": "Bokal",
+  "ar": "بوكال",
   "capital": "Saza",
   "capital_ar": "سازا"
  },
@@ -762,8 +762,8 @@
  {
   "region": "South",
   "size": "s",
-  "name": "Lori",
-  "ar": "لوري",
+  "name": "Lorin",
+  "ar": "لورين",
   "capital": "Mamdal",
   "capital_ar": "مامدال"
  },
@@ -778,8 +778,8 @@
  {
   "region": "South",
   "size": "m",
-  "name": "Lorsugul",
-  "ar": "لورسوجول",
+  "name": "Lorsula",
+  "ar": "لورسولا",
   "capital": "Zomku",
   "capital_ar": "زومكو"
  },
@@ -802,8 +802,8 @@
  {
   "region": "South",
   "size": "m",
-  "name": "Sogagur",
-  "ar": "سوجاجور",
+  "name": "Sogaru",
+  "ar": "سوجارو",
   "capital": "Roso",
   "capital_ar": "روسو"
  },
@@ -882,8 +882,8 @@
  {
   "region": "South",
   "size": "m",
-  "name": "Mogamdor",
-  "ar": "موجامدور",
+  "name": "Mogamor",
+  "ar": "موجامور",
   "capital": "Gadum",
   "capital_ar": "جادوم"
  },
@@ -938,8 +938,8 @@
  {
   "region": "South",
   "size": "l",
-  "name": "Naranborsa",
-  "ar": "نارانبورسا",
+  "name": "Naranbosa",
+  "ar": "نارانبوسا",
   "capital": "Boka",
   "capital_ar": "بوكا"
  },
@@ -1098,8 +1098,8 @@
  {
   "region": "West",
   "size": "l",
-  "name": "Roboskiora",
-  "ar": "روبوسكيورا",
+  "name": "Robosila",
+  "ar": "روبوسيلا",
   "capital": "Mutal",
   "capital_ar": "موتال"
  },
@@ -1114,8 +1114,8 @@
  {
   "region": "West",
   "size": "l",
-  "name": "Dimoboeria",
-  "ar": "ديموبويريا",
+  "name": "Dimobria",
+  "ar": "ديموبريا",
   "capital": "Romur",
   "capital_ar": "رومور"
  },
@@ -1138,8 +1138,8 @@
  {
   "region": "West",
   "size": "s",
-  "name": "Piro",
-  "ar": "بيرو",
+  "name": "Pirola",
+  "ar": "بيرولا",
   "capital": "Rami",
   "capital_ar": "رامي"
  },
@@ -1162,8 +1162,8 @@
  {
   "region": "West",
   "size": "l",
-  "name": "Sursavemora",
-  "ar": "سورساڤيمورا",
+  "name": "Sursavora",
+  "ar": "سورساڤورا",
   "capital": "Benpar",
   "capital_ar": "بينبار"
  },
@@ -1258,8 +1258,8 @@
  {
   "region": "West",
   "size": "l",
-  "name": "Mobetuavia",
-  "ar": "موبيتواڤيا",
+  "name": "Mobetavia",
+  "ar": "موبيتاڤيا",
   "capital": "Tasi",
   "capital_ar": "تاسي"
  },
@@ -1274,8 +1274,8 @@
  {
   "region": "West",
   "size": "s",
-  "name": "Fokis",
-  "ar": "فوكيس",
+  "name": "Fokira",
+  "ar": "فوكيرا",
   "capital": "Fomlu",
   "capital_ar": "فوملو"
  },
@@ -1298,8 +1298,8 @@
  {
   "region": "West",
   "size": "m",
-  "name": "Voslusga",
-  "ar": "ڤوسلوسجا",
+  "name": "Voslusa",
+  "ar": "ڤوسلوسا",
   "capital": "Dori",
   "capital_ar": "دوري"
  },
@@ -1354,8 +1354,8 @@
  {
   "region": "West",
   "size": "m",
-  "name": "Kopirlos",
-  "ar": "كوبيرلوس",
+  "name": "Kopilos",
+  "ar": "كوبيلوس",
   "capital": "Salal",
   "capital_ar": "سالال"
  },
@@ -1426,8 +1426,8 @@
  {
   "region": "West",
   "size": "m",
-  "name": "Legugom",
-  "ar": "ليجوجوم",
+  "name": "Legumo",
+  "ar": "ليجومو",
   "capital": "Rirbom",
   "capital_ar": "ريربوم"
  },
@@ -1482,16 +1482,16 @@
  {
   "region": "Center",
   "size": "l",
-  "name": "Locinimen",
-  "ar": "لوسينيمين",
+  "name": "Locimen",
+  "ar": "لوسيمين",
   "capital": "Susin",
   "capital_ar": "سوسين"
  },
  {
   "region": "Center",
   "size": "l",
-  "name": "Lumveen",
-  "ar": "لومڤين",
+  "name": "Lumvene",
+  "ar": "لومڤيني",
   "capital": "Pelra",
   "capital_ar": "بيلرا"
  },
@@ -1506,8 +1506,8 @@
  {
   "region": "Center",
   "size": "m",
-  "name": "Fonpimdo",
-  "ar": "فونبيمدو",
+  "name": "Fonpido",
+  "ar": "فونبيدو",
   "capital": "Nevim",
   "capital_ar": "نيڤيم"
  },
@@ -1538,8 +1538,8 @@
  {
   "region": "Center",
   "size": "m",
-  "name": "Cardurmel",
-  "ar": "ساردورميل",
+  "name": "Sardumel",
+  "ar": "ساردوميل",
   "capital": "Manlur",
   "capital_ar": "مانلور"
  },
@@ -1610,8 +1610,8 @@
  {
   "region": "Center",
   "size": "s",
-  "name": "Sulu",
-  "ar": "سولو",
+  "name": "Sulena",
+  "ar": "سولينا",
   "capital": "Todi",
   "capital_ar": "تودي"
  },
@@ -1642,8 +1642,8 @@
  {
   "region": "Center",
   "size": "m",
-  "name": "Cilcuror",
-  "ar": "سيلسورور",
+  "name": "Silcora",
+  "ar": "سيلسورا",
   "capital": "Lensu",
   "capital_ar": "لينسو"
  },
@@ -1722,8 +1722,8 @@
  {
   "region": "Center",
   "size": "m",
-  "name": "Lanemco",
-  "ar": "لانيمسو",
+  "name": "Lanemo",
+  "ar": "لانيمو",
   "capital": "Ferne",
   "capital_ar": "فيرني"
  },
@@ -1770,8 +1770,8 @@
  {
   "region": "Center",
   "size": "m",
-  "name": "Vupecem",
-  "ar": "ڤوبيسيم",
+  "name": "Vupelem",
+  "ar": "ڤوبيليم",
   "capital": "Sipi",
   "capital_ar": "سيبي"
  },
@@ -1874,16 +1874,16 @@
  {
   "region": "Islands",
   "size": "s",
-  "name": "Kano",
-  "ar": "كانو",
+  "name": "Kanor",
+  "ar": "كانور",
   "capital": "Furi",
   "capital_ar": "فوري"
  },
  {
   "region": "Islands",
   "size": "l",
-  "name": "Vusaele",
-  "ar": "ڤوسايلي",
+  "name": "Vusale",
+  "ar": "ڤوسالي",
   "capital": "Faku",
   "capital_ar": "فاكو"
  },
@@ -1906,8 +1906,8 @@
  {
   "region": "Islands",
   "size": "l",
-  "name": "Samahaele",
-  "ar": "ساماهايلي",
+  "name": "Samahale",
+  "ar": "ساماهالي",
   "capital": "Laha",
   "capital_ar": "لاها"
  },
@@ -1930,8 +1930,8 @@
  {
   "region": "Islands",
   "size": "l",
-  "name": "Liluruoa",
-  "ar": "ليلورووا",
+  "name": "Lilurua",
+  "ar": "ليلوروا",
   "capital": "Fuvo",
   "capital_ar": "فوڤو"
  },
@@ -1946,8 +1946,8 @@
  {
   "region": "Islands",
   "size": "l",
-  "name": "Soseoa",
-  "ar": "سوسيوا",
+  "name": "Soseva",
+  "ar": "سوسيڤا",
   "capital": "Seto",
   "capital_ar": "سيتو"
  },
@@ -2034,8 +2034,8 @@
  {
   "region": "Islands",
   "size": "s",
-  "name": "Meme",
-  "ar": "ميمي",
+  "name": "Meva",
+  "ar": "ميڤا",
   "capital": "Nufo",
   "capital_ar": "نوفو"
  },
@@ -2058,16 +2058,16 @@
  {
   "region": "Islands",
   "size": "l",
-  "name": "Lohaele",
-  "ar": "لوهايلي",
+  "name": "Lohale",
+  "ar": "لوهالي",
   "capital": "Lavu",
   "capital_ar": "لاڤو"
  },
  {
   "region": "Islands",
   "size": "l",
-  "name": "Lotalaoa",
-  "ar": "لوتالاوا",
+  "name": "Lotalua",
+  "ar": "لوتالوا",
   "capital": "Heni",
   "capital_ar": "هيني"
  },
