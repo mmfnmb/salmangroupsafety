@@ -5,7 +5,8 @@
   "name": "Vedruke",
   "ar": "ڤيدروكي",
   "capital": "Lame",
-  "capital_ar": "لامي"
+  "capital_ar": "لامي",
+  "continent": "Velora"
  },
  {
   "region": "North",
@@ -13,7 +14,8 @@
   "name": "Leteme",
   "ar": "ليتيمي",
   "capital": "Derho",
-  "capital_ar": "ديرهو"
+  "capital_ar": "ديرهو",
+  "continent": "Velora"
  },
  {
   "region": "North",
@@ -21,7 +23,8 @@
   "name": "Golodal",
   "ar": "جولودال",
   "capital": "Dotok",
-  "capital_ar": "دوتوك"
+  "capital_ar": "دوتوك",
+  "continent": "Velora"
  },
  {
   "region": "North",
@@ -29,7 +32,8 @@
   "name": "Dahode",
   "ar": "داهودي",
   "capital": "Tesu",
-  "capital_ar": "تيسو"
+  "capital_ar": "تيسو",
+  "continent": "Velora"
  },
  {
   "region": "North",
@@ -37,7 +41,8 @@
   "name": "Luvuve",
   "ar": "لوڤوڤي",
   "capital": "Mehe",
-  "capital_ar": "ميهي"
+  "capital_ar": "ميهي",
+  "continent": "Velora"
  },
  {
   "region": "North",
@@ -45,7 +50,8 @@
   "name": "Temthok",
   "ar": "تيمثوك",
   "capital": "Mode",
-  "capital_ar": "مودي"
+  "capital_ar": "مودي",
+  "continent": "Velora"
  },
  {
   "region": "North",
@@ -53,7 +59,8 @@
   "name": "Deral",
   "ar": "ديرال",
   "capital": "Huhed",
-  "capital_ar": "هوهيد"
+  "capital_ar": "هوهيد",
+  "continent": "Velora"
  },
  {
   "region": "North",
@@ -61,7 +68,8 @@
   "name": "Dentevu",
   "ar": "دينتيڤو",
   "capital": "Metod",
-  "capital_ar": "ميتود"
+  "capital_ar": "ميتود",
+  "continent": "Velora"
  },
  {
   "region": "North",
@@ -69,7 +77,8 @@
   "name": "Rolge",
   "ar": "رولجي",
   "capital": "Somde",
-  "capital_ar": "سومدي"
+  "capital_ar": "سومدي",
+  "continent": "Velora"
  },
  {
   "region": "North",
@@ -77,7 +86,8 @@
   "name": "Kolo",
   "ar": "كولو",
   "capital": "Hava",
-  "capital_ar": "هاڤا"
+  "capital_ar": "هاڤا",
+  "continent": "Velora"
  },
  {
   "region": "North",
@@ -85,7 +95,8 @@
   "name": "Keksumheim",
   "ar": "كيكسومهييم",
   "capital": "Veho",
-  "capital_ar": "ڤيهو"
+  "capital_ar": "ڤيهو",
+  "continent": "Velora"
  },
  {
   "region": "North",
@@ -93,7 +104,8 @@
   "name": "Megek",
   "ar": "ميجيك",
   "capital": "Sulok",
-  "capital_ar": "سولوك"
+  "capital_ar": "سولوك",
+  "continent": "Velora"
  },
  {
   "region": "North",
@@ -101,7 +113,8 @@
   "name": "Geludga",
   "ar": "جيلودجا",
   "capital": "Hakgor",
-  "capital_ar": "هاكجور"
+  "capital_ar": "هاكجور",
+  "continent": "Velora"
  },
  {
   "region": "North",
@@ -109,7 +122,8 @@
   "name": "Mutaher",
   "ar": "موتاهير",
   "capital": "Vural",
-  "capital_ar": "ڤورال"
+  "capital_ar": "ڤورال",
+  "continent": "Velora"
  },
  {
   "region": "North",
@@ -117,7 +131,8 @@
   "name": "Tomvutho",
   "ar": "تومڤوثو",
   "capital": "Vede",
-  "capital_ar": "ڤيدي"
+  "capital_ar": "ڤيدي",
+  "continent": "Velora"
  },
  {
   "region": "North",
@@ -125,7 +140,8 @@
   "name": "Ruke",
   "ar": "روكي",
   "capital": "Suva",
-  "capital_ar": "سوڤا"
+  "capital_ar": "سوڤا",
+  "continent": "Velora"
  },
  {
   "region": "North",
@@ -133,7 +149,8 @@
   "name": "Tekho",
   "ar": "تيكهو",
   "capital": "Vote",
-  "capital_ar": "ڤوتي"
+  "capital_ar": "ڤوتي",
+  "continent": "Velora"
  },
  {
   "region": "North",
@@ -141,7 +158,8 @@
   "name": "Thago",
   "ar": "ثاجو",
   "capital": "Gege",
-  "capital_ar": "جيجي"
+  "capital_ar": "جيجي",
+  "continent": "Velora"
  },
  {
   "region": "North",
@@ -149,7 +167,8 @@
   "name": "Theva",
   "ar": "ثيڤا",
   "capital": "Hete",
-  "capital_ar": "هيتي"
+  "capital_ar": "هيتي",
+  "continent": "Velora"
  },
  {
   "region": "North",
@@ -157,7 +176,8 @@
   "name": "Thahegard",
   "ar": "ثاهيجارد",
   "capital": "Melme",
-  "capital_ar": "ميلمي"
+  "capital_ar": "ميلمي",
+  "continent": "Velora"
  },
  {
   "region": "North",
@@ -165,7 +185,8 @@
   "name": "Gate",
   "ar": "جاتي",
   "capital": "Dedu",
-  "capital_ar": "ديدو"
+  "capital_ar": "ديدو",
+  "continent": "Velora"
  },
  {
   "region": "North",
@@ -173,7 +194,8 @@
   "name": "Samdedal",
   "ar": "سامديدال",
   "capital": "Gadvem",
-  "capital_ar": "جادڤيم"
+  "capital_ar": "جادڤيم",
+  "continent": "Velora"
  },
  {
   "region": "North",
@@ -181,7 +203,8 @@
   "name": "Hoduva",
   "ar": "هودوڤا",
   "capital": "Dolu",
-  "capital_ar": "دولو"
+  "capital_ar": "دولو",
+  "continent": "Velora"
  },
  {
   "region": "North",
@@ -189,7 +212,8 @@
   "name": "Raveho",
   "ar": "راڤيهو",
   "capital": "Brekge",
-  "capital_ar": "بريكجي"
+  "capital_ar": "بريكجي",
+  "continent": "Velora"
  },
  {
   "region": "North",
@@ -197,7 +221,8 @@
   "name": "Mamugard",
   "ar": "ماموجارد",
   "capital": "Muthul",
-  "capital_ar": "موثول"
+  "capital_ar": "موثول",
+  "continent": "Velora"
  },
  {
   "region": "North",
@@ -205,7 +230,8 @@
   "name": "Kulgora",
   "ar": "كولجورا",
   "capital": "Sunral",
-  "capital_ar": "سونرال"
+  "capital_ar": "سونرال",
+  "continent": "Velora"
  },
  {
   "region": "North",
@@ -213,7 +239,8 @@
   "name": "Rukugard",
   "ar": "روكوجارد",
   "capital": "Thehe",
-  "capital_ar": "ثيهي"
+  "capital_ar": "ثيهي",
+  "continent": "Velora"
  },
  {
   "region": "North",
@@ -221,7 +248,8 @@
   "name": "Sulse",
   "ar": "سولسي",
   "capital": "Radmor",
-  "capital_ar": "رادمور"
+  "capital_ar": "رادمور",
+  "continent": "Velora"
  },
  {
   "region": "North",
@@ -229,7 +257,8 @@
   "name": "Thomko",
   "ar": "ثومكو",
   "capital": "Leka",
-  "capital_ar": "ليكا"
+  "capital_ar": "ليكا",
+  "continent": "Velora"
  },
  {
   "region": "North",
@@ -237,7 +266,8 @@
   "name": "Mulmel",
   "ar": "مولميل",
   "capital": "Thume",
-  "capital_ar": "ثومي"
+  "capital_ar": "ثومي",
+  "continent": "Velora"
  },
  {
   "region": "North",
@@ -245,7 +275,8 @@
   "name": "Reltolu",
   "ar": "ريلتولو",
   "capital": "Branke",
-  "capital_ar": "برانكي"
+  "capital_ar": "برانكي",
+  "continent": "Velora"
  },
  {
   "region": "North",
@@ -253,7 +284,8 @@
   "name": "Rotom",
   "ar": "روتوم",
   "capital": "Theled",
-  "capital_ar": "ثيليد"
+  "capital_ar": "ثيليد",
+  "continent": "Velora"
  },
  {
   "region": "North",
@@ -261,7 +293,8 @@
   "name": "Solre",
   "ar": "سولري",
   "capital": "Sege",
-  "capital_ar": "سيجي"
+  "capital_ar": "سيجي",
+  "continent": "Velora"
  },
  {
   "region": "North",
@@ -269,7 +302,8 @@
   "name": "Mukguta",
   "ar": "موكجوتا",
   "capital": "Rohuk",
-  "capital_ar": "روهوك"
+  "capital_ar": "روهوك",
+  "continent": "Velora"
  },
  {
   "region": "North",
@@ -277,7 +311,8 @@
   "name": "Vagedle",
   "ar": "ڤاجيدلي",
   "capital": "Desak",
-  "capital_ar": "ديساك"
+  "capital_ar": "ديساك",
+  "continent": "Velora"
  },
  {
   "region": "North",
@@ -285,7 +320,8 @@
   "name": "Gamlevik",
   "ar": "جامليڤيك",
   "capital": "Kertek",
-  "capital_ar": "كيرتيك"
+  "capital_ar": "كيرتيك",
+  "continent": "Velora"
  },
  {
   "region": "North",
@@ -293,7 +329,8 @@
   "name": "Genloluk",
   "ar": "جينلولوك",
   "capital": "Reke",
-  "capital_ar": "ريكي"
+  "capital_ar": "ريكي",
+  "continent": "Velora"
  },
  {
   "region": "North",
@@ -301,7 +338,8 @@
   "name": "Brurvahe",
   "ar": "برورڤاهي",
   "capital": "Kortha",
-  "capital_ar": "كورثا"
+  "capital_ar": "كورثا",
+  "continent": "Velora"
  },
  {
   "region": "North",
@@ -309,7 +347,8 @@
   "name": "Tuheradal",
   "ar": "توهيرادال",
   "capital": "Gudur",
-  "capital_ar": "جودور"
+  "capital_ar": "جودور",
+  "continent": "Velora"
  },
  {
   "region": "North",
@@ -317,7 +356,8 @@
   "name": "Thamlud",
   "ar": "ثاملود",
   "capital": "Rodme",
-  "capital_ar": "رودمي"
+  "capital_ar": "رودمي",
+  "continent": "Velora"
  },
  {
   "region": "North",
@@ -325,7 +365,8 @@
   "name": "Kobrer",
   "ar": "كوبرير",
   "capital": "Brerek",
-  "capital_ar": "بريريك"
+  "capital_ar": "بريريك",
+  "continent": "Velora"
  },
  {
   "region": "North",
@@ -333,7 +374,8 @@
   "name": "Telakolvik",
   "ar": "تيلاكولڤيك",
   "capital": "Dedko",
-  "capital_ar": "ديدكو"
+  "capital_ar": "ديدكو",
+  "continent": "Velora"
  },
  {
   "region": "North",
@@ -341,7 +383,8 @@
   "name": "Ludmamsen",
   "ar": "لودمامسين",
   "capital": "Bramse",
-  "capital_ar": "برامسي"
+  "capital_ar": "برامسي",
+  "continent": "Velora"
  },
  {
   "region": "North",
@@ -349,7 +392,8 @@
   "name": "Tavove",
   "ar": "تاڤوڤي",
   "capital": "Dondek",
-  "capital_ar": "دونديك"
+  "capital_ar": "دونديك",
+  "continent": "Velora"
  },
  {
   "region": "North",
@@ -357,7 +401,8 @@
   "name": "Rekthan",
   "ar": "ريكثان",
   "capital": "Brego",
-  "capital_ar": "بريجو"
+  "capital_ar": "بريجو",
+  "continent": "Velora"
  },
  {
   "region": "East",
@@ -365,7 +410,8 @@
   "name": "Yaretoro",
   "ar": "ياريتورو",
   "capital": "Rinya",
-  "capital_ar": "رينيا"
+  "capital_ar": "رينيا",
+  "continent": "Tamora"
  },
  {
   "region": "East",
@@ -373,7 +419,8 @@
   "name": "Yurtero",
   "ar": "يورتيرو",
   "capital": "Shumir",
-  "capital_ar": "شومير"
+  "capital_ar": "شومير",
+  "continent": "Tamora"
  },
  {
   "region": "East",
@@ -381,7 +428,8 @@
   "name": "Dordeyun",
   "ar": "دوردييون",
   "capital": "Zude",
-  "capital_ar": "زودي"
+  "capital_ar": "زودي",
+  "continent": "Tamora"
  },
  {
   "region": "East",
@@ -389,7 +437,8 @@
   "name": "Samheka",
   "ar": "سامهيكا",
   "capital": "Tenra",
-  "capital_ar": "تينرا"
+  "capital_ar": "تينرا",
+  "continent": "Tamora"
  },
  {
   "region": "East",
@@ -397,7 +446,8 @@
   "name": "Zomheza",
   "ar": "زومهيزا",
   "capital": "Karhor",
-  "capital_ar": "كارهور"
+  "capital_ar": "كارهور",
+  "continent": "Tamora"
  },
  {
   "region": "East",
@@ -405,7 +455,8 @@
   "name": "Yuko",
   "ar": "يوكو",
   "capital": "Remshi",
-  "capital_ar": "ريمشي"
+  "capital_ar": "ريمشي",
+  "continent": "Tamora"
  },
  {
   "region": "East",
@@ -413,7 +464,8 @@
   "name": "Serdetoro",
   "ar": "سيرديتورو",
   "capital": "Samye",
-  "capital_ar": "ساميي"
+  "capital_ar": "ساميي",
+  "continent": "Tamora"
  },
  {
   "region": "East",
@@ -421,7 +473,8 @@
   "name": "Desenshi",
   "ar": "ديسينشي",
   "capital": "Narza",
-  "capital_ar": "نارزا"
+  "capital_ar": "نارزا",
+  "continent": "Tamora"
  },
  {
   "region": "East",
@@ -429,7 +482,8 @@
   "name": "Nuhinem",
   "ar": "نوهينيم",
   "capital": "Tenye",
-  "capital_ar": "تينيي"
+  "capital_ar": "تينيي",
+  "continent": "Tamora"
  },
  {
   "region": "East",
@@ -437,7 +491,8 @@
   "name": "Senarshi",
   "ar": "سينارشي",
   "capital": "Tarsha",
-  "capital_ar": "تارشا"
+  "capital_ar": "تارشا",
+  "continent": "Tamora"
  },
  {
   "region": "East",
@@ -445,7 +500,8 @@
   "name": "Natorum",
   "ar": "ناتوروم",
   "capital": "Minro",
-  "capital_ar": "مينرو"
+  "capital_ar": "مينرو",
+  "continent": "Tamora"
  },
  {
   "region": "East",
@@ -453,7 +509,8 @@
   "name": "Hurur",
   "ar": "هورور",
   "capital": "Namte",
-  "capital_ar": "نامتي"
+  "capital_ar": "نامتي",
+  "continent": "Tamora"
  },
  {
   "region": "East",
@@ -461,7 +518,8 @@
   "name": "Hise",
   "ar": "هيسي",
   "capital": "Heda",
-  "capital_ar": "هيدا"
+  "capital_ar": "هيدا",
+  "continent": "Tamora"
  },
  {
   "region": "East",
@@ -469,7 +527,8 @@
   "name": "Tarshe",
   "ar": "تارشي",
   "capital": "Yarir",
-  "capital_ar": "يارير"
+  "capital_ar": "يارير",
+  "continent": "Tamora"
  },
  {
   "region": "East",
@@ -477,7 +536,8 @@
   "name": "Hurimnu",
   "ar": "هوريمنو",
   "capital": "Riza",
-  "capital_ar": "ريزا"
+  "capital_ar": "ريزا",
+  "continent": "Tamora"
  },
  {
   "region": "East",
@@ -485,7 +545,8 @@
   "name": "Sazata",
   "ar": "سازاتا",
   "capital": "Shona",
-  "capital_ar": "شونا"
+  "capital_ar": "شونا",
+  "continent": "Tamora"
  },
  {
   "region": "East",
@@ -493,7 +554,8 @@
   "name": "Tosi",
   "ar": "توسي",
   "capital": "Maryor",
-  "capital_ar": "ماريور"
+  "capital_ar": "ماريور",
+  "continent": "Tamora"
  },
  {
   "region": "East",
@@ -501,7 +563,8 @@
   "name": "Meseru",
   "ar": "ميسيرو",
   "capital": "Shaza",
-  "capital_ar": "شازا"
+  "capital_ar": "شازا",
+  "continent": "Tamora"
  },
  {
   "region": "East",
@@ -509,7 +572,8 @@
   "name": "Yasim",
   "ar": "ياسيم",
   "capital": "Shomum",
-  "capital_ar": "شوموم"
+  "capital_ar": "شوموم",
+  "continent": "Tamora"
  },
  {
   "region": "East",
@@ -517,7 +581,8 @@
   "name": "Nemdaku",
   "ar": "نيمداكو",
   "capital": "Merha",
-  "capital_ar": "ميرها"
+  "capital_ar": "ميرها",
+  "continent": "Tamora"
  },
  {
   "region": "East",
@@ -525,7 +590,8 @@
   "name": "Zidokur",
   "ar": "زيدوكور",
   "capital": "Tudam",
-  "capital_ar": "تودام"
+  "capital_ar": "تودام",
+  "continent": "Tamora"
  },
  {
   "region": "East",
@@ -533,7 +599,8 @@
   "name": "Shoyinetoro",
   "ar": "شويينيتورو",
   "capital": "Midu",
-  "capital_ar": "ميدو"
+  "capital_ar": "ميدو",
+  "continent": "Tamora"
  },
  {
   "region": "East",
@@ -541,7 +608,8 @@
   "name": "Yenirtur",
   "ar": "يينيرتور",
   "capital": "Sheda",
-  "capital_ar": "شيدا"
+  "capital_ar": "شيدا",
+  "continent": "Tamora"
  },
  {
   "region": "East",
@@ -549,7 +617,8 @@
   "name": "Yotu",
   "ar": "يوتو",
   "capital": "Shuma",
-  "capital_ar": "شوما"
+  "capital_ar": "شوما",
+  "continent": "Tamora"
  },
  {
   "region": "East",
@@ -557,7 +626,8 @@
   "name": "Hashi",
   "ar": "هاشي",
   "capital": "Zirku",
-  "capital_ar": "زيركو"
+  "capital_ar": "زيركو",
+  "continent": "Tamora"
  },
  {
   "region": "East",
@@ -565,7 +635,8 @@
   "name": "Shudenran",
   "ar": "شودينران",
   "capital": "Daku",
-  "capital_ar": "داكو"
+  "capital_ar": "داكو",
+  "continent": "Tamora"
  },
  {
   "region": "East",
@@ -573,7 +644,8 @@
   "name": "Zorkaze",
   "ar": "زوركازي",
   "capital": "Tuka",
-  "capital_ar": "توكا"
+  "capital_ar": "توكا",
+  "continent": "Tamora"
  },
  {
   "region": "East",
@@ -581,7 +653,8 @@
   "name": "Mekomu",
   "ar": "ميكومو",
   "capital": "Donki",
-  "capital_ar": "دونكي"
+  "capital_ar": "دونكي",
+  "continent": "Tamora"
  },
  {
   "region": "East",
@@ -589,7 +662,8 @@
   "name": "Narhokan",
   "ar": "نارهوكان",
   "capital": "Yantur",
-  "capital_ar": "يانتور"
+  "capital_ar": "يانتور",
+  "continent": "Tamora"
  },
  {
   "region": "East",
@@ -597,7 +671,8 @@
   "name": "Samumshi",
   "ar": "سامومشي",
   "capital": "Yunma",
-  "capital_ar": "يونما"
+  "capital_ar": "يونما",
+  "continent": "Tamora"
  },
  {
   "region": "East",
@@ -605,7 +680,8 @@
   "name": "Shada",
   "ar": "شادا",
   "capital": "Hanyu",
-  "capital_ar": "هانيو"
+  "capital_ar": "هانيو",
+  "continent": "Tamora"
  },
  {
   "region": "East",
@@ -613,7 +689,8 @@
   "name": "Zado",
   "ar": "زادو",
   "capital": "Zensha",
-  "capital_ar": "زينشا"
+  "capital_ar": "زينشا",
+  "continent": "Tamora"
  },
  {
   "region": "East",
@@ -621,7 +698,8 @@
   "name": "Nunyar",
   "ar": "نونيار",
   "capital": "Huko",
-  "capital_ar": "هوكو"
+  "capital_ar": "هوكو",
+  "continent": "Tamora"
  },
  {
   "region": "East",
@@ -629,7 +707,8 @@
   "name": "Kasha",
   "ar": "كاشا",
   "capital": "Keshu",
-  "capital_ar": "كيشو"
+  "capital_ar": "كيشو",
+  "continent": "Tamora"
  },
  {
   "region": "East",
@@ -637,7 +716,8 @@
   "name": "Rertuhen",
   "ar": "ريرتوهين",
   "capital": "Hashan",
-  "capital_ar": "هاشان"
+  "capital_ar": "هاشان",
+  "continent": "Tamora"
  },
  {
   "region": "East",
@@ -645,7 +725,8 @@
   "name": "Suhi",
   "ar": "سوهي",
   "capital": "Hanir",
-  "capital_ar": "هانير"
+  "capital_ar": "هانير",
+  "continent": "Tamora"
  },
  {
   "region": "East",
@@ -653,7 +734,8 @@
   "name": "Hidohan",
   "ar": "هيدوهان",
   "capital": "Danmum",
-  "capital_ar": "دانموم"
+  "capital_ar": "دانموم",
+  "continent": "Tamora"
  },
  {
   "region": "East",
@@ -661,7 +743,8 @@
   "name": "Yotinsushi",
   "ar": "يوتينسوشي",
   "capital": "Tenshi",
-  "capital_ar": "تينشي"
+  "capital_ar": "تينشي",
+  "continent": "Tamora"
  },
  {
   "region": "East",
@@ -669,7 +752,8 @@
   "name": "Miki",
   "ar": "ميكي",
   "capital": "Kanor",
-  "capital_ar": "كانور"
+  "capital_ar": "كانور",
+  "continent": "Tamora"
  },
  {
   "region": "East",
@@ -677,7 +761,8 @@
   "name": "Zehare",
   "ar": "زيهاري",
   "capital": "Keso",
-  "capital_ar": "كيسو"
+  "capital_ar": "كيسو",
+  "continent": "Tamora"
  },
  {
   "region": "East",
@@ -685,7 +770,8 @@
   "name": "Sete",
   "ar": "سيتي",
   "capital": "Ziyo",
-  "capital_ar": "زييو"
+  "capital_ar": "زييو",
+  "continent": "Tamora"
  },
  {
   "region": "East",
@@ -693,7 +779,8 @@
   "name": "Humsisa",
   "ar": "هومسيسا",
   "capital": "Shirde",
-  "capital_ar": "شيردي"
+  "capital_ar": "شيردي",
+  "continent": "Tamora"
  },
  {
   "region": "East",
@@ -701,7 +788,8 @@
   "name": "Hata",
   "ar": "هاتا",
   "capital": "Yeye",
-  "capital_ar": "يييي"
+  "capital_ar": "يييي",
+  "continent": "Tamora"
  },
  {
   "region": "East",
@@ -709,7 +797,8 @@
   "name": "Shiryam",
   "ar": "شيريام",
   "capital": "Haza",
-  "capital_ar": "هازا"
+  "capital_ar": "هازا",
+  "continent": "Tamora"
  },
  {
   "region": "East",
@@ -717,7 +806,8 @@
   "name": "Dinsi",
   "ar": "دينسي",
   "capital": "Monsher",
-  "capital_ar": "مونشير"
+  "capital_ar": "مونشير",
+  "continent": "Tamora"
  },
  {
   "region": "South",
@@ -725,7 +815,8 @@
   "name": "Damilsa",
   "ar": "داميلسا",
   "capital": "Kita",
-  "capital_ar": "كيتا"
+  "capital_ar": "كيتا",
+  "continent": "Zenara"
  },
  {
   "region": "South",
@@ -733,7 +824,8 @@
   "name": "Boku",
   "ar": "بوكو",
   "capital": "Saza",
-  "capital_ar": "سازا"
+  "capital_ar": "سازا",
+  "continent": "Zenara"
  },
  {
   "region": "South",
@@ -741,7 +833,8 @@
   "name": "Somzu",
   "ar": "سومزو",
   "capital": "Laram",
-  "capital_ar": "لارام"
+  "capital_ar": "لارام",
+  "continent": "Zenara"
  },
  {
   "region": "South",
@@ -749,7 +842,8 @@
   "name": "Kozo",
   "ar": "كوزو",
   "capital": "Motal",
-  "capital_ar": "موتال"
+  "capital_ar": "موتال",
+  "continent": "Zenara"
  },
  {
   "region": "South",
@@ -757,7 +851,8 @@
   "name": "Talrora",
   "ar": "تالرورا",
   "capital": "Tora",
-  "capital_ar": "تورا"
+  "capital_ar": "تورا",
+  "continent": "Zenara"
  },
  {
   "region": "South",
@@ -765,7 +860,8 @@
   "name": "Lori",
   "ar": "لوري",
   "capital": "Mamdal",
-  "capital_ar": "مامدال"
+  "capital_ar": "مامدال",
+  "continent": "Zenara"
  },
  {
   "region": "South",
@@ -773,7 +869,8 @@
   "name": "Nosan",
   "ar": "نوسان",
   "capital": "Rizo",
-  "capital_ar": "ريزو"
+  "capital_ar": "ريزو",
+  "continent": "Zenara"
  },
  {
   "region": "South",
@@ -781,7 +878,8 @@
   "name": "Lorsugul",
   "ar": "لورسوجول",
   "capital": "Zomku",
-  "capital_ar": "زومكو"
+  "capital_ar": "زومكو",
+  "continent": "Zenara"
  },
  {
   "region": "South",
@@ -789,7 +887,8 @@
   "name": "Ratorzi",
   "ar": "راتورزي",
   "capital": "Dilsi",
-  "capital_ar": "ديلسي"
+  "capital_ar": "ديلسي",
+  "continent": "Zenara"
  },
  {
   "region": "South",
@@ -797,7 +896,8 @@
   "name": "Kagoko",
   "ar": "كاجوكو",
   "capital": "Zola",
-  "capital_ar": "زولا"
+  "capital_ar": "زولا",
+  "continent": "Zenara"
  },
  {
   "region": "South",
@@ -805,7 +905,8 @@
   "name": "Sogagur",
   "ar": "سوجاجور",
   "capital": "Roso",
-  "capital_ar": "روسو"
+  "capital_ar": "روسو",
+  "continent": "Zenara"
  },
  {
   "region": "South",
@@ -813,7 +914,8 @@
   "name": "Nomalu",
   "ar": "نومالو",
   "capital": "Miton",
-  "capital_ar": "ميتون"
+  "capital_ar": "ميتون",
+  "continent": "Zenara"
  },
  {
   "region": "South",
@@ -821,7 +923,8 @@
   "name": "Mazamtu",
   "ar": "مازامتو",
   "capital": "Masal",
-  "capital_ar": "ماسال"
+  "capital_ar": "ماسال",
+  "continent": "Zenara"
  },
  {
   "region": "South",
@@ -829,7 +932,8 @@
   "name": "Bantun",
   "ar": "بانتون",
   "capital": "Narkon",
-  "capital_ar": "ناركون"
+  "capital_ar": "ناركون",
+  "continent": "Zenara"
  },
  {
   "region": "South",
@@ -837,7 +941,8 @@
   "name": "Nonbaso",
   "ar": "نونباسو",
   "capital": "Talgi",
-  "capital_ar": "تالجي"
+  "capital_ar": "تالجي",
+  "continent": "Zenara"
  },
  {
   "region": "South",
@@ -845,7 +950,8 @@
   "name": "Nala",
   "ar": "نالا",
   "capital": "Numral",
-  "capital_ar": "نومرال"
+  "capital_ar": "نومرال",
+  "continent": "Zenara"
  },
  {
   "region": "South",
@@ -853,7 +959,8 @@
   "name": "Tabamto",
   "ar": "تابامتو",
   "capital": "Zomgo",
-  "capital_ar": "زومجو"
+  "capital_ar": "زومجو",
+  "continent": "Zenara"
  },
  {
   "region": "South",
@@ -861,7 +968,8 @@
   "name": "Zoba",
   "ar": "زوبا",
   "capital": "Borson",
-  "capital_ar": "بورسون"
+  "capital_ar": "بورسون",
+  "continent": "Zenara"
  },
  {
   "region": "South",
@@ -869,7 +977,8 @@
   "name": "Nimna",
   "ar": "نيمنا",
   "capital": "Rondur",
-  "capital_ar": "روندور"
+  "capital_ar": "روندور",
+  "continent": "Zenara"
  },
  {
   "region": "South",
@@ -877,7 +986,8 @@
   "name": "Kagu",
   "ar": "كاجو",
   "capital": "Mimda",
-  "capital_ar": "ميمدا"
+  "capital_ar": "ميمدا",
+  "continent": "Zenara"
  },
  {
   "region": "South",
@@ -885,7 +995,8 @@
   "name": "Mogamdor",
   "ar": "موجامدور",
   "capital": "Gadum",
-  "capital_ar": "جادوم"
+  "capital_ar": "جادوم",
+  "continent": "Zenara"
  },
  {
   "region": "South",
@@ -893,7 +1004,8 @@
   "name": "Dorli",
   "ar": "دورلي",
   "capital": "Kolar",
-  "capital_ar": "كولار"
+  "capital_ar": "كولار",
+  "continent": "Zenara"
  },
  {
   "region": "South",
@@ -901,7 +1013,8 @@
   "name": "Todarama",
   "ar": "توداراما",
   "capital": "Binko",
-  "capital_ar": "بينكو"
+  "capital_ar": "بينكو",
+  "continent": "Zenara"
  },
  {
   "region": "South",
@@ -909,7 +1022,8 @@
   "name": "Zominsa",
   "ar": "زومينسا",
   "capital": "Guga",
-  "capital_ar": "جوجا"
+  "capital_ar": "جوجا",
+  "continent": "Zenara"
  },
  {
   "region": "South",
@@ -917,7 +1031,8 @@
   "name": "Tubako",
   "ar": "توباكو",
   "capital": "Nason",
-  "capital_ar": "ناسون"
+  "capital_ar": "ناسون",
+  "continent": "Zenara"
  },
  {
   "region": "South",
@@ -925,7 +1040,8 @@
   "name": "Tulmaniba",
   "ar": "تولمانيبا",
   "capital": "Madul",
-  "capital_ar": "مادول"
+  "capital_ar": "مادول",
+  "continent": "Zenara"
  },
  {
   "region": "South",
@@ -933,7 +1049,8 @@
   "name": "Zazurdunda",
   "ar": "زازوردوندا",
   "capital": "Rimsi",
-  "capital_ar": "ريمسي"
+  "capital_ar": "ريمسي",
+  "continent": "Zenara"
  },
  {
   "region": "South",
@@ -941,7 +1058,8 @@
   "name": "Naranborsa",
   "ar": "نارانبورسا",
   "capital": "Boka",
-  "capital_ar": "بوكا"
+  "capital_ar": "بوكا",
+  "continent": "Zenara"
  },
  {
   "region": "South",
@@ -949,7 +1067,8 @@
   "name": "Babunan",
   "ar": "بابونان",
   "capital": "Malbo",
-  "capital_ar": "مالبو"
+  "capital_ar": "مالبو",
+  "continent": "Zenara"
  },
  {
   "region": "South",
@@ -957,7 +1076,8 @@
   "name": "Roditoko",
   "ar": "روديتوكو",
   "capital": "Runa",
-  "capital_ar": "رونا"
+  "capital_ar": "رونا",
+  "continent": "Zenara"
  },
  {
   "region": "South",
@@ -965,7 +1085,8 @@
   "name": "Romgobo",
   "ar": "رومجوبو",
   "capital": "Loti",
-  "capital_ar": "لوتي"
+  "capital_ar": "لوتي",
+  "continent": "Zenara"
  },
  {
   "region": "South",
@@ -973,7 +1094,8 @@
   "name": "Nasinra",
   "ar": "ناسينرا",
   "capital": "Zabor",
-  "capital_ar": "زابور"
+  "capital_ar": "زابور",
+  "continent": "Zenara"
  },
  {
   "region": "South",
@@ -981,7 +1103,8 @@
   "name": "Koldur",
   "ar": "كولدور",
   "capital": "Gorko",
-  "capital_ar": "جوركو"
+  "capital_ar": "جوركو",
+  "continent": "Zenara"
  },
  {
   "region": "South",
@@ -989,7 +1112,8 @@
   "name": "Karalo",
   "ar": "كارالو",
   "capital": "Dadin",
-  "capital_ar": "دادين"
+  "capital_ar": "دادين",
+  "continent": "Zenara"
  },
  {
   "region": "South",
@@ -997,7 +1121,8 @@
   "name": "Moza",
   "ar": "موزا",
   "capital": "Nilba",
-  "capital_ar": "نيلبا"
+  "capital_ar": "نيلبا",
+  "continent": "Zenara"
  },
  {
   "region": "South",
@@ -1005,7 +1130,8 @@
   "name": "Balar",
   "ar": "بالار",
   "capital": "Zamrul",
-  "capital_ar": "زامرول"
+  "capital_ar": "زامرول",
+  "continent": "Zenara"
  },
  {
   "region": "South",
@@ -1013,7 +1139,8 @@
   "name": "Dunlokor",
   "ar": "دونلوكور",
   "capital": "Radon",
-  "capital_ar": "رادون"
+  "capital_ar": "رادون",
+  "continent": "Zenara"
  },
  {
   "region": "South",
@@ -1021,7 +1148,8 @@
   "name": "Sagi",
   "ar": "ساجي",
   "capital": "Goldar",
-  "capital_ar": "جولدار"
+  "capital_ar": "جولدار",
+  "continent": "Zenara"
  },
  {
   "region": "South",
@@ -1029,7 +1157,8 @@
   "name": "Lomom",
   "ar": "لوموم",
   "capital": "Moban",
-  "capital_ar": "موبان"
+  "capital_ar": "موبان",
+  "continent": "Zenara"
  },
  {
   "region": "South",
@@ -1037,7 +1166,8 @@
   "name": "Gadama",
   "ar": "جاداما",
   "capital": "Kanson",
-  "capital_ar": "كانسون"
+  "capital_ar": "كانسون",
+  "continent": "Zenara"
  },
  {
   "region": "South",
@@ -1045,7 +1175,8 @@
   "name": "Rozal",
   "ar": "روزال",
   "capital": "Tizar",
-  "capital_ar": "تيزار"
+  "capital_ar": "تيزار",
+  "continent": "Zenara"
  },
  {
   "region": "South",
@@ -1053,7 +1184,8 @@
   "name": "Borsako",
   "ar": "بورساكو",
   "capital": "Dunro",
-  "capital_ar": "دونرو"
+  "capital_ar": "دونرو",
+  "continent": "Zenara"
  },
  {
   "region": "South",
@@ -1061,7 +1193,8 @@
   "name": "Manba",
   "ar": "مانبا",
   "capital": "Rogin",
-  "capital_ar": "روجين"
+  "capital_ar": "روجين",
+  "continent": "Zenara"
  },
  {
   "region": "South",
@@ -1069,7 +1202,8 @@
   "name": "Bodarla",
   "ar": "بودارلا",
   "capital": "Karta",
-  "capital_ar": "كارتا"
+  "capital_ar": "كارتا",
+  "continent": "Zenara"
  },
  {
   "region": "South",
@@ -1077,7 +1211,8 @@
   "name": "Malsagol",
   "ar": "مالساجول",
   "capital": "Tigil",
-  "capital_ar": "تيجيل"
+  "capital_ar": "تيجيل",
+  "continent": "Zenara"
  },
  {
   "region": "West",
@@ -1085,7 +1220,8 @@
   "name": "Dongu",
   "ar": "دونجو",
   "capital": "Bipo",
-  "capital_ar": "بيبو"
+  "capital_ar": "بيبو",
+  "continent": "Orvia"
  },
  {
   "region": "West",
@@ -1093,7 +1229,8 @@
   "name": "Lofegul",
   "ar": "لوفيجول",
   "capital": "Saru",
-  "capital_ar": "سارو"
+  "capital_ar": "سارو",
+  "continent": "Orvia"
  },
  {
   "region": "West",
@@ -1101,7 +1238,8 @@
   "name": "Roboskiora",
   "ar": "روبوسكيورا",
   "capital": "Mutal",
-  "capital_ar": "موتال"
+  "capital_ar": "موتال",
+  "continent": "Orvia"
  },
  {
   "region": "West",
@@ -1109,7 +1247,8 @@
   "name": "Bogol",
   "ar": "بوجول",
   "capital": "Romki",
-  "capital_ar": "رومكي"
+  "capital_ar": "رومكي",
+  "continent": "Orvia"
  },
  {
   "region": "West",
@@ -1117,7 +1256,8 @@
   "name": "Dimoboeria",
   "ar": "ديموبويريا",
   "capital": "Romur",
-  "capital_ar": "رومور"
+  "capital_ar": "رومور",
+  "continent": "Orvia"
  },
  {
   "region": "West",
@@ -1125,7 +1265,8 @@
   "name": "Gonbelora",
   "ar": "جونبيلورا",
   "capital": "Rurdu",
-  "capital_ar": "روردو"
+  "capital_ar": "روردو",
+  "continent": "Orvia"
  },
  {
   "region": "West",
@@ -1133,7 +1274,8 @@
   "name": "Telvor",
   "ar": "تيلڤور",
   "capital": "Surpo",
-  "capital_ar": "سوربو"
+  "capital_ar": "سوربو",
+  "continent": "Orvia"
  },
  {
   "region": "West",
@@ -1141,7 +1283,8 @@
   "name": "Piro",
   "ar": "بيرو",
   "capital": "Rami",
-  "capital_ar": "رامي"
+  "capital_ar": "رامي",
+  "continent": "Orvia"
  },
  {
   "region": "West",
@@ -1149,7 +1292,8 @@
   "name": "Gomlikan",
   "ar": "جومليكان",
   "capital": "Bofen",
-  "capital_ar": "بوفين"
+  "capital_ar": "بوفين",
+  "continent": "Orvia"
  },
  {
   "region": "West",
@@ -1157,7 +1301,8 @@
   "name": "Kugunia",
   "ar": "كوجونيا",
   "capital": "Seda",
-  "capital_ar": "سيدا"
+  "capital_ar": "سيدا",
+  "continent": "Orvia"
  },
  {
   "region": "West",
@@ -1165,7 +1310,8 @@
   "name": "Sursavemora",
   "ar": "سورساڤيمورا",
   "capital": "Benpar",
-  "capital_ar": "بينبار"
+  "capital_ar": "بينبار",
+  "continent": "Orvia"
  },
  {
   "region": "West",
@@ -1173,7 +1319,8 @@
   "name": "Doga",
   "ar": "دوجا",
   "capital": "Dade",
-  "capital_ar": "دادي"
+  "capital_ar": "دادي",
+  "continent": "Orvia"
  },
  {
   "region": "West",
@@ -1181,7 +1328,8 @@
   "name": "Gomi",
   "ar": "جومي",
   "capital": "Relu",
-  "capital_ar": "ريلو"
+  "capital_ar": "ريلو",
+  "continent": "Orvia"
  },
  {
   "region": "West",
@@ -1189,7 +1337,8 @@
   "name": "Tarveva",
   "ar": "تارڤيڤا",
   "capital": "Gufo",
-  "capital_ar": "جوفو"
+  "capital_ar": "جوفو",
+  "continent": "Orvia"
  },
  {
   "region": "West",
@@ -1197,7 +1346,8 @@
   "name": "Vonre",
   "ar": "ڤونري",
   "capital": "Dasre",
-  "capital_ar": "داسري"
+  "capital_ar": "داسري",
+  "continent": "Orvia"
  },
  {
   "region": "West",
@@ -1205,7 +1355,8 @@
   "name": "Dadal",
   "ar": "دادال",
   "capital": "Vitim",
-  "capital_ar": "ڤيتيم"
+  "capital_ar": "ڤيتيم",
+  "continent": "Orvia"
  },
  {
   "region": "West",
@@ -1213,7 +1364,8 @@
   "name": "Lunme",
   "ar": "لونمي",
   "capital": "Muta",
-  "capital_ar": "موتا"
+  "capital_ar": "موتا",
+  "continent": "Orvia"
  },
  {
   "region": "West",
@@ -1221,7 +1373,8 @@
   "name": "Vulu",
   "ar": "ڤولو",
   "capital": "Pele",
-  "capital_ar": "بيلي"
+  "capital_ar": "بيلي",
+  "continent": "Orvia"
  },
  {
   "region": "West",
@@ -1229,7 +1382,8 @@
   "name": "Vipomonia",
   "ar": "ڤيبومونيا",
   "capital": "Meda",
-  "capital_ar": "ميدا"
+  "capital_ar": "ميدا",
+  "continent": "Orvia"
  },
  {
   "region": "West",
@@ -1237,7 +1391,8 @@
   "name": "Sumose",
   "ar": "سوموسي",
   "capital": "Pato",
-  "capital_ar": "باتو"
+  "capital_ar": "باتو",
+  "continent": "Orvia"
  },
  {
   "region": "West",
@@ -1245,7 +1400,8 @@
   "name": "Lomutu",
   "ar": "لوموتو",
   "capital": "Romu",
-  "capital_ar": "رومو"
+  "capital_ar": "رومو",
+  "continent": "Orvia"
  },
  {
   "region": "West",
@@ -1253,7 +1409,8 @@
   "name": "Lupul",
   "ar": "لوبول",
   "capital": "Kulpo",
-  "capital_ar": "كولبو"
+  "capital_ar": "كولبو",
+  "continent": "Orvia"
  },
  {
   "region": "West",
@@ -1261,7 +1418,8 @@
   "name": "Mobetuavia",
   "ar": "موبيتواڤيا",
   "capital": "Tasi",
-  "capital_ar": "تاسي"
+  "capital_ar": "تاسي",
+  "continent": "Orvia"
  },
  {
   "region": "West",
@@ -1269,7 +1427,8 @@
   "name": "Bolmo",
   "ar": "بولمو",
   "capital": "Salra",
-  "capital_ar": "سالرا"
+  "capital_ar": "سالرا",
+  "continent": "Orvia"
  },
  {
   "region": "West",
@@ -1277,7 +1436,8 @@
   "name": "Fokis",
   "ar": "فوكيس",
   "capital": "Fomlu",
-  "capital_ar": "فوملو"
+  "capital_ar": "فوملو",
+  "continent": "Orvia"
  },
  {
   "region": "West",
@@ -1285,7 +1445,8 @@
   "name": "Kelum",
   "ar": "كيلوم",
   "capital": "Rorme",
-  "capital_ar": "رورمي"
+  "capital_ar": "رورمي",
+  "continent": "Orvia"
  },
  {
   "region": "West",
@@ -1293,7 +1454,8 @@
   "name": "Lagere",
   "ar": "لاجيري",
   "capital": "Durdas",
-  "capital_ar": "دورداس"
+  "capital_ar": "دورداس",
+  "continent": "Orvia"
  },
  {
   "region": "West",
@@ -1301,7 +1463,8 @@
   "name": "Voslusga",
   "ar": "ڤوسلوسجا",
   "capital": "Dori",
-  "capital_ar": "دوري"
+  "capital_ar": "دوري",
+  "continent": "Orvia"
  },
  {
   "region": "West",
@@ -1309,7 +1472,8 @@
   "name": "Futafa",
   "ar": "فوتافا",
   "capital": "Tarpe",
-  "capital_ar": "تاربي"
+  "capital_ar": "تاربي",
+  "continent": "Orvia"
  },
  {
   "region": "West",
@@ -1317,7 +1481,8 @@
   "name": "Budalmo",
   "ar": "بودالمو",
   "capital": "Dunde",
-  "capital_ar": "دوندي"
+  "capital_ar": "دوندي",
+  "continent": "Orvia"
  },
  {
   "region": "West",
@@ -1325,7 +1490,8 @@
   "name": "Varteto",
   "ar": "ڤارتيتو",
   "capital": "Lami",
-  "capital_ar": "لامي"
+  "capital_ar": "لامي",
+  "continent": "Orvia"
  },
  {
   "region": "West",
@@ -1333,7 +1499,8 @@
   "name": "Solo",
   "ar": "سولو",
   "capital": "Tigom",
-  "capital_ar": "تيجوم"
+  "capital_ar": "تيجوم",
+  "continent": "Orvia"
  },
  {
   "region": "West",
@@ -1341,7 +1508,8 @@
   "name": "Vomokon",
   "ar": "ڤوموكون",
   "capital": "Vofe",
-  "capital_ar": "ڤوفي"
+  "capital_ar": "ڤوفي",
+  "continent": "Orvia"
  },
  {
   "region": "West",
@@ -1349,7 +1517,8 @@
   "name": "Sukavem",
   "ar": "سوكاڤيم",
   "capital": "Targil",
-  "capital_ar": "تارجيل"
+  "capital_ar": "تارجيل",
+  "continent": "Orvia"
  },
  {
   "region": "West",
@@ -1357,7 +1526,8 @@
   "name": "Kopirlos",
   "ar": "كوبيرلوس",
   "capital": "Salal",
-  "capital_ar": "سالال"
+  "capital_ar": "سالال",
+  "continent": "Orvia"
  },
  {
   "region": "West",
@@ -1365,7 +1535,8 @@
   "name": "Tirgin",
   "ar": "تيرجين",
   "capital": "False",
-  "capital_ar": "فالسي"
+  "capital_ar": "فالسي",
+  "continent": "Orvia"
  },
  {
   "region": "West",
@@ -1373,7 +1544,8 @@
   "name": "Kegogo",
   "ar": "كيجوجو",
   "capital": "Riste",
-  "capital_ar": "ريستي"
+  "capital_ar": "ريستي",
+  "continent": "Orvia"
  },
  {
   "region": "West",
@@ -1381,7 +1553,8 @@
   "name": "Dame",
   "ar": "دامي",
   "capital": "Sole",
-  "capital_ar": "سولي"
+  "capital_ar": "سولي",
+  "continent": "Orvia"
  },
  {
   "region": "West",
@@ -1389,7 +1562,8 @@
   "name": "Fovarmor",
   "ar": "فوڤارمور",
   "capital": "Geso",
-  "capital_ar": "جيسو"
+  "capital_ar": "جيسو",
+  "continent": "Orvia"
  },
  {
   "region": "West",
@@ -1397,7 +1571,8 @@
   "name": "Falvervi",
   "ar": "فالڤيرڤي",
   "capital": "Binle",
-  "capital_ar": "بينلي"
+  "capital_ar": "بينلي",
+  "continent": "Orvia"
  },
  {
   "region": "West",
@@ -1405,7 +1580,8 @@
   "name": "Ruponora",
   "ar": "روبونورا",
   "capital": "Dolkor",
-  "capital_ar": "دولكور"
+  "capital_ar": "دولكور",
+  "continent": "Orvia"
  },
  {
   "region": "West",
@@ -1413,7 +1589,8 @@
   "name": "Sinbe",
   "ar": "سينبي",
   "capital": "Patum",
-  "capital_ar": "باتوم"
+  "capital_ar": "باتوم",
+  "continent": "Orvia"
  },
  {
   "region": "West",
@@ -1421,7 +1598,8 @@
   "name": "Bomelor",
   "ar": "بوميلور",
   "capital": "Tidum",
-  "capital_ar": "تيدوم"
+  "capital_ar": "تيدوم",
+  "continent": "Orvia"
  },
  {
   "region": "West",
@@ -1429,7 +1607,8 @@
   "name": "Legugom",
   "ar": "ليجوجوم",
   "capital": "Rirbom",
-  "capital_ar": "ريربوم"
+  "capital_ar": "ريربوم",
+  "continent": "Orvia"
  },
  {
   "region": "West",
@@ -1437,7 +1616,8 @@
   "name": "Lufoseria",
   "ar": "لوفوسيريا",
   "capital": "Vumol",
-  "capital_ar": "ڤومول"
+  "capital_ar": "ڤومول",
+  "continent": "Orvia"
  },
  {
   "region": "Center",
@@ -1445,7 +1625,8 @@
   "name": "Vimnile",
   "ar": "ڤيمنيلي",
   "capital": "Munse",
-  "capital_ar": "مونسي"
+  "capital_ar": "مونسي",
+  "continent": "Medora"
  },
  {
   "region": "Center",
@@ -1453,7 +1634,8 @@
   "name": "Tedodal",
   "ar": "تيدودال",
   "capital": "Tidem",
-  "capital_ar": "تيديم"
+  "capital_ar": "تيديم",
+  "continent": "Medora"
  },
  {
   "region": "Center",
@@ -1461,7 +1643,8 @@
   "name": "Fenso",
   "ar": "فينسو",
   "capital": "Mece",
-  "capital_ar": "ميسي"
+  "capital_ar": "ميسي",
+  "continent": "Medora"
  },
  {
   "region": "Center",
@@ -1469,7 +1652,8 @@
   "name": "Vepufer",
   "ar": "ڤيبوفير",
   "capital": "Cecem",
-  "capital_ar": "سيسيم"
+  "capital_ar": "سيسيم",
+  "continent": "Medora"
  },
  {
   "region": "Center",
@@ -1477,7 +1661,8 @@
   "name": "Fovera",
   "ar": "فوڤيرا",
   "capital": "Derol",
-  "capital_ar": "ديرول"
+  "capital_ar": "ديرول",
+  "continent": "Medora"
  },
  {
   "region": "Center",
@@ -1485,7 +1670,8 @@
   "name": "Locinimen",
   "ar": "لوسينيمين",
   "capital": "Susin",
-  "capital_ar": "سوسين"
+  "capital_ar": "سوسين",
+  "continent": "Medora"
  },
  {
   "region": "Center",
@@ -1493,7 +1679,8 @@
   "name": "Lumveen",
   "ar": "لومڤين",
   "capital": "Pelra",
-  "capital_ar": "بيلرا"
+  "capital_ar": "بيلرا",
+  "continent": "Medora"
  },
  {
   "region": "Center",
@@ -1501,7 +1688,8 @@
   "name": "Vile",
   "ar": "ڤيلي",
   "capital": "Cafu",
-  "capital_ar": "سافو"
+  "capital_ar": "سافو",
+  "continent": "Medora"
  },
  {
   "region": "Center",
@@ -1509,7 +1697,8 @@
   "name": "Fonpimdo",
   "ar": "فونبيمدو",
   "capital": "Nevim",
-  "capital_ar": "نيڤيم"
+  "capital_ar": "نيڤيم",
+  "continent": "Medora"
  },
  {
   "region": "Center",
@@ -1517,7 +1706,8 @@
   "name": "Filepor",
   "ar": "فيليبور",
   "capital": "Falca",
-  "capital_ar": "فالسا"
+  "capital_ar": "فالسا",
+  "continent": "Medora"
  },
  {
   "region": "Center",
@@ -1525,7 +1715,8 @@
   "name": "Fanselda",
   "ar": "فانسيلدا",
   "capital": "Tirem",
-  "capital_ar": "تيريم"
+  "capital_ar": "تيريم",
+  "continent": "Medora"
  },
  {
   "region": "Center",
@@ -1533,7 +1724,8 @@
   "name": "Nivu",
   "ar": "نيڤو",
   "capital": "Lepo",
-  "capital_ar": "ليبو"
+  "capital_ar": "ليبو",
+  "continent": "Medora"
  },
  {
   "region": "Center",
@@ -1541,7 +1733,8 @@
   "name": "Cardurmel",
   "ar": "ساردورميل",
   "capital": "Manlur",
-  "capital_ar": "مانلور"
+  "capital_ar": "مانلور",
+  "continent": "Medora"
  },
  {
   "region": "Center",
@@ -1549,7 +1742,8 @@
   "name": "Defetor",
   "ar": "ديفيتور",
   "capital": "Muvon",
-  "capital_ar": "موڤون"
+  "capital_ar": "موڤون",
+  "continent": "Medora"
  },
  {
   "region": "Center",
@@ -1557,7 +1751,8 @@
   "name": "Senalne",
   "ar": "سينالني",
   "capital": "Dupu",
-  "capital_ar": "دوبو"
+  "capital_ar": "دوبو",
+  "continent": "Medora"
  },
  {
   "region": "Center",
@@ -1565,7 +1760,8 @@
   "name": "Mima",
   "ar": "ميما",
   "capital": "Dote",
-  "capital_ar": "دوتي"
+  "capital_ar": "دوتي",
+  "continent": "Medora"
  },
  {
   "region": "Center",
@@ -1573,7 +1769,8 @@
   "name": "Tepera",
   "ar": "تيبيرا",
   "capital": "Nedu",
-  "capital_ar": "نيدو"
+  "capital_ar": "نيدو",
+  "continent": "Medora"
  },
  {
   "region": "Center",
@@ -1581,7 +1778,8 @@
   "name": "Tudera",
   "ar": "توديرا",
   "capital": "Mile",
-  "capital_ar": "ميلي"
+  "capital_ar": "ميلي",
+  "continent": "Medora"
  },
  {
   "region": "Center",
@@ -1589,7 +1787,8 @@
   "name": "Melcar",
   "ar": "ميلسار",
   "capital": "Vufam",
-  "capital_ar": "ڤوفام"
+  "capital_ar": "ڤوفام",
+  "continent": "Medora"
  },
  {
   "region": "Center",
@@ -1597,7 +1796,8 @@
   "name": "Reva",
   "ar": "ريڤا",
   "capital": "Vedu",
-  "capital_ar": "ڤيدو"
+  "capital_ar": "ڤيدو",
+  "continent": "Medora"
  },
  {
   "region": "Center",
@@ -1605,7 +1805,8 @@
   "name": "Polenra",
   "ar": "بولينرا",
   "capital": "Dilnon",
-  "capital_ar": "ديلنون"
+  "capital_ar": "ديلنون",
+  "continent": "Medora"
  },
  {
   "region": "Center",
@@ -1613,7 +1814,8 @@
   "name": "Sulu",
   "ar": "سولو",
   "capital": "Todi",
-  "capital_ar": "تودي"
+  "capital_ar": "تودي",
+  "continent": "Medora"
  },
  {
   "region": "Center",
@@ -1621,7 +1823,8 @@
   "name": "Nusa",
   "ar": "نوسا",
   "capital": "Cacin",
-  "capital_ar": "ساسين"
+  "capital_ar": "ساسين",
+  "continent": "Medora"
  },
  {
   "region": "Center",
@@ -1629,7 +1832,8 @@
   "name": "Ricinpu",
   "ar": "ريسينبو",
   "capital": "Fasil",
-  "capital_ar": "فاسيل"
+  "capital_ar": "فاسيل",
+  "continent": "Medora"
  },
  {
   "region": "Center",
@@ -1637,7 +1841,8 @@
   "name": "Feme",
   "ar": "فيمي",
   "capital": "Melvu",
-  "capital_ar": "ميلڤو"
+  "capital_ar": "ميلڤو",
+  "continent": "Medora"
  },
  {
   "region": "Center",
@@ -1645,7 +1850,8 @@
   "name": "Cilcuror",
   "ar": "سيلسورور",
   "capital": "Lensu",
-  "capital_ar": "لينسو"
+  "capital_ar": "لينسو",
+  "continent": "Medora"
  },
  {
   "region": "Center",
@@ -1653,7 +1859,8 @@
   "name": "Dare",
   "ar": "داري",
   "capital": "Dene",
-  "capital_ar": "ديني"
+  "capital_ar": "ديني",
+  "continent": "Medora"
  },
  {
   "region": "Center",
@@ -1661,7 +1868,8 @@
   "name": "Demreci",
   "ar": "ديمريسي",
   "capital": "Cente",
-  "capital_ar": "سينتي"
+  "capital_ar": "سينتي",
+  "continent": "Medora"
  },
  {
   "region": "Center",
@@ -1669,7 +1877,8 @@
   "name": "Dute",
   "ar": "دوتي",
   "capital": "Vunte",
-  "capital_ar": "ڤونتي"
+  "capital_ar": "ڤونتي",
+  "continent": "Medora"
  },
  {
   "region": "Center",
@@ -1677,7 +1886,8 @@
   "name": "Lisiire",
   "ar": "ليسيري",
   "capital": "Celi",
-  "capital_ar": "سيلي"
+  "capital_ar": "سيلي",
+  "continent": "Medora"
  },
  {
   "region": "Center",
@@ -1685,7 +1895,8 @@
   "name": "Vomdo",
   "ar": "ڤومدو",
   "capital": "Sifo",
-  "capital_ar": "سيفو"
+  "capital_ar": "سيفو",
+  "continent": "Medora"
  },
  {
   "region": "Center",
@@ -1693,7 +1904,8 @@
   "name": "Fodumona",
   "ar": "فودومونا",
   "capital": "Noren",
-  "capital_ar": "نورين"
+  "capital_ar": "نورين",
+  "continent": "Medora"
  },
  {
   "region": "Center",
@@ -1701,7 +1913,8 @@
   "name": "Taldelra",
   "ar": "تالديلرا",
   "capital": "Nilfa",
-  "capital_ar": "نيلفا"
+  "capital_ar": "نيلفا",
+  "continent": "Medora"
  },
  {
   "region": "Center",
@@ -1709,7 +1922,8 @@
   "name": "Putu",
   "ar": "بوتو",
   "capital": "Totar",
-  "capital_ar": "توتار"
+  "capital_ar": "توتار",
+  "continent": "Medora"
  },
  {
   "region": "Center",
@@ -1717,7 +1931,8 @@
   "name": "Tenonam",
   "ar": "تينونام",
   "capital": "Vetol",
-  "capital_ar": "ڤيتول"
+  "capital_ar": "ڤيتول",
+  "continent": "Medora"
  },
  {
   "region": "Center",
@@ -1725,7 +1940,8 @@
   "name": "Lanemco",
   "ar": "لانيمسو",
   "capital": "Ferne",
-  "capital_ar": "فيرني"
+  "capital_ar": "فيرني",
+  "continent": "Medora"
  },
  {
   "region": "Center",
@@ -1733,7 +1949,8 @@
   "name": "Pesir",
   "ar": "بيسير",
   "capital": "Sute",
-  "capital_ar": "سوتي"
+  "capital_ar": "سوتي",
+  "continent": "Medora"
  },
  {
   "region": "Center",
@@ -1741,7 +1958,8 @@
   "name": "Romvoire",
   "ar": "رومڤويري",
   "capital": "Venfu",
-  "capital_ar": "ڤينفو"
+  "capital_ar": "ڤينفو",
+  "continent": "Medora"
  },
  {
   "region": "Center",
@@ -1749,7 +1967,8 @@
   "name": "Fipuona",
   "ar": "فيبوونا",
   "capital": "Cicol",
-  "capital_ar": "سيسول"
+  "capital_ar": "سيسول",
+  "continent": "Medora"
  },
  {
   "region": "Center",
@@ -1757,7 +1976,8 @@
   "name": "Pivar",
   "ar": "بيڤار",
   "capital": "Cadim",
-  "capital_ar": "ساديم"
+  "capital_ar": "ساديم",
+  "continent": "Medora"
  },
  {
   "region": "Center",
@@ -1765,7 +1985,8 @@
   "name": "Cirma",
   "ar": "سيرما",
   "capital": "Pirom",
-  "capital_ar": "بيروم"
+  "capital_ar": "بيروم",
+  "continent": "Medora"
  },
  {
   "region": "Center",
@@ -1773,7 +1994,8 @@
   "name": "Vupecem",
   "ar": "ڤوبيسيم",
   "capital": "Sipi",
-  "capital_ar": "سيبي"
+  "capital_ar": "سيبي",
+  "continent": "Medora"
  },
  {
   "region": "Center",
@@ -1781,7 +2003,8 @@
   "name": "Pincam",
   "ar": "بينسام",
   "capital": "Nire",
-  "capital_ar": "نيري"
+  "capital_ar": "نيري",
+  "continent": "Medora"
  },
  {
   "region": "Center",
@@ -1789,7 +2012,8 @@
   "name": "Vemca",
   "ar": "ڤيمسا",
   "capital": "Cino",
-  "capital_ar": "سينو"
+  "capital_ar": "سينو",
+  "continent": "Medora"
  },
  {
   "region": "Center",
@@ -1797,7 +2021,8 @@
   "name": "Sarfenci",
   "ar": "سارفينسي",
   "capital": "Lonu",
-  "capital_ar": "لونو"
+  "capital_ar": "لونو",
+  "continent": "Medora"
  },
  {
   "region": "Islands",
@@ -1805,7 +2030,8 @@
   "name": "Nisufo",
   "ar": "نيسوفو",
   "capital": "Kofo",
-  "capital_ar": "كوفو"
+  "capital_ar": "كوفو",
+  "continent": "Ilmara"
  },
  {
   "region": "Islands",
@@ -1813,7 +2039,8 @@
   "name": "Vasa",
   "ar": "ڤاسا",
   "capital": "Mone",
-  "capital_ar": "موني"
+  "capital_ar": "موني",
+  "continent": "Ilmara"
  },
  {
   "region": "Islands",
@@ -1821,7 +2048,8 @@
   "name": "Nitavo",
   "ar": "نيتاڤو",
   "capital": "Rose",
-  "capital_ar": "روسي"
+  "capital_ar": "روسي",
+  "continent": "Ilmara"
  },
  {
   "region": "Islands",
@@ -1829,7 +2057,8 @@
   "name": "Fiva",
   "ar": "فيڤا",
   "capital": "Lifu",
-  "capital_ar": "ليفو"
+  "capital_ar": "ليفو",
+  "continent": "Ilmara"
  },
  {
   "region": "Islands",
@@ -1837,7 +2066,8 @@
   "name": "Suhavu",
   "ar": "سوهاڤو",
   "capital": "Taki",
-  "capital_ar": "تاكي"
+  "capital_ar": "تاكي",
+  "continent": "Ilmara"
  },
  {
   "region": "Islands",
@@ -1845,7 +2075,8 @@
   "name": "Tafo",
   "ar": "تافو",
   "capital": "Peve",
-  "capital_ar": "بيڤي"
+  "capital_ar": "بيڤي",
+  "continent": "Ilmara"
  },
  {
   "region": "Islands",
@@ -1853,7 +2084,8 @@
   "name": "Mara",
   "ar": "مارا",
   "capital": "Posa",
-  "capital_ar": "بوسا"
+  "capital_ar": "بوسا",
+  "continent": "Ilmara"
  },
  {
   "region": "Islands",
@@ -1861,7 +2093,8 @@
   "name": "Vinano",
   "ar": "ڤينانو",
   "capital": "Napa",
-  "capital_ar": "نابا"
+  "capital_ar": "نابا",
+  "continent": "Ilmara"
  },
  {
   "region": "Islands",
@@ -1869,7 +2102,8 @@
   "name": "Lefe",
   "ar": "ليفي",
   "capital": "Ritu",
-  "capital_ar": "ريتو"
+  "capital_ar": "ريتو",
+  "continent": "Ilmara"
  },
  {
   "region": "Islands",
@@ -1877,7 +2111,8 @@
   "name": "Kano",
   "ar": "كانو",
   "capital": "Furi",
-  "capital_ar": "فوري"
+  "capital_ar": "فوري",
+  "continent": "Ilmara"
  },
  {
   "region": "Islands",
@@ -1885,7 +2120,8 @@
   "name": "Vusaele",
   "ar": "ڤوسايلي",
   "capital": "Faku",
-  "capital_ar": "فاكو"
+  "capital_ar": "فاكو",
+  "continent": "Ilmara"
  },
  {
   "region": "Islands",
@@ -1893,7 +2129,8 @@
   "name": "Seno",
   "ar": "سينو",
   "capital": "Rala",
-  "capital_ar": "رالا"
+  "capital_ar": "رالا",
+  "continent": "Ilmara"
  },
  {
   "region": "Islands",
@@ -1901,7 +2138,8 @@
   "name": "Kelomu",
   "ar": "كيلومو",
   "capital": "Povo",
-  "capital_ar": "بوڤو"
+  "capital_ar": "بوڤو",
+  "continent": "Ilmara"
  },
  {
   "region": "Islands",
@@ -1909,7 +2147,8 @@
   "name": "Samahaele",
   "ar": "ساماهايلي",
   "capital": "Laha",
-  "capital_ar": "لاها"
+  "capital_ar": "لاها",
+  "continent": "Ilmara"
  },
  {
   "region": "Islands",
@@ -1917,7 +2156,8 @@
   "name": "Nopu",
   "ar": "نوبو",
   "capital": "Fika",
-  "capital_ar": "فيكا"
+  "capital_ar": "فيكا",
+  "continent": "Ilmara"
  },
  {
   "region": "Islands",
@@ -1925,7 +2165,8 @@
   "name": "Vovufo",
   "ar": "ڤوڤوفو",
   "capital": "Mopu",
-  "capital_ar": "موبو"
+  "capital_ar": "موبو",
+  "continent": "Ilmara"
  },
  {
   "region": "Islands",
@@ -1933,7 +2174,8 @@
   "name": "Liluruoa",
   "ar": "ليلورووا",
   "capital": "Fuvo",
-  "capital_ar": "فوڤو"
+  "capital_ar": "فوڤو",
+  "continent": "Ilmara"
  },
  {
   "region": "Islands",
@@ -1941,7 +2183,8 @@
   "name": "Sevave",
   "ar": "سيڤاڤي",
   "capital": "Famu",
-  "capital_ar": "فامو"
+  "capital_ar": "فامو",
+  "continent": "Ilmara"
  },
  {
   "region": "Islands",
@@ -1949,7 +2192,8 @@
   "name": "Soseoa",
   "ar": "سوسيوا",
   "capital": "Seto",
-  "capital_ar": "سيتو"
+  "capital_ar": "سيتو",
+  "continent": "Ilmara"
  },
  {
   "region": "Islands",
@@ -1957,7 +2201,8 @@
   "name": "Pakaha",
   "ar": "باكاها",
   "capital": "Lapa",
-  "capital_ar": "لابا"
+  "capital_ar": "لابا",
+  "continent": "Ilmara"
  },
  {
   "region": "Islands",
@@ -1965,7 +2210,8 @@
   "name": "Rofika",
   "ar": "روفيكا",
   "capital": "Kaki",
-  "capital_ar": "كاكي"
+  "capital_ar": "كاكي",
+  "continent": "Ilmara"
  },
  {
   "region": "Islands",
@@ -1973,7 +2219,8 @@
   "name": "Ropu",
   "ar": "روبو",
   "capital": "Nuso",
-  "capital_ar": "نوسو"
+  "capital_ar": "نوسو",
+  "continent": "Ilmara"
  },
  {
   "region": "Islands",
@@ -1981,7 +2228,8 @@
   "name": "Nifavi",
   "ar": "نيفاڤي",
   "capital": "Mome",
-  "capital_ar": "مومي"
+  "capital_ar": "مومي",
+  "continent": "Ilmara"
  },
  {
   "region": "Islands",
@@ -1989,7 +2237,8 @@
   "name": "Fimuta",
   "ar": "فيموتا",
   "capital": "Ravi",
-  "capital_ar": "راڤي"
+  "capital_ar": "راڤي",
+  "continent": "Ilmara"
  },
  {
   "region": "Islands",
@@ -1997,7 +2246,8 @@
   "name": "Reka",
   "ar": "ريكا",
   "capital": "Hoki",
-  "capital_ar": "هوكي"
+  "capital_ar": "هوكي",
+  "continent": "Ilmara"
  },
  {
   "region": "Islands",
@@ -2005,7 +2255,8 @@
   "name": "Rihanu",
   "ar": "ريهانو",
   "capital": "Vupe",
-  "capital_ar": "ڤوبي"
+  "capital_ar": "ڤوبي",
+  "continent": "Ilmara"
  },
  {
   "region": "Islands",
@@ -2013,7 +2264,8 @@
   "name": "Kefa",
   "ar": "كيفا",
   "capital": "Simo",
-  "capital_ar": "سيمو"
+  "capital_ar": "سيمو",
+  "continent": "Ilmara"
  },
  {
   "region": "Islands",
@@ -2021,7 +2273,8 @@
   "name": "Vivaki",
   "ar": "ڤيڤاكي",
   "capital": "Fura",
-  "capital_ar": "فورا"
+  "capital_ar": "فورا",
+  "continent": "Ilmara"
  },
  {
   "region": "Islands",
@@ -2029,7 +2282,8 @@
   "name": "Papome",
   "ar": "بابومي",
   "capital": "Nuto",
-  "capital_ar": "نوتو"
+  "capital_ar": "نوتو",
+  "continent": "Ilmara"
  },
  {
   "region": "Islands",
@@ -2037,7 +2291,8 @@
   "name": "Meme",
   "ar": "ميمي",
   "capital": "Nufo",
-  "capital_ar": "نوفو"
+  "capital_ar": "نوفو",
+  "continent": "Ilmara"
  },
  {
   "region": "Islands",
@@ -2045,7 +2300,8 @@
   "name": "Hopiko",
   "ar": "هوبيكو",
   "capital": "Lari",
-  "capital_ar": "لاري"
+  "capital_ar": "لاري",
+  "continent": "Ilmara"
  },
  {
   "region": "Islands",
@@ -2053,7 +2309,8 @@
   "name": "Hulu",
   "ar": "هولو",
   "capital": "Folo",
-  "capital_ar": "فولو"
+  "capital_ar": "فولو",
+  "continent": "Ilmara"
  },
  {
   "region": "Islands",
@@ -2061,7 +2318,8 @@
   "name": "Lohaele",
   "ar": "لوهايلي",
   "capital": "Lavu",
-  "capital_ar": "لاڤو"
+  "capital_ar": "لاڤو",
+  "continent": "Ilmara"
  },
  {
   "region": "Islands",
@@ -2069,7 +2327,8 @@
   "name": "Lotalaoa",
   "ar": "لوتالاوا",
   "capital": "Heni",
-  "capital_ar": "هيني"
+  "capital_ar": "هيني",
+  "continent": "Ilmara"
  },
  {
   "region": "Islands",
@@ -2077,7 +2336,8 @@
   "name": "Halaki",
   "ar": "هالاكي",
   "capital": "Fanu",
-  "capital_ar": "فانو"
+  "capital_ar": "فانو",
+  "continent": "Ilmara"
  },
  {
   "region": "Islands",
@@ -2085,7 +2345,8 @@
   "name": "Naha",
   "ar": "ناها",
   "capital": "Vumu",
-  "capital_ar": "ڤومو"
+  "capital_ar": "ڤومو",
+  "continent": "Ilmara"
  },
  {
   "region": "Islands",
@@ -2093,7 +2354,8 @@
   "name": "Vihiva",
   "ar": "ڤيهيڤا",
   "capital": "Kiki",
-  "capital_ar": "كيكي"
+  "capital_ar": "كيكي",
+  "continent": "Ilmara"
  },
  {
   "region": "Islands",
@@ -2101,7 +2363,8 @@
   "name": "Nimu",
   "ar": "نيمو",
   "capital": "Lara",
-  "capital_ar": "لارا"
+  "capital_ar": "لارا",
+  "continent": "Ilmara"
  },
  {
   "region": "Islands",
@@ -2109,7 +2372,8 @@
   "name": "Fate",
   "ar": "فاتي",
   "capital": "Nume",
-  "capital_ar": "نومي"
+  "capital_ar": "نومي",
+  "continent": "Ilmara"
  },
  {
   "region": "Islands",
@@ -2117,7 +2381,8 @@
   "name": "Faveso",
   "ar": "فاڤيسو",
   "capital": "Lala",
-  "capital_ar": "لالا"
+  "capital_ar": "لالا",
+  "continent": "Ilmara"
  },
  {
   "region": "West",
@@ -2126,6 +2391,7 @@
   "ar": "تغيريا",
   "capital": "Tevar",
   "capital_ar": "تيڤار",
-  "note": "من أقدم 10 دول في العالم"
+  "note": "من أقدم 10 دول في العالم",
+  "continent": "Orvia"
  }
 ]
