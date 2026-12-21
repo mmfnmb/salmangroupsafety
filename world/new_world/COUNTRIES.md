@@ -4,311 +4,312 @@
 
 
 
+
 ## القارات
-| القارة | بالعربي | الإقليم | عدد الدول |
-|---|---|---|---|
-| Velora | ڤيلورا | North | 45 |
-| Tamora | تامورا | East | 45 |
-| Zenara | زينارا | South | 45 |
-| Orvia | أورڤيا | West | 46 |
-| Medora | ميدورا | Center | 45 |
-| Ilmara | إلمارا | Islands | 40 |
+| القارة | بالعربي | عدد الدول |
+|---|---|---|
+| Tamora | تامورا | 78 |
+| Velora | ڤيلورا | 62 |
+| Zenara | زينارا | 50 |
+| Orvia | أورڤيا | 40 |
+| Medora | ميدورا | 24 |
+| Ilmara | إلمارا | 12 |
 
-## الشمال البارد (North) — قارة ڤيلورا (Velora)
+## الشمال البارد (North)
 
-| # | الدولة | بالعربي | العاصمة | بالعربي | الحجم |
-|---|---|---|---|---|---|
-| 1 | Vedruke | ڤيدروكي | Lame | لامي | M |
-| 2 | Leteme | ليتيمي | Derho | ديرهو | M |
-| 3 | Golodal | جولودال | Dotok | دوتوك | L |
-| 4 | Dahode | داهودي | Tesu | تيسو | M |
-| 5 | Luvuve | لوڤوڤي | Mehe | ميهي | M |
-| 6 | Temthok | تيمثوك | Mode | مودي | S |
-| 7 | Deral | ديرال | Huhed | هوهيد | S |
-| 8 | Dentevu | دينتيڤو | Metod | ميتود | M |
-| 9 | Rolge | رولجي | Somde | سومدي | S |
-| 10 | Kolo | كولو | Hava | هاڤا | S |
-| 11 | Keksumheim | كيكسومهييم | Veho | ڤيهو | L |
-| 12 | Megek | ميجيك | Sulok | سولوك | S |
-| 13 | Geludga | جيلودجا | Hakgor | هاكجور | M |
-| 14 | Mutaher | موتاهير | Vural | ڤورال | M |
-| 15 | Tomvutho | تومڤوثو | Vede | ڤيدي | M |
-| 16 | Ruke | روكي | Suva | سوڤا | S |
-| 17 | Tekho | تيكهو | Vote | ڤوتي | S |
-| 18 | Thago | ثاجو | Gege | جيجي | S |
-| 19 | Theva | ثيڤا | Hete | هيتي | S |
-| 20 | Thahegard | ثاهيجارد | Melme | ميلمي | L |
-| 21 | Gate | جاتي | Dedu | ديدو | S |
-| 22 | Samdedal | سامديدال | Gadvem | جادڤيم | L |
-| 23 | Hoduva | هودوڤا | Dolu | دولو | M |
-| 24 | Raveho | راڤيهو | Brekge | بريكجي | M |
-| 25 | Mamugard | ماموجارد | Muthul | موثول | L |
-| 26 | Kulgora | كولجورا | Sunral | سونرال | M |
-| 27 | Rukugard | روكوجارد | Thehe | ثيهي | L |
-| 28 | Sulse | سولسي | Radmor | رادمور | S |
-| 29 | Thomko | ثومكو | Leka | ليكا | S |
-| 30 | Mulmel | مولميل | Thume | ثومي | S |
-| 31 | Reltolu | ريلتولو | Branke | برانكي | M |
-| 32 | Rotom | روتوم | Theled | ثيليد | S |
-| 33 | Solre | سولري | Sege | سيجي | S |
-| 34 | Mukguta | موكجوتا | Rohuk | روهوك | M |
-| 35 | Vagedle | ڤاجيدلي | Desak | ديساك | M |
-| 36 | Gamlevik | جامليڤيك | Kertek | كيرتيك | L |
-| 37 | Genloluk | جينلولوك | Reke | ريكي | M |
-| 38 | Brurvahe | برورڤاهي | Kortha | كورثا | M |
-| 39 | Tuheradal | توهيرادال | Gudur | جودور | L |
-| 40 | Thamlud | ثاملود | Rodme | رودمي | S |
-| 41 | Kobrer | كوبرير | Brerek | بريريك | S |
-| 42 | Telakolvik | تيلاكولڤيك | Dedko | ديدكو | L |
-| 43 | Ludmamsen | لودمامسين | Bramse | برامسي | M |
-| 44 | Tavove | تاڤوڤي | Dondek | دونديك | M |
-| 45 | Rekthan | ريكثان | Brego | بريجو | S |
+| # | الدولة | بالعربي | العاصمة | بالعربي | الحجم | القارة |
+|---|---|---|---|---|---|---|
+| 1 | Vedruke | ڤيدروكي | Lame | لامي | M | ڤيلورا |
+| 2 | Leteme | ليتيمي | Derho | ديرهو | M | ڤيلورا |
+| 3 | Golodal | جولودال | Dotok | دوتوك | L | ڤيلورا |
+| 4 | Dahode | داهودي | Tesu | تيسو | M | ڤيلورا |
+| 5 | Luvuve | لوڤوڤي | Mehe | ميهي | M | ڤيلورا |
+| 6 | Temthok | تيمثوك | Mode | مودي | S | ڤيلورا |
+| 7 | Deral | ديرال | Huhed | هوهيد | S | ڤيلورا |
+| 8 | Dentevu | دينتيڤو | Metod | ميتود | M | ڤيلورا |
+| 9 | Rolge | رولجي | Somde | سومدي | S | ڤيلورا |
+| 10 | Kolo | كولو | Hava | هاڤا | S | ڤيلورا |
+| 11 | Keksumheim | كيكسومهييم | Veho | ڤيهو | L | ڤيلورا |
+| 12 | Megek | ميجيك | Sulok | سولوك | S | ڤيلورا |
+| 13 | Geludga | جيلودجا | Hakgor | هاكجور | M | ڤيلورا |
+| 14 | Mutaher | موتاهير | Vural | ڤورال | M | ڤيلورا |
+| 15 | Tomvutho | تومڤوثو | Vede | ڤيدي | M | ڤيلورا |
+| 16 | Ruke | روكي | Suva | سوڤا | S | ڤيلورا |
+| 17 | Tekho | تيكهو | Vote | ڤوتي | S | ڤيلورا |
+| 18 | Thago | ثاجو | Gege | جيجي | S | ڤيلورا |
+| 19 | Theva | ثيڤا | Hete | هيتي | S | ڤيلورا |
+| 20 | Thahegard | ثاهيجارد | Melme | ميلمي | L | ڤيلورا |
+| 21 | Gate | جاتي | Dedu | ديدو | S | ڤيلورا |
+| 22 | Samdedal | سامديدال | Gadvem | جادڤيم | L | ڤيلورا |
+| 23 | Hoduva | هودوڤا | Dolu | دولو | M | ڤيلورا |
+| 24 | Raveho | راڤيهو | Brekge | بريكجي | M | ڤيلورا |
+| 25 | Mamugard | ماموجارد | Muthul | موثول | L | ڤيلورا |
+| 26 | Kulgora | كولجورا | Sunral | سونرال | M | ڤيلورا |
+| 27 | Rukugard | روكوجارد | Thehe | ثيهي | L | ڤيلورا |
+| 28 | Sulse | سولسي | Radmor | رادمور | S | ڤيلورا |
+| 29 | Thomko | ثومكو | Leka | ليكا | S | ڤيلورا |
+| 30 | Mulmel | مولميل | Thume | ثومي | S | ڤيلورا |
+| 31 | Reltolu | ريلتولو | Branke | برانكي | M | ڤيلورا |
+| 32 | Rotom | روتوم | Theled | ثيليد | S | ڤيلورا |
+| 33 | Solre | سولري | Sege | سيجي | S | ڤيلورا |
+| 34 | Mukguta | موكجوتا | Rohuk | روهوك | M | ڤيلورا |
+| 35 | Vagedle | ڤاجيدلي | Desak | ديساك | M | ڤيلورا |
+| 36 | Gamlevik | جامليڤيك | Kertek | كيرتيك | L | ڤيلورا |
+| 37 | Genloluk | جينلولوك | Reke | ريكي | M | ڤيلورا |
+| 38 | Brurvahe | برورڤاهي | Kortha | كورثا | M | ڤيلورا |
+| 39 | Tuheradal | توهيرادال | Gudur | جودور | L | ڤيلورا |
+| 40 | Thamlud | ثاملود | Rodme | رودمي | S | ڤيلورا |
+| 41 | Kobrer | كوبرير | Brerek | بريريك | S | ڤيلورا |
+| 42 | Telakolvik | تيلاكولڤيك | Dedko | ديدكو | L | ڤيلورا |
+| 43 | Ludmamsen | لودمامسين | Bramse | برامسي | M | ڤيلورا |
+| 44 | Tavove | تاڤوڤي | Dondek | دونديك | M | ڤيلورا |
+| 45 | Rekthan | ريكثان | Brego | بريجو | S | ڤيلورا |
 
-## الشرق الطويل (East) — قارة تامورا (Tamora)
+## الشرق الطويل (East)
 
-| # | الدولة | بالعربي | العاصمة | بالعربي | الحجم |
-|---|---|---|---|---|---|
-| 46 | Yaretoro | ياريتورو | Rinya | رينيا | L |
-| 47 | Yurtero | يورتيرو | Shumir | شومير | M |
-| 48 | Dordeyun | دوردييون | Zude | زودي | M |
-| 49 | Samheka | سامهيكا | Tenra | تينرا | M |
-| 50 | Zomheza | زومهيزا | Karhor | كارهور | M |
-| 51 | Yuko | يوكو | Remshi | ريمشي | S |
-| 52 | Serdetoro | سيرديتورو | Samye | ساميي | L |
-| 53 | Desenshi | ديسينشي | Narza | نارزا | L |
-| 54 | Nuhinem | نوهينيم | Tenye | تينيي | M |
-| 55 | Senarshi | سينارشي | Tarsha | تارشا | L |
-| 56 | Natorum | ناتوروم | Minro | مينرو | M |
-| 57 | Hurur | هورور | Namte | نامتي | S |
-| 58 | Hise | هيسي | Heda | هيدا | S |
-| 59 | Tarshe | تارشي | Yarir | يارير | S |
-| 60 | Hurimnu | هوريمنو | Riza | ريزا | M |
-| 61 | Sazata | سازاتا | Shona | شونا | M |
-| 62 | Tosi | توسي | Maryor | ماريور | S |
-| 63 | Meseru | ميسيرو | Shaza | شازا | M |
-| 64 | Yasim | ياسيم | Shomum | شوموم | S |
-| 65 | Nemdaku | نيمداكو | Merha | ميرها | M |
-| 66 | Zidokur | زيدوكور | Tudam | تودام | M |
-| 67 | Shoyinetoro | شويينيتورو | Midu | ميدو | L |
-| 68 | Yenirtur | يينيرتور | Sheda | شيدا | M |
-| 69 | Yotu | يوتو | Shuma | شوما | S |
-| 70 | Hashi | هاشي | Zirku | زيركو | S |
-| 71 | Shudenran | شودينران | Daku | داكو | L |
-| 72 | Zorkaze | زوركازي | Tuka | توكا | M |
-| 73 | Mekomu | ميكومو | Donki | دونكي | M |
-| 74 | Narhokan | نارهوكان | Yantur | يانتور | L |
-| 75 | Samumshi | سامومشي | Yunma | يونما | L |
-| 76 | Shada | شادا | Hanyu | هانيو | S |
-| 77 | Zado | زادو | Zensha | زينشا | S |
-| 78 | Nunyar | نونيار | Huko | هوكو | S |
-| 79 | Kasha | كاشا | Keshu | كيشو | S |
-| 80 | Rertuhen | ريرتوهين | Hashan | هاشان | M |
-| 81 | Suhi | سوهي | Hanir | هانير | S |
-| 82 | Hidohan | هيدوهان | Danmum | دانموم | M |
-| 83 | Yotinsushi | يوتينسوشي | Tenshi | تينشي | L |
-| 84 | Miki | ميكي | Kanor | كانور | S |
-| 85 | Zehare | زيهاري | Keso | كيسو | M |
-| 86 | Sete | سيتي | Ziyo | زييو | S |
-| 87 | Humsisa | هومسيسا | Shirde | شيردي | M |
-| 88 | Hata | هاتا | Yeye | يييي | S |
-| 89 | Shiryam | شيريام | Haza | هازا | S |
-| 90 | Dinsi | دينسي | Monsher | مونشير | S |
+| # | الدولة | بالعربي | العاصمة | بالعربي | الحجم | القارة |
+|---|---|---|---|---|---|---|
+| 46 | Yaretoro | ياريتورو | Rinya | رينيا | L | تامورا |
+| 47 | Yurtero | يورتيرو | Shumir | شومير | M | تامورا |
+| 48 | Dordeyun | دوردييون | Zude | زودي | M | تامورا |
+| 49 | Samheka | سامهيكا | Tenra | تينرا | M | تامورا |
+| 50 | Zomheza | زومهيزا | Karhor | كارهور | M | تامورا |
+| 51 | Yuko | يوكو | Remshi | ريمشي | S | تامورا |
+| 52 | Serdetoro | سيرديتورو | Samye | ساميي | L | تامورا |
+| 53 | Desenshi | ديسينشي | Narza | نارزا | L | تامورا |
+| 54 | Nuhinem | نوهينيم | Tenye | تينيي | M | تامورا |
+| 55 | Senarshi | سينارشي | Tarsha | تارشا | L | تامورا |
+| 56 | Natorum | ناتوروم | Minro | مينرو | M | تامورا |
+| 57 | Hurur | هورور | Namte | نامتي | S | تامورا |
+| 58 | Hise | هيسي | Heda | هيدا | S | تامورا |
+| 59 | Tarshe | تارشي | Yarir | يارير | S | تامورا |
+| 60 | Hurimnu | هوريمنو | Riza | ريزا | M | تامورا |
+| 61 | Sazata | سازاتا | Shona | شونا | M | تامورا |
+| 62 | Tosi | توسي | Maryor | ماريور | S | تامورا |
+| 63 | Meseru | ميسيرو | Shaza | شازا | M | تامورا |
+| 64 | Yasim | ياسيم | Shomum | شوموم | S | تامورا |
+| 65 | Nemdaku | نيمداكو | Merha | ميرها | M | تامورا |
+| 66 | Zidokur | زيدوكور | Tudam | تودام | M | تامورا |
+| 67 | Shoyinetoro | شويينيتورو | Midu | ميدو | L | تامورا |
+| 68 | Yenirtur | يينيرتور | Sheda | شيدا | M | تامورا |
+| 69 | Yotu | يوتو | Shuma | شوما | S | تامورا |
+| 70 | Hashi | هاشي | Zirku | زيركو | S | تامورا |
+| 71 | Shudenran | شودينران | Daku | داكو | L | تامورا |
+| 72 | Zorkaze | زوركازي | Tuka | توكا | M | تامورا |
+| 73 | Mekomu | ميكومو | Donki | دونكي | M | تامورا |
+| 74 | Narhokan | نارهوكان | Yantur | يانتور | L | تامورا |
+| 75 | Samumshi | سامومشي | Yunma | يونما | L | تامورا |
+| 76 | Shada | شادا | Hanyu | هانيو | S | تامورا |
+| 77 | Zado | زادو | Zensha | زينشا | S | تامورا |
+| 78 | Nunyar | نونيار | Huko | هوكو | S | تامورا |
+| 79 | Kasha | كاشا | Keshu | كيشو | S | تامورا |
+| 80 | Rertuhen | ريرتوهين | Hashan | هاشان | M | تامورا |
+| 81 | Suhi | سوهي | Hanir | هانير | S | تامورا |
+| 82 | Hidohan | هيدوهان | Danmum | دانموم | M | تامورا |
+| 83 | Yotinsushi | يوتينسوشي | Tenshi | تينشي | L | تامورا |
+| 84 | Miki | ميكي | Kanor | كانور | S | تامورا |
+| 85 | Zehare | زيهاري | Keso | كيسو | M | تامورا |
+| 86 | Sete | سيتي | Ziyo | زييو | S | تامورا |
+| 87 | Humsisa | هومسيسا | Shirde | شيردي | M | تامورا |
+| 88 | Hata | هاتا | Yeye | يييي | S | تامورا |
+| 89 | Shiryam | شيريام | Haza | هازا | S | تامورا |
+| 90 | Dinsi | دينسي | Monsher | مونشير | S | تامورا |
 
-## الجنوب الحار (South) — قارة زينارا (Zenara)
+## الجنوب الحار (South)
 
-| # | الدولة | بالعربي | العاصمة | بالعربي | الحجم |
-|---|---|---|---|---|---|
-| 91 | Damilsa | داميلسا | Kita | كيتا | L |
-| 92 | Boku | بوكو | Saza | سازا | S |
-| 93 | Somzu | سومزو | Laram | لارام | S |
-| 94 | Kozo | كوزو | Motal | موتال | S |
-| 95 | Talrora | تالرورا | Tora | تورا | M |
-| 96 | Lori | لوري | Mamdal | مامدال | S |
-| 97 | Nosan | نوسان | Rizo | ريزو | S |
-| 98 | Lorsugul | لورسوجول | Zomku | زومكو | M |
-| 99 | Ratorzi | راتورزي | Dilsi | ديلسي | M |
-| 100 | Kagoko | كاجوكو | Zola | زولا | L |
-| 101 | Sogagur | سوجاجور | Roso | روسو | M |
-| 102 | Nomalu | نومالو | Miton | ميتون | M |
-| 103 | Mazamtu | مازامتو | Masal | ماسال | M |
-| 104 | Bantun | بانتون | Narkon | ناركون | S |
-| 105 | Nonbaso | نونباسو | Talgi | تالجي | M |
-| 106 | Nala | نالا | Numral | نومرال | S |
-| 107 | Tabamto | تابامتو | Zomgo | زومجو | M |
-| 108 | Zoba | زوبا | Borson | بورسون | S |
-| 109 | Nimna | نيمنا | Rondur | روندور | S |
-| 110 | Kagu | كاجو | Mimda | ميمدا | S |
-| 111 | Mogamdor | موجامدور | Gadum | جادوم | M |
-| 112 | Dorli | دورلي | Kolar | كولار | S |
-| 113 | Todarama | توداراما | Binko | بينكو | L |
-| 114 | Zominsa | زومينسا | Guga | جوجا | M |
-| 115 | Tubako | توباكو | Nason | ناسون | L |
-| 116 | Tulmaniba | تولمانيبا | Madul | مادول | L |
-| 117 | Zazurdunda | زازوردوندا | Rimsi | ريمسي | L |
-| 118 | Naranborsa | نارانبورسا | Boka | بوكا | L |
-| 119 | Babunan | بابونان | Malbo | مالبو | M |
-| 120 | Roditoko | روديتوكو | Runa | رونا | L |
-| 121 | Romgobo | رومجوبو | Loti | لوتي | M |
-| 122 | Nasinra | ناسينرا | Zabor | زابور | M |
-| 123 | Koldur | كولدور | Gorko | جوركو | S |
-| 124 | Karalo | كارالو | Dadin | دادين | M |
-| 125 | Moza | موزا | Nilba | نيلبا | S |
-| 126 | Balar | بالار | Zamrul | زامرول | S |
-| 127 | Dunlokor | دونلوكور | Radon | رادون | M |
-| 128 | Sagi | ساجي | Goldar | جولدار | S |
-| 129 | Lomom | لوموم | Moban | موبان | S |
-| 130 | Gadama | جاداما | Kanson | كانسون | M |
-| 131 | Rozal | روزال | Tizar | تيزار | S |
-| 132 | Borsako | بورساكو | Dunro | دونرو | L |
-| 133 | Manba | مانبا | Rogin | روجين | S |
-| 134 | Bodarla | بودارلا | Karta | كارتا | M |
-| 135 | Malsagol | مالساجول | Tigil | تيجيل | M |
+| # | الدولة | بالعربي | العاصمة | بالعربي | الحجم | القارة |
+|---|---|---|---|---|---|---|
+| 91 | Damilsa | داميلسا | Kita | كيتا | L | زينارا |
+| 92 | Boku | بوكو | Saza | سازا | S | زينارا |
+| 93 | Somzu | سومزو | Laram | لارام | S | زينارا |
+| 94 | Kozo | كوزو | Motal | موتال | S | زينارا |
+| 95 | Talrora | تالرورا | Tora | تورا | M | زينارا |
+| 96 | Lori | لوري | Mamdal | مامدال | S | زينارا |
+| 97 | Nosan | نوسان | Rizo | ريزو | S | زينارا |
+| 98 | Lorsugul | لورسوجول | Zomku | زومكو | M | زينارا |
+| 99 | Ratorzi | راتورزي | Dilsi | ديلسي | M | زينارا |
+| 100 | Kagoko | كاجوكو | Zola | زولا | L | زينارا |
+| 101 | Sogagur | سوجاجور | Roso | روسو | M | زينارا |
+| 102 | Nomalu | نومالو | Miton | ميتون | M | زينارا |
+| 103 | Mazamtu | مازامتو | Masal | ماسال | M | زينارا |
+| 104 | Bantun | بانتون | Narkon | ناركون | S | زينارا |
+| 105 | Nonbaso | نونباسو | Talgi | تالجي | M | زينارا |
+| 106 | Nala | نالا | Numral | نومرال | S | زينارا |
+| 107 | Tabamto | تابامتو | Zomgo | زومجو | M | زينارا |
+| 108 | Zoba | زوبا | Borson | بورسون | S | زينارا |
+| 109 | Nimna | نيمنا | Rondur | روندور | S | زينارا |
+| 110 | Kagu | كاجو | Mimda | ميمدا | S | زينارا |
+| 111 | Mogamdor | موجامدور | Gadum | جادوم | M | زينارا |
+| 112 | Dorli | دورلي | Kolar | كولار | S | زينارا |
+| 113 | Todarama | توداراما | Binko | بينكو | L | زينارا |
+| 114 | Zominsa | زومينسا | Guga | جوجا | M | زينارا |
+| 115 | Tubako | توباكو | Nason | ناسون | L | زينارا |
+| 116 | Tulmaniba | تولمانيبا | Madul | مادول | L | زينارا |
+| 117 | Zazurdunda | زازوردوندا | Rimsi | ريمسي | L | زينارا |
+| 118 | Naranborsa | نارانبورسا | Boka | بوكا | L | زينارا |
+| 119 | Babunan | بابونان | Malbo | مالبو | M | زينارا |
+| 120 | Roditoko | روديتوكو | Runa | رونا | L | زينارا |
+| 121 | Romgobo | رومجوبو | Loti | لوتي | M | زينارا |
+| 122 | Nasinra | ناسينرا | Zabor | زابور | M | زينارا |
+| 123 | Koldur | كولدور | Gorko | جوركو | S | زينارا |
+| 124 | Karalo | كارالو | Dadin | دادين | M | زينارا |
+| 125 | Moza | موزا | Nilba | نيلبا | S | زينارا |
+| 126 | Balar | بالار | Zamrul | زامرول | S | زينارا |
+| 127 | Dunlokor | دونلوكور | Radon | رادون | M | زينارا |
+| 128 | Sagi | ساجي | Goldar | جولدار | S | زينارا |
+| 129 | Lomom | لوموم | Moban | موبان | S | زينارا |
+| 130 | Gadama | جاداما | Kanson | كانسون | M | زينارا |
+| 131 | Rozal | روزال | Tizar | تيزار | S | زينارا |
+| 132 | Borsako | بورساكو | Dunro | دونرو | L | زينارا |
+| 133 | Manba | مانبا | Rogin | روجين | S | زينارا |
+| 134 | Bodarla | بودارلا | Karta | كارتا | M | زينارا |
+| 135 | Malsagol | مالساجول | Tigil | تيجيل | M | زينارا |
 
-## الغرب القديم (West) — قارة أورڤيا (Orvia)
+## الغرب القديم (West)
 
-| # | الدولة | بالعربي | العاصمة | بالعربي | الحجم |
-|---|---|---|---|---|---|
-| 136 | Dongu | دونجو | Bipo | بيبو | S |
-| 137 | Lofegul | لوفيجول | Saru | سارو | M |
-| 138 | Roboskiora | روبوسكيورا | Mutal | موتال | L |
-| 139 | Bogol | بوجول | Romki | رومكي | S |
-| 140 | Dimoboeria | ديموبويريا | Romur | رومور | L |
-| 141 | Gonbelora | جونبيلورا | Rurdu | روردو | L |
-| 142 | Telvor | تيلڤور | Surpo | سوربو | S |
-| 143 | Piro | بيرو | Rami | رامي | S |
-| 144 | Gomlikan | جومليكان | Bofen | بوفين | M |
-| 145 | Kugunia | كوجونيا | Seda | سيدا | L |
-| 146 | Sursavemora | سورساڤيمورا | Benpar | بينبار | L |
-| 147 | Doga | دوجا | Dade | دادي | S |
-| 148 | Gomi | جومي | Relu | ريلو | S |
-| 149 | Tarveva | تارڤيڤا | Gufo | جوفو | M |
-| 150 | Vonre | ڤونري | Dasre | داسري | S |
-| 151 | Dadal | دادال | Vitim | ڤيتيم | S |
-| 152 | Lunme | لونمي | Muta | موتا | S |
-| 153 | Vulu | ڤولو | Pele | بيلي | S |
-| 154 | Vipomonia | ڤيبومونيا | Meda | ميدا | L |
-| 155 | Sumose | سوموسي | Pato | باتو | M |
-| 156 | Lomutu | لوموتو | Romu | رومو | M |
-| 157 | Lupul | لوبول | Kulpo | كولبو | S |
-| 158 | Mobetuavia | موبيتواڤيا | Tasi | تاسي | L |
-| 159 | Bolmo | بولمو | Salra | سالرا | S |
-| 160 | Fokis | فوكيس | Fomlu | فوملو | S |
-| 161 | Kelum | كيلوم | Rorme | رورمي | S |
-| 162 | Lagere | لاجيري | Durdas | دورداس | M |
-| 163 | Voslusga | ڤوسلوسجا | Dori | دوري | M |
-| 164 | Futafa | فوتافا | Tarpe | تاربي | M |
-| 165 | Budalmo | بودالمو | Dunde | دوندي | M |
-| 166 | Varteto | ڤارتيتو | Lami | لامي | M |
-| 167 | Solo | سولو | Tigom | تيجوم | S |
-| 168 | Vomokon | ڤوموكون | Vofe | ڤوفي | M |
-| 169 | Sukavem | سوكاڤيم | Targil | تارجيل | M |
-| 170 | Kopirlos | كوبيرلوس | Salal | سالال | M |
-| 171 | Tirgin | تيرجين | False | فالسي | S |
-| 172 | Kegogo | كيجوجو | Riste | ريستي | M |
-| 173 | Dame | دامي | Sole | سولي | S |
-| 174 | Fovarmor | فوڤارمور | Geso | جيسو | M |
-| 175 | Falvervi | فالڤيرڤي | Binle | بينلي | M |
-| 176 | Ruponora | روبونورا | Dolkor | دولكور | L |
-| 177 | Sinbe | سينبي | Patum | باتوم | S |
-| 178 | Bomelor | بوميلور | Tidum | تيدوم | M |
-| 179 | Legugom | ليجوجوم | Rirbom | ريربوم | M |
-| 180 | Lufoseria | لوفوسيريا | Vumol | ڤومول | L |
-| 266 | Taghiria | تغيريا | Tevar | تيڤار | M |
+| # | الدولة | بالعربي | العاصمة | بالعربي | الحجم | القارة |
+|---|---|---|---|---|---|---|
+| 136 | Dongu | دونجو | Bipo | بيبو | S | أورڤيا |
+| 137 | Lofegul | لوفيجول | Saru | سارو | M | أورڤيا |
+| 138 | Roboskiora | روبوسكيورا | Mutal | موتال | L | ڤيلورا |
+| 139 | Bogol | بوجول | Romki | رومكي | S | أورڤيا |
+| 140 | Dimoboeria | ديموبويريا | Romur | رومور | L | ڤيلورا |
+| 141 | Gonbelora | جونبيلورا | Rurdu | روردو | L | أورڤيا |
+| 142 | Telvor | تيلڤور | Surpo | سوربو | S | أورڤيا |
+| 143 | Piro | بيرو | Rami | رامي | S | أورڤيا |
+| 144 | Gomlikan | جومليكان | Bofen | بوفين | M | أورڤيا |
+| 145 | Kugunia | كوجونيا | Seda | سيدا | L | أورڤيا |
+| 146 | Sursavemora | سورساڤيمورا | Benpar | بينبار | L | أورڤيا |
+| 147 | Doga | دوجا | Dade | دادي | S | أورڤيا |
+| 148 | Gomi | جومي | Relu | ريلو | S | أورڤيا |
+| 149 | Tarveva | تارڤيڤا | Gufo | جوفو | M | أورڤيا |
+| 150 | Vonre | ڤونري | Dasre | داسري | S | أورڤيا |
+| 151 | Dadal | دادال | Vitim | ڤيتيم | S | أورڤيا |
+| 152 | Lunme | لونمي | Muta | موتا | S | أورڤيا |
+| 153 | Vulu | ڤولو | Pele | بيلي | S | أورڤيا |
+| 154 | Vipomonia | ڤيبومونيا | Meda | ميدا | L | أورڤيا |
+| 155 | Sumose | سوموسي | Pato | باتو | M | أورڤيا |
+| 156 | Lomutu | لوموتو | Romu | رومو | M | ڤيلورا |
+| 157 | Lupul | لوبول | Kulpo | كولبو | S | أورڤيا |
+| 158 | Mobetuavia | موبيتواڤيا | Tasi | تاسي | L | أورڤيا |
+| 159 | Bolmo | بولمو | Salra | سالرا | S | أورڤيا |
+| 160 | Fokis | فوكيس | Fomlu | فوملو | S | أورڤيا |
+| 161 | Kelum | كيلوم | Rorme | رورمي | S | أورڤيا |
+| 162 | Lagere | لاجيري | Durdas | دورداس | M | ڤيلورا |
+| 163 | Voslusga | ڤوسلوسجا | Dori | دوري | M | أورڤيا |
+| 164 | Futafa | فوتافا | Tarpe | تاربي | M | أورڤيا |
+| 165 | Budalmo | بودالمو | Dunde | دوندي | M | أورڤيا |
+| 166 | Varteto | ڤارتيتو | Lami | لامي | M | أورڤيا |
+| 167 | Solo | سولو | Tigom | تيجوم | S | أورڤيا |
+| 168 | Vomokon | ڤوموكون | Vofe | ڤوفي | M | أورڤيا |
+| 169 | Sukavem | سوكاڤيم | Targil | تارجيل | M | أورڤيا |
+| 170 | Kopirlos | كوبيرلوس | Salal | سالال | M | أورڤيا |
+| 171 | Tirgin | تيرجين | False | فالسي | S | ڤيلورا |
+| 172 | Kegogo | كيجوجو | Riste | ريستي | M | ڤيلورا |
+| 173 | Dame | دامي | Sole | سولي | S | أورڤيا |
+| 174 | Fovarmor | فوڤارمور | Geso | جيسو | M | أورڤيا |
+| 175 | Falvervi | فالڤيرڤي | Binle | بينلي | M | أورڤيا |
+| 176 | Ruponora | روبونورا | Dolkor | دولكور | L | أورڤيا |
+| 177 | Sinbe | سينبي | Patum | باتوم | S | أورڤيا |
+| 178 | Bomelor | بوميلور | Tidum | تيدوم | M | ڤيلورا |
+| 179 | Legugom | ليجوجوم | Rirbom | ريربوم | M | أورڤيا |
+| 180 | Lufoseria | لوفوسيريا | Vumol | ڤومول | L | أورڤيا |
+| 266 | Taghiria | تغيريا | Tevar | تيڤار | M | أورڤيا |
 
-## الوسط التجاري (Center) — قارة ميدورا (Medora)
+## الوسط التجاري (Center)
 
-| # | الدولة | بالعربي | العاصمة | بالعربي | الحجم |
-|---|---|---|---|---|---|
-| 181 | Vimnile | ڤيمنيلي | Munse | مونسي | M |
-| 182 | Tedodal | تيدودال | Tidem | تيديم | M |
-| 183 | Fenso | فينسو | Mece | ميسي | S |
-| 184 | Vepufer | ڤيبوفير | Cecem | سيسيم | M |
-| 185 | Fovera | فوڤيرا | Derol | ديرول | L |
-| 186 | Locinimen | لوسينيمين | Susin | سوسين | L |
-| 187 | Lumveen | لومڤين | Pelra | بيلرا | L |
-| 188 | Vile | ڤيلي | Cafu | سافو | S |
-| 189 | Fonpimdo | فونبيمدو | Nevim | نيڤيم | M |
-| 190 | Filepor | فيليبور | Falca | فالسا | M |
-| 191 | Fanselda | فانسيلدا | Tirem | تيريم | M |
-| 192 | Nivu | نيڤو | Lepo | ليبو | S |
-| 193 | Cardurmel | ساردورميل | Manlur | مانلور | M |
-| 194 | Defetor | ديفيتور | Muvon | موڤون | M |
-| 195 | Senalne | سينالني | Dupu | دوبو | M |
-| 196 | Mima | ميما | Dote | دوتي | S |
-| 197 | Tepera | تيبيرا | Nedu | نيدو | L |
-| 198 | Tudera | توديرا | Mile | ميلي | L |
-| 199 | Melcar | ميلسار | Vufam | ڤوفام | S |
-| 200 | Reva | ريڤا | Vedu | ڤيدو | S |
-| 201 | Polenra | بولينرا | Dilnon | ديلنون | M |
-| 202 | Sulu | سولو | Todi | تودي | S |
-| 203 | Nusa | نوسا | Cacin | ساسين | S |
-| 204 | Ricinpu | ريسينبو | Fasil | فاسيل | M |
-| 205 | Feme | فيمي | Melvu | ميلڤو | S |
-| 206 | Cilcuror | سيلسورور | Lensu | لينسو | M |
-| 207 | Dare | داري | Dene | ديني | S |
-| 208 | Demreci | ديمريسي | Cente | سينتي | M |
-| 209 | Dute | دوتي | Vunte | ڤونتي | S |
-| 210 | Lisiire | ليسيري | Celi | سيلي | L |
-| 211 | Vomdo | ڤومدو | Sifo | سيفو | S |
-| 212 | Fodumona | فودومونا | Noren | نورين | L |
-| 213 | Taldelra | تالديلرا | Nilfa | نيلفا | M |
-| 214 | Putu | بوتو | Totar | توتار | S |
-| 215 | Tenonam | تينونام | Vetol | ڤيتول | M |
-| 216 | Lanemco | لانيمسو | Ferne | فيرني | M |
-| 217 | Pesir | بيسير | Sute | سوتي | S |
-| 218 | Romvoire | رومڤويري | Venfu | ڤينفو | L |
-| 219 | Fipuona | فيبوونا | Cicol | سيسول | L |
-| 220 | Pivar | بيڤار | Cadim | ساديم | S |
-| 221 | Cirma | سيرما | Pirom | بيروم | S |
-| 222 | Vupecem | ڤوبيسيم | Sipi | سيبي | M |
-| 223 | Pincam | بينسام | Nire | نيري | S |
-| 224 | Vemca | ڤيمسا | Cino | سينو | S |
-| 225 | Sarfenci | سارفينسي | Lonu | لونو | M |
+| # | الدولة | بالعربي | العاصمة | بالعربي | الحجم | القارة |
+|---|---|---|---|---|---|---|
+| 181 | Vimnile | ڤيمنيلي | Munse | مونسي | M | ميدورا |
+| 182 | Tedodal | تيدودال | Tidem | تيديم | M | ميدورا |
+| 183 | Fenso | فينسو | Mece | ميسي | S | ميدورا |
+| 184 | Vepufer | ڤيبوفير | Cecem | سيسيم | M | تامورا |
+| 185 | Fovera | فوڤيرا | Derol | ديرول | L | تامورا |
+| 186 | Locinimen | لوسينيمين | Susin | سوسين | L | ميدورا |
+| 187 | Lumveen | لومڤين | Pelra | بيلرا | L | تامورا |
+| 188 | Vile | ڤيلي | Cafu | سافو | S | ميدورا |
+| 189 | Fonpimdo | فونبيمدو | Nevim | نيڤيم | M | ميدورا |
+| 190 | Filepor | فيليبور | Falca | فالسا | M | ميدورا |
+| 191 | Fanselda | فانسيلدا | Tirem | تيريم | M | تامورا |
+| 192 | Nivu | نيڤو | Lepo | ليبو | S | تامورا |
+| 193 | Cardurmel | ساردورميل | Manlur | مانلور | M | تامورا |
+| 194 | Defetor | ديفيتور | Muvon | موڤون | M | تامورا |
+| 195 | Senalne | سينالني | Dupu | دوبو | M | تامورا |
+| 196 | Mima | ميما | Dote | دوتي | S | ميدورا |
+| 197 | Tepera | تيبيرا | Nedu | نيدو | L | ميدورا |
+| 198 | Tudera | توديرا | Mile | ميلي | L | تامورا |
+| 199 | Melcar | ميلسار | Vufam | ڤوفام | S | أورڤيا |
+| 200 | Reva | ريڤا | Vedu | ڤيدو | S | ميدورا |
+| 201 | Polenra | بولينرا | Dilnon | ديلنون | M | ميدورا |
+| 202 | Sulu | سولو | Todi | تودي | S | تامورا |
+| 203 | Nusa | نوسا | Cacin | ساسين | S | ميدورا |
+| 204 | Ricinpu | ريسينبو | Fasil | فاسيل | M | تامورا |
+| 205 | Feme | فيمي | Melvu | ميلڤو | S | تامورا |
+| 206 | Cilcuror | سيلسورور | Lensu | لينسو | M | ميدورا |
+| 207 | Dare | داري | Dene | ديني | S | ميدورا |
+| 208 | Demreci | ديمريسي | Cente | سينتي | M | ميدورا |
+| 209 | Dute | دوتي | Vunte | ڤونتي | S | ميدورا |
+| 210 | Lisiire | ليسيري | Celi | سيلي | L | ميدورا |
+| 211 | Vomdo | ڤومدو | Sifo | سيفو | S | ميدورا |
+| 212 | Fodumona | فودومونا | Noren | نورين | L | تامورا |
+| 213 | Taldelra | تالديلرا | Nilfa | نيلفا | M | تامورا |
+| 214 | Putu | بوتو | Totar | توتار | S | ميدورا |
+| 215 | Tenonam | تينونام | Vetol | ڤيتول | M | ميدورا |
+| 216 | Lanemco | لانيمسو | Ferne | فيرني | M | تامورا |
+| 217 | Pesir | بيسير | Sute | سوتي | S | تامورا |
+| 218 | Romvoire | رومڤويري | Venfu | ڤينفو | L | تامورا |
+| 219 | Fipuona | فيبوونا | Cicol | سيسول | L | ميدورا |
+| 220 | Pivar | بيڤار | Cadim | ساديم | S | ميدورا |
+| 221 | Cirma | سيرما | Pirom | بيروم | S | ميدورا |
+| 222 | Vupecem | ڤوبيسيم | Sipi | سيبي | M | تامورا |
+| 223 | Pincam | بينسام | Nire | نيري | S | ميدورا |
+| 224 | Vemca | ڤيمسا | Cino | سينو | S | تامورا |
+| 225 | Sarfenci | سارفينسي | Lonu | لونو | M | تامورا |
 
-## الجزر (Islands) — قارة إلمارا (Ilmara)
+## الجزر (Islands)
 
-| # | الدولة | بالعربي | العاصمة | بالعربي | الحجم |
-|---|---|---|---|---|---|
-| 226 | Nisufo | نيسوفو | Kofo | كوفو | M |
-| 227 | Vasa | ڤاسا | Mone | موني | S |
-| 228 | Nitavo | نيتاڤو | Rose | روسي | M |
-| 229 | Fiva | فيڤا | Lifu | ليفو | S |
-| 230 | Suhavu | سوهاڤو | Taki | تاكي | M |
-| 231 | Tafo | تافو | Peve | بيڤي | S |
-| 232 | Mara | مارا | Posa | بوسا | S |
-| 233 | Vinano | ڤينانو | Napa | نابا | M |
-| 234 | Lefe | ليفي | Ritu | ريتو | S |
-| 235 | Kano | كانو | Furi | فوري | S |
-| 236 | Vusaele | ڤوسايلي | Faku | فاكو | L |
-| 237 | Seno | سينو | Rala | رالا | S |
-| 238 | Kelomu | كيلومو | Povo | بوڤو | M |
-| 239 | Samahaele | ساماهايلي | Laha | لاها | L |
-| 240 | Nopu | نوبو | Fika | فيكا | S |
-| 241 | Vovufo | ڤوڤوفو | Mopu | موبو | M |
-| 242 | Liluruoa | ليلورووا | Fuvo | فوڤو | L |
-| 243 | Sevave | سيڤاڤي | Famu | فامو | M |
-| 244 | Soseoa | سوسيوا | Seto | سيتو | L |
-| 245 | Pakaha | باكاها | Lapa | لابا | M |
-| 246 | Rofika | روفيكا | Kaki | كاكي | M |
-| 247 | Ropu | روبو | Nuso | نوسو | S |
-| 248 | Nifavi | نيفاڤي | Mome | مومي | M |
-| 249 | Fimuta | فيموتا | Ravi | راڤي | M |
-| 250 | Reka | ريكا | Hoki | هوكي | S |
-| 251 | Rihanu | ريهانو | Vupe | ڤوبي | M |
-| 252 | Kefa | كيفا | Simo | سيمو | S |
-| 253 | Vivaki | ڤيڤاكي | Fura | فورا | L |
-| 254 | Papome | بابومي | Nuto | نوتو | M |
-| 255 | Meme | ميمي | Nufo | نوفو | S |
-| 256 | Hopiko | هوبيكو | Lari | لاري | M |
-| 257 | Hulu | هولو | Folo | فولو | S |
-| 258 | Lohaele | لوهايلي | Lavu | لاڤو | L |
-| 259 | Lotalaoa | لوتالاوا | Heni | هيني | L |
-| 260 | Halaki | هالاكي | Fanu | فانو | L |
-| 261 | Naha | ناها | Vumu | ڤومو | S |
-| 262 | Vihiva | ڤيهيڤا | Kiki | كيكي | M |
-| 263 | Nimu | نيمو | Lara | لارا | S |
-| 264 | Fate | فاتي | Nume | نومي | S |
-| 265 | Faveso | فاڤيسو | Lala | لالا | M |
+| # | الدولة | بالعربي | العاصمة | بالعربي | الحجم | القارة |
+|---|---|---|---|---|---|---|
+| 226 | Nisufo | نيسوفو | Kofo | كوفو | M | ڤيلورا |
+| 227 | Vasa | ڤاسا | Mone | موني | S | تامورا |
+| 228 | Nitavo | نيتاڤو | Rose | روسي | M | تامورا |
+| 229 | Fiva | فيڤا | Lifu | ليفو | S | إلمارا |
+| 230 | Suhavu | سوهاڤو | Taki | تاكي | M | إلمارا |
+| 231 | Tafo | تافو | Peve | بيڤي | S | زينارا |
+| 232 | Mara | مارا | Posa | بوسا | S | إلمارا |
+| 233 | Vinano | ڤينانو | Napa | نابا | M | تامورا |
+| 234 | Lefe | ليفي | Ritu | ريتو | S | ڤيلورا |
+| 235 | Kano | كانو | Furi | فوري | S | إلمارا |
+| 236 | Vusaele | ڤوسايلي | Faku | فاكو | L | ڤيلورا |
+| 237 | Seno | سينو | Rala | رالا | S | ڤيلورا |
+| 238 | Kelomu | كيلومو | Povo | بوڤو | M | زينارا |
+| 239 | Samahaele | ساماهايلي | Laha | لاها | L | تامورا |
+| 240 | Nopu | نوبو | Fika | فيكا | S | ڤيلورا |
+| 241 | Vovufo | ڤوڤوفو | Mopu | موبو | M | زينارا |
+| 242 | Liluruoa | ليلورووا | Fuvo | فوڤو | L | إلمارا |
+| 243 | Sevave | سيڤاڤي | Famu | فامو | M | تامورا |
+| 244 | Soseoa | سوسيوا | Seto | سيتو | L | تامورا |
+| 245 | Pakaha | باكاها | Lapa | لابا | M | زينارا |
+| 246 | Rofika | روفيكا | Kaki | كاكي | M | إلمارا |
+| 247 | Ropu | روبو | Nuso | نوسو | S | ڤيلورا |
+| 248 | Nifavi | نيفاڤي | Mome | مومي | M | تامورا |
+| 249 | Fimuta | فيموتا | Ravi | راڤي | M | إلمارا |
+| 250 | Reka | ريكا | Hoki | هوكي | S | تامورا |
+| 251 | Rihanu | ريهانو | Vupe | ڤوبي | M | إلمارا |
+| 252 | Kefa | كيفا | Simo | سيمو | S | تامورا |
+| 253 | Vivaki | ڤيڤاكي | Fura | فورا | L | تامورا |
+| 254 | Papome | بابومي | Nuto | نوتو | M | ڤيلورا |
+| 255 | Meme | ميمي | Nufo | نوفو | S | إلمارا |
+| 256 | Hopiko | هوبيكو | Lari | لاري | M | ڤيلورا |
+| 257 | Hulu | هولو | Folo | فولو | S | تامورا |
+| 258 | Lohaele | لوهايلي | Lavu | لاڤو | L | تامورا |
+| 259 | Lotalaoa | لوتالاوا | Heni | هيني | L | إلمارا |
+| 260 | Halaki | هالاكي | Fanu | فانو | L | إلمارا |
+| 261 | Naha | ناها | Vumu | ڤومو | S | زينارا |
+| 262 | Vihiva | ڤيهيڤا | Kiki | كيكي | M | إلمارا |
+| 263 | Nimu | نيمو | Lara | لارا | S | تامورا |
+| 264 | Fate | فاتي | Nume | نومي | S | ڤيلورا |
+| 265 | Faveso | فاڤيسو | Lala | لالا | M | ڤيلورا |
 
 ## ملاحظات تاريخية
 - **تغيريا (Taghiria):** من أقدم 10 دول في العالم.

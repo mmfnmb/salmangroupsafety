@@ -1239,7 +1239,7 @@
   "ar": "روبوسكيورا",
   "capital": "Mutal",
   "capital_ar": "موتال",
-  "continent": "Orvia"
+  "continent": "Velora"
  },
  {
   "region": "West",
@@ -1257,7 +1257,7 @@
   "ar": "ديموبويريا",
   "capital": "Romur",
   "capital_ar": "رومور",
-  "continent": "Orvia"
+  "continent": "Velora"
  },
  {
   "region": "West",
@@ -1401,7 +1401,7 @@
   "ar": "لوموتو",
   "capital": "Romu",
   "capital_ar": "رومو",
-  "continent": "Orvia"
+  "continent": "Velora"
  },
  {
   "region": "West",
@@ -1455,7 +1455,7 @@
   "ar": "لاجيري",
   "capital": "Durdas",
   "capital_ar": "دورداس",
-  "continent": "Orvia"
+  "continent": "Velora"
  },
  {
   "region": "West",
@@ -1536,7 +1536,7 @@
   "ar": "تيرجين",
   "capital": "False",
   "capital_ar": "فالسي",
-  "continent": "Orvia"
+  "continent": "Velora"
  },
  {
   "region": "West",
@@ -1545,7 +1545,7 @@
   "ar": "كيجوجو",
   "capital": "Riste",
   "capital_ar": "ريستي",
-  "continent": "Orvia"
+  "continent": "Velora"
  },
  {
   "region": "West",
@@ -1599,7 +1599,7 @@
   "ar": "بوميلور",
   "capital": "Tidum",
   "capital_ar": "تيدوم",
-  "continent": "Orvia"
+  "continent": "Velora"
  },
  {
   "region": "West",
@@ -1653,7 +1653,7 @@
   "ar": "ڤيبوفير",
   "capital": "Cecem",
   "capital_ar": "سيسيم",
-  "continent": "Medora"
+  "continent": "Tamora"
  },
  {
   "region": "Center",
@@ -1662,7 +1662,7 @@
   "ar": "فوڤيرا",
   "capital": "Derol",
   "capital_ar": "ديرول",
-  "continent": "Medora"
+  "continent": "Tamora"
  },
  {
   "region": "Center",
@@ -1680,7 +1680,7 @@
   "ar": "لومڤين",
   "capital": "Pelra",
   "capital_ar": "بيلرا",
-  "continent": "Medora"
+  "continent": "Tamora"
  },
  {
   "region": "Center",
@@ -1716,7 +1716,7 @@
   "ar": "فانسيلدا",
   "capital": "Tirem",
   "capital_ar": "تيريم",
-  "continent": "Medora"
+  "continent": "Tamora"
  },
  {
   "region": "Center",
@@ -1725,7 +1725,7 @@
   "ar": "نيڤو",
   "capital": "Lepo",
   "capital_ar": "ليبو",
-  "continent": "Medora"
+  "continent": "Tamora"
  },
  {
   "region": "Center",
@@ -1734,7 +1734,7 @@
   "ar": "ساردورميل",
   "capital": "Manlur",
   "capital_ar": "مانلور",
-  "continent": "Medora"
+  "continent": "Tamora"
  },
  {
   "region": "Center",
@@ -1743,7 +1743,7 @@
   "ar": "ديفيتور",
   "capital": "Muvon",
   "capital_ar": "موڤون",
-  "continent": "Medora"
+  "continent": "Tamora"
  },
  {
   "region": "Center",
@@ -1752,7 +1752,7 @@
   "ar": "سينالني",
   "capital": "Dupu",
   "capital_ar": "دوبو",
-  "continent": "Medora"
+  "continent": "Tamora"
  },
  {
   "region": "Center",
@@ -1779,7 +1779,7 @@
   "ar": "توديرا",
   "capital": "Mile",
   "capital_ar": "ميلي",
-  "continent": "Medora"
+  "continent": "Tamora"
  },
  {
   "region": "Center",
@@ -1788,7 +1788,7 @@
   "ar": "ميلسار",
   "capital": "Vufam",
   "capital_ar": "ڤوفام",
-  "continent": "Medora"
+  "continent": "Orvia"
  },
  {
   "region": "Center",
@@ -1815,7 +1815,7 @@
   "ar": "سولو",
   "capital": "Todi",
   "capital_ar": "تودي",
-  "continent": "Medora"
+  "continent": "Tamora"
  },
  {
   "region": "Center",
@@ -1833,7 +1833,7 @@
   "ar": "ريسينبو",
   "capital": "Fasil",
   "capital_ar": "فاسيل",
-  "continent": "Medora"
+  "continent": "Tamora"
  },
  {
   "region": "Center",
@@ -1842,7 +1842,7 @@
   "ar": "فيمي",
   "capital": "Melvu",
   "capital_ar": "ميلڤو",
-  "continent": "Medora"
+  "continent": "Tamora"
  },
  {
   "region": "Center",
@@ -1905,7 +1905,7 @@
   "ar": "فودومونا",
   "capital": "Noren",
   "capital_ar": "نورين",
-  "continent": "Medora"
+  "continent": "Tamora"
  },
  {
   "region": "Center",
@@ -1914,7 +1914,7 @@
   "ar": "تالديلرا",
   "capital": "Nilfa",
   "capital_ar": "نيلفا",
-  "continent": "Medora"
+  "continent": "Tamora"
  },
  {
   "region": "Center",
@@ -1941,7 +1941,7 @@
   "ar": "لانيمسو",
   "capital": "Ferne",
   "capital_ar": "فيرني",
-  "continent": "Medora"
+  "continent": "Tamora"
  },
  {
   "region": "Center",
@@ -1950,7 +1950,7 @@
   "ar": "بيسير",
   "capital": "Sute",
   "capital_ar": "سوتي",
-  "continent": "Medora"
+  "continent": "Tamora"
  },
  {
   "region": "Center",
@@ -1959,7 +1959,7 @@
   "ar": "رومڤويري",
   "capital": "Venfu",
   "capital_ar": "ڤينفو",
-  "continent": "Medora"
+  "continent": "Tamora"
  },
  {
   "region": "Center",
@@ -1995,7 +1995,7 @@
   "ar": "ڤوبيسيم",
   "capital": "Sipi",
   "capital_ar": "سيبي",
-  "continent": "Medora"
+  "continent": "Tamora"
  },
  {
   "region": "Center",
@@ -2013,7 +2013,7 @@
   "ar": "ڤيمسا",
   "capital": "Cino",
   "capital_ar": "سينو",
-  "continent": "Medora"
+  "continent": "Tamora"
  },
  {
   "region": "Center",
@@ -2022,7 +2022,7 @@
   "ar": "سارفينسي",
   "capital": "Lonu",
   "capital_ar": "لونو",
-  "continent": "Medora"
+  "continent": "Tamora"
  },
  {
   "region": "Islands",
@@ -2031,7 +2031,7 @@
   "ar": "نيسوفو",
   "capital": "Kofo",
   "capital_ar": "كوفو",
-  "continent": "Ilmara"
+  "continent": "Velora"
  },
  {
   "region": "Islands",
@@ -2040,7 +2040,7 @@
   "ar": "ڤاسا",
   "capital": "Mone",
   "capital_ar": "موني",
-  "continent": "Ilmara"
+  "continent": "Tamora"
  },
  {
   "region": "Islands",
@@ -2049,7 +2049,7 @@
   "ar": "نيتاڤو",
   "capital": "Rose",
   "capital_ar": "روسي",
-  "continent": "Ilmara"
+  "continent": "Tamora"
  },
  {
   "region": "Islands",
@@ -2076,7 +2076,7 @@
   "ar": "تافو",
   "capital": "Peve",
   "capital_ar": "بيڤي",
-  "continent": "Ilmara"
+  "continent": "Zenara"
  },
  {
   "region": "Islands",
@@ -2094,7 +2094,7 @@
   "ar": "ڤينانو",
   "capital": "Napa",
   "capital_ar": "نابا",
-  "continent": "Ilmara"
+  "continent": "Tamora"
  },
  {
   "region": "Islands",
@@ -2103,7 +2103,7 @@
   "ar": "ليفي",
   "capital": "Ritu",
   "capital_ar": "ريتو",
-  "continent": "Ilmara"
+  "continent": "Velora"
  },
  {
   "region": "Islands",
@@ -2121,7 +2121,7 @@
   "ar": "ڤوسايلي",
   "capital": "Faku",
   "capital_ar": "فاكو",
-  "continent": "Ilmara"
+  "continent": "Velora"
  },
  {
   "region": "Islands",
@@ -2130,7 +2130,7 @@
   "ar": "سينو",
   "capital": "Rala",
   "capital_ar": "رالا",
-  "continent": "Ilmara"
+  "continent": "Velora"
  },
  {
   "region": "Islands",
@@ -2139,7 +2139,7 @@
   "ar": "كيلومو",
   "capital": "Povo",
   "capital_ar": "بوڤو",
-  "continent": "Ilmara"
+  "continent": "Zenara"
  },
  {
   "region": "Islands",
@@ -2148,7 +2148,7 @@
   "ar": "ساماهايلي",
   "capital": "Laha",
   "capital_ar": "لاها",
-  "continent": "Ilmara"
+  "continent": "Tamora"
  },
  {
   "region": "Islands",
@@ -2157,7 +2157,7 @@
   "ar": "نوبو",
   "capital": "Fika",
   "capital_ar": "فيكا",
-  "continent": "Ilmara"
+  "continent": "Velora"
  },
  {
   "region": "Islands",
@@ -2166,7 +2166,7 @@
   "ar": "ڤوڤوفو",
   "capital": "Mopu",
   "capital_ar": "موبو",
-  "continent": "Ilmara"
+  "continent": "Zenara"
  },
  {
   "region": "Islands",
@@ -2184,7 +2184,7 @@
   "ar": "سيڤاڤي",
   "capital": "Famu",
   "capital_ar": "فامو",
-  "continent": "Ilmara"
+  "continent": "Tamora"
  },
  {
   "region": "Islands",
@@ -2193,7 +2193,7 @@
   "ar": "سوسيوا",
   "capital": "Seto",
   "capital_ar": "سيتو",
-  "continent": "Ilmara"
+  "continent": "Tamora"
  },
  {
   "region": "Islands",
@@ -2202,7 +2202,7 @@
   "ar": "باكاها",
   "capital": "Lapa",
   "capital_ar": "لابا",
-  "continent": "Ilmara"
+  "continent": "Zenara"
  },
  {
   "region": "Islands",
@@ -2220,7 +2220,7 @@
   "ar": "روبو",
   "capital": "Nuso",
   "capital_ar": "نوسو",
-  "continent": "Ilmara"
+  "continent": "Velora"
  },
  {
   "region": "Islands",
@@ -2229,7 +2229,7 @@
   "ar": "نيفاڤي",
   "capital": "Mome",
   "capital_ar": "مومي",
-  "continent": "Ilmara"
+  "continent": "Tamora"
  },
  {
   "region": "Islands",
@@ -2247,7 +2247,7 @@
   "ar": "ريكا",
   "capital": "Hoki",
   "capital_ar": "هوكي",
-  "continent": "Ilmara"
+  "continent": "Tamora"
  },
  {
   "region": "Islands",
@@ -2265,7 +2265,7 @@
   "ar": "كيفا",
   "capital": "Simo",
   "capital_ar": "سيمو",
-  "continent": "Ilmara"
+  "continent": "Tamora"
  },
  {
   "region": "Islands",
@@ -2274,7 +2274,7 @@
   "ar": "ڤيڤاكي",
   "capital": "Fura",
   "capital_ar": "فورا",
-  "continent": "Ilmara"
+  "continent": "Tamora"
  },
  {
   "region": "Islands",
@@ -2283,7 +2283,7 @@
   "ar": "بابومي",
   "capital": "Nuto",
   "capital_ar": "نوتو",
-  "continent": "Ilmara"
+  "continent": "Velora"
  },
  {
   "region": "Islands",
@@ -2301,7 +2301,7 @@
   "ar": "هوبيكو",
   "capital": "Lari",
   "capital_ar": "لاري",
-  "continent": "Ilmara"
+  "continent": "Velora"
  },
  {
   "region": "Islands",
@@ -2310,7 +2310,7 @@
   "ar": "هولو",
   "capital": "Folo",
   "capital_ar": "فولو",
-  "continent": "Ilmara"
+  "continent": "Tamora"
  },
  {
   "region": "Islands",
@@ -2319,7 +2319,7 @@
   "ar": "لوهايلي",
   "capital": "Lavu",
   "capital_ar": "لاڤو",
-  "continent": "Ilmara"
+  "continent": "Tamora"
  },
  {
   "region": "Islands",
@@ -2346,7 +2346,7 @@
   "ar": "ناها",
   "capital": "Vumu",
   "capital_ar": "ڤومو",
-  "continent": "Ilmara"
+  "continent": "Zenara"
  },
  {
   "region": "Islands",
@@ -2364,7 +2364,7 @@
   "ar": "نيمو",
   "capital": "Lara",
   "capital_ar": "لارا",
-  "continent": "Ilmara"
+  "continent": "Tamora"
  },
  {
   "region": "Islands",
@@ -2373,7 +2373,7 @@
   "ar": "فاتي",
   "capital": "Nume",
   "capital_ar": "نومي",
-  "continent": "Ilmara"
+  "continent": "Velora"
  },
  {
   "region": "Islands",
@@ -2382,7 +2382,7 @@
   "ar": "فاڤيسو",
   "capital": "Lala",
   "capital_ar": "لالا",
-  "continent": "Ilmara"
+  "continent": "Velora"
  },
  {
   "region": "West",
