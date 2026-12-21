@@ -2118,5 +2118,13 @@
   "ar": "فاڤيسو",
   "capital": "Lala",
   "capital_ar": "لالا"
+ },
+ {
+  "region": "West",
+  "size": "m",
+  "name": "Taghiria",
+  "ar": "تغيريا",
+  "capital": "Tevar",
+  "capital_ar": "تيڤار"
  }
 ]
