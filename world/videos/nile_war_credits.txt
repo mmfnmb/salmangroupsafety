@@ -1,0 +1,5 @@
+Credits for the video "حرب النيل" (put in the video description):
+- Forest background: "Forest scene" by Ironthunder, CC-BY 4.0 (https://opengameart.org/content/forest-scene)
+- Explosion and bullet sprites, tanks pack: Kenney (https://kenney.nl), CC0
+- Missile 3D models (rendered to stickers): "Cherry Blast" by PolygonDan and "Mini Rocket" by David W CG, CC0 (OpenGameArt)
+- Voices: VoiceTut-TTS (Apache-2.0)
