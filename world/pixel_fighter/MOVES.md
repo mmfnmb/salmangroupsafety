@@ -62,3 +62,37 @@
 ## ملاحظات
 - كل الحركات كرتونية (فرقعة وغبار)، مفيش دم.
 - لو الأداة ما حافظتش على نفس الشخصية، زوّد في الـPrompt: "keep the character identical in every frame".
+
+---
+## ⭐ السلسلة (Combo): «لكمات ثم ركلة الظل» — فكرة المستخدم
+**التسلسل:** لكمات سريعة متتالية ← الخصم يطير فوق ← المقاتل يختفي ويظهر **وراء** الخصم في الهوا ← **ركلة** ← الخصم يقع على الأرض (تأثير غبار).
+
+**نحتاج ورقتين:** ورقة المقاتل (أ) وورقة الخصم (ب)، وأنا أركّبهم في نفس المشهد وأحرّك المسارات (الطيران والسقوط) بالكود.
+
+### ورقة (أ): المقاتل (12 فريم، 4 في كل صف)
+```
+Same pixel art character as the reference (blond hair, black sleeveless outfit with red sash, white wrist bandages), side view facing right. Sprite sheet of 12 frames (4 per row, 3 rows), NO opponent drawn:
+1) guard stance,
+2) right punch extended, 3) left punch extended, 4) right punch extended with faint afterimage fists,
+5) left punch with afterimages, 6) final strong uppercut with fist rising and body lifting slightly,
+7) character vanishing: semi-transparent ghost silhouette fading out in the air,
+8) character appears in mid-air, back to the viewer's right side (facing left), knees bent, ghost trail behind,
+9) in the air, leg pulled back preparing a kick, facing left,
+10) mid-air kick extended, leg straight, facing left, motion lines,
+11) landing in a crouch, facing left,
+12) standing back up in guard stance, facing right.
+Same pixel size and colors in every frame. Plain white background, frames evenly spaced, no text.
+```
+### ورقة (ب): الخصم (8 فريمات)
+> الخصم: شخصية بيكسل بنفس الستايل، لكن **شعر أزرق ولبس أبيض** (قابلة للتغيير). ولو عايز خصم مختلف قولّي.
+```
+A pixel art opponent fighter in the same style and size as the reference (spiky blue hair, white sleeveless outfit with orange belt, black pants), side view facing left. Sprite sheet of 8 frames (4 per row, 2 rows):
+1) guard stance, 2) hit by a punch, head snapping back, 3) hit again, body leaning back, 4) hit again with an impact star effect,
+5) launched upward by an uppercut, body bent backward, in the air,
+6) high in the air, arms limp, spinning slightly,
+7) knocked downward after a kick, falling head first-ish diagonal, motion lines,
+8) lying flat on the ground after impact with a small dust cloud, dizzy stars above the head.
+Plain white background, frames evenly spaced, no text.
+```
+## توقيت مقترح (ث)
+لكمات: 0.07 × 5 | أبركت 0.10 | اختفاء 0.08 | ظهور 0.08 | تجهيز الركلة 0.10 | الركلة 0.10 | سقوط 0.20 | غبار 0.30
