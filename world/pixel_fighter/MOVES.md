@@ -25,12 +25,13 @@
 > Sprite sheet of 7 frames: a ground slam. 1) raise both fists overhead, 2) jump slightly, 3) crash down on one knee, 4) fist hitting the ground with a pixel shockwave and dust, 5) rocks flying up, 6) dust settling, 7) stand back up.
 
 ---
-### ⭐ حركة اقترحها المستخدم: «قرص الطاقة الدوّار» (9 فريمات)
-بيرفع إيده، وفوقها **حلقة طاقة بحواف مسنّنة** (زي منشار دايري) بتلف وتكبر، وبعدين **يرميها** على الخصم وتطير.
-- **لونها:** أزرق وأبيض مضيء، بأسنان بيكسل (مش نسخة من حاجة معروفة).
-- **التسلسل:** يرفع الإيد، الحلقة تظهر صغيرة وتلف، تكبر، يحرّك إيده كأنه يشدّها، يرميها بقوة، الحلقة تطير بخط ضوء، الإيد تنزل، رجوع للوقفة.
-> Sprite sheet of 9 frames (5 on top, 4 on bottom): 1) guard stance, 2) raise the right hand open palm upward, 3) a small spinning serrated energy ring appears above the palm, 4) the ring grows larger with jagged saw-like teeth, white and light blue glow, 5) ring at full size spinning above the raised hand, 6) arm pulling back to throw, 7) arm throwing forward and releasing the ring, 8) the ring flying away leaving a pixel light trail, 9) arm lowers and returns to stance. Ring has an empty hollow center. Plain white background, evenly spaced, no text.
-- **ملف الحلقة لوحدها:** ممكن تولّد حلقة تدور (4 فريمات لف) كملف منفصل، وأنا أركّبها فوق الإيد وأحركها بالكود.
+### ⭐ حركة اقترحها المستخدم: «قرص الطاقة الدوّار» (8 فريمات للجسم + حلقة منفصلة)
+بيرفع إيده، وفوقها **حلقة طاقة بحواف مسنّنة** بتلف وتكبر، وبعدين **يرميها**.
+- **الحلقة 2D حقيقية:** دايرة مسطّحة **بتواجه الشاشة** (مش بيضاوي، ومش بالطول من الجنب)، زي عجلة واقفة فوق الإيد.
+- **الحلقة بترسمها الكود** (مش الأداة)، فتبقى مظبوطة: أسنان منشار، لونها أزرق وأبيض، بتلف 4 فريمات، وبتكبر 6 مراحل (ملفات `art/ring_spin_1x.png` و`art/ring_grow_1x.png`).
+- **ورقة الجسم (من أداتك، من غير حلقة):**
+> Same pixel art character as the reference (blond hair, black sleeveless outfit with red sash, white wrist bandages), side view facing right. Sprite sheet of 8 frames (4 on top, 4 on bottom), NO ring or energy drawn: 1) guard stance, 2) right arm raising, open palm facing up, 3) arm fully raised above the head, palm up (hold), 4) arm still raised (hold, slight lean back), 5) arm pulling back behind the head to throw, 6) arm swinging forward, 7) arm fully extended forward after the throw, open palm, 8) arm lowers, back to stance. Plain white background, evenly spaced, no text.
+- **الحلقة:** أركّبها أنا فوق الإيد (تكبر في فريمات 2-4، وتطير في 6-8 بخط ضوء).
 
 ## 🦵 ضربات بالرجل (3)
 
