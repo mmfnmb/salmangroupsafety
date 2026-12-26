@@ -12,10 +12,10 @@ def ring_frame(size,rot,teeth=12,glow=0):
             ro=R_out-depth*f
             if R_in<=r<=ro:
                 t=(r-R_in)/max(1e-6,(ro-R_in))
-                if r>ro-1.1 or r<R_in+1.1:col=(20,40,110,255)                    # dark outline
-                elif t>0.6:col=(255,255,255,255)                                # bright outer rim
-                elif t>0.3:col=(150,215,255,255)
-                else:col=(60,140,235,255)
+                if r>ro-1.1 or r<R_in+1.1:col=(40,10,80,255)                    # dark outline
+                elif t>0.6:col=(245,225,255,255)
+                elif t>0.3:col=(190,130,255,255)
+                else:col=(120,50,210,255)
                 # a lighter sweep that rotates with the ring (gives the spin impression)
                 pass
                 px[x,y]=col
