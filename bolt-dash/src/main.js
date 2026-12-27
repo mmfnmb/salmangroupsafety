@@ -89,13 +89,13 @@ const eventMode = () => EVENT_MODES[parseInt(weekId().split('-')[1]) % EVENT_MOD
 const keys = new Set();
 const ctl = { jump: false, dive: false, fire: false, held: false, charge: null, stick: { x: 0, y: 0 }, yaw: 0, pitch: 0.26 };
 // player 2 (split screen): arrows to move, Enter jump, Right Shift dive, . hit, , push, / grab, ' storm (or a game controller)
-const ctl2 = { jump: false, dive: false, fire: false, push: false, storm: false, yaw: 0, pitch: 0.26, pad: {} };
+const ctl2 = { jump: false, dive: false, fire: false, push: false, storm: false, grab: false, held: false, stick: { x: 0, y: 0 }, yaw: 0, pitch: 0.26, pad: {}, dragT: 0 };
 const camPos2 = V(0, 6, 16), camLook2 = V();
 addEventListener('keydown', (e) => {
   if (e.repeat) return; keys.add(e.code);
   if (e.code === 'Space') { ctl.jump = true; e.preventDefault(); }
   if (flow.local2) { // player 2 owns the arrows, Enter and Right Shift
-    if (e.code === 'Enter') ctl2.jump = true; if (e.code === 'ShiftRight') ctl2.dive = true; if (e.code === 'Period') ctl2.fire = true; if (e.code === 'Comma') ctl2.push = true; if (e.code === 'Quote') ctl2.storm = true;
+    if (e.code === 'Enter') ctl2.jump = true; if (e.code === 'ShiftRight') ctl2.dive = true; if (e.code === 'Period') ctl2.fire = true; if (e.code === 'Comma') ctl2.push = true; if (e.code === 'Quote') ctl2.storm = true; if (e.code === 'Semicolon') ctl2.ab = true; if (e.code === 'BracketRight') ctl2.ult = true;
     if (e.code.startsWith('Arrow') || e.code === 'Slash') e.preventDefault();
   }
   if (e.code === 'ShiftLeft' || (e.code === 'ShiftRight' && !flow.local2) || e.code === 'KeyE') ctl.dive = true;
@@ -113,7 +113,8 @@ addEventListener('blur', () => keys.clear());
 let drag = null;
 canvas.addEventListener('pointerdown', (e) => {
   sfx.unlock();
-  drag = { id: e.pointerId, x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, moved: 0 };
+  const in2 = flow.local2 && G.player2 && flow.state === 'play' && (innerWidth >= innerHeight ? e.clientX > innerWidth / 2 : e.clientY > innerHeight / 2);
+  drag = { id: e.pointerId, x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, moved: 0, p2: in2 };
   canvas.setPointerCapture(e.pointerId);
   if (flow.state === 'play' && !IS_TOUCH && G.modeObj?.bats) ctl.held = true;
 });
@@ -123,6 +124,7 @@ canvas.addEventListener('pointermove', (e) => {
   if (drag.moved >= 8 && ctl.held && ctl.charge && !keys.has('KeyF')) { ctl.held = false; ctl.charge = null; show('pwr', false); }
   if (flow.state === 'build') { editor.cam.x = clamp(editor.cam.x - dx * editor.cam.zoom * 0.0025, -14, 14); editor.cam.z = clamp(editor.cam.z - dy * editor.cam.zoom * 0.004, -80, 14); }
   else if (flow.state === 'menu') { lobby.spin = (lobby.spin || 0) + dx * 0.012; lobby.spinT = 4; }
+  else if (drag.p2) { ctl2.dragT = performance.now(); ctl2.yaw -= dx * 0.006 * save.sens; ctl2.pitch = clamp(ctl2.pitch + dy * 0.004 * save.sens, -0.45, 1.1); }
   else { ctl.dragT = performance.now(); ctl.yaw -= dx * 0.006 * save.sens; ctl.pitch = clamp(ctl.pitch + dy * 0.004 * save.sens, -0.45, 1.1); }
   drag.x = e.clientX; drag.y = e.clientY;
 });
@@ -132,7 +134,7 @@ canvas.addEventListener('pointerup', (e) => {
     if (flow.state === 'build') editor.tap(e.clientX, e.clientY);
     else if (flow.state === 'menu') heroEmote();
     else if (flow.state === 'fly') flow.flyT = 99;
-    else if (flow.state === 'play' && !IS_TOUCH) ctl.fire = true;
+    else if (flow.state === 'play' && !IS_TOUCH && !drag.p2) ctl.fire = true;
   }
   drag = null;
 });
@@ -149,6 +151,22 @@ canvas.addEventListener('wheel', (e) => { if (flow.state === 'build') { editor.c
     const el = $(id);
     el.addEventListener('pointerdown', (e) => { e.preventDefault(); ctl[k] = true; if (k === 'fire') ctl.held = true; el.classList.add('on'); sfx.unlock(); });
     for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) el.addEventListener(ev, () => { el.classList.remove('on'); if (k === 'fire') ctl.held = false; if (k === 'grab') ctl.grab = false; });
+  }
+}
+$('bStormT1').addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); ctl.storm = true; });
+$('bStormT2').addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); ctl2.storm = true; });
+// the same touch controls for player 2 (split screen)
+{
+  const stick = $('stick2'), knob = $('knob2'); let sid = null, cx = 0, cy = 0;
+  const move = (e) => { if (e.pointerId !== sid) return; let dx = e.clientX - cx, dy = e.clientY - cy; const l = Math.hypot(dx, dy), m = 55; if (l > m) { dx *= m / l; dy *= m / l; } knob.style.transform = `translate(${dx}px,${dy}px)`; ctl2.stick.x = dx / m; ctl2.stick.y = dy / m; };
+  stick.addEventListener('pointerdown', (e) => { sid = e.pointerId; stick.setPointerCapture(sid); const r = stick.getBoundingClientRect(); cx = r.left + r.width / 2; cy = r.top + r.height / 2; move(e); sfx.unlock(); });
+  stick.addEventListener('pointermove', move);
+  const end = (e) => { if (e.pointerId !== sid) return; sid = null; knob.style.transform = ''; ctl2.stick.x = ctl2.stick.y = 0; };
+  stick.addEventListener('pointerup', end); stick.addEventListener('pointercancel', end);
+  for (const [id, k] of [['bJump2', 'jump'], ['bDive2', 'dive'], ['bFire2', 'fire'], ['bPush2', 'push'], ['bGrab2', 'grab']]) {
+    const el = $(id);
+    el.addEventListener('pointerdown', (e) => { e.preventDefault(); ctl2[k] = true; if (k === 'fire') ctl2.held = true; el.classList.add('on'); sfx.unlock(); });
+    for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) el.addEventListener(ev, () => { el.classList.remove('on'); if (k === 'fire') ctl2.held = false; if (k === 'grab') ctl2.grab = false; });
   }
 }
 function readPlayerInput(r) {
@@ -174,20 +192,23 @@ function readPlayerInput(r) {
 function readPlayer2Input(r) {
   let fx_ = 0, fz = 0;
   if (keys.has('ArrowUp')) fz += 1; if (keys.has('ArrowDown')) fz -= 1; if (keys.has('ArrowLeft')) fx_ -= 1; if (keys.has('ArrowRight')) fx_ += 1;
+  fx_ += ctl2.stick.x; fz -= ctl2.stick.y;
   // a game controller works for player 2 too
   const pad = [...(navigator.getGamepads?.() || [])].find(Boolean);
   if (pad) {
     const dz = (v) => (Math.abs(v) > 0.25 ? v : 0), b = (i) => !!pad.buttons[i]?.pressed, edge = (k, i) => { const on = b(i), was = ctl2.pad[k]; ctl2.pad[k] = on; return on && !was; };
     fx_ += dz(pad.axes[0] || 0); fz -= dz(pad.axes[1] || 0);
     if (edge('j', 0)) ctl2.jump = true; if (edge('d', 1)) ctl2.dive = true; if (edge('f', 2)) ctl2.fire = true; if (edge('p', 3)) ctl2.push = true; if (edge('s', 4)) ctl2.storm = true;
-    r.input.grab = keys.has('Slash') || b(5) || b(7);
-  } else r.input.grab = keys.has('Slash');
+    r.input.grab = keys.has('Slash') || b(5) || b(7) || !!ctl2.grab;
+  } else r.input.grab = keys.has('Slash') || !!ctl2.grab;
   const s = Math.sin(ctl2.yaw), c = Math.cos(ctl2.yaw);
   r.input.x = -s * fz + c * fx_; r.input.z = -c * fz - s * fx_;
   if (ctl2.jump) { r.input.jump = true; ctl2.jump = false; }
   if (ctl2.dive) { r.input.dive = true; ctl2.dive = false; }
   if (ctl2.push) { r.input.push = true; ctl2.push = false; }
   if (ctl2.storm) { r.input.storm = true; ctl2.storm = false; }
+  if (ctl2.ab) { r.input.ab = true; ctl2.ab = false; }
+  if (ctl2.ult) { r.input.ult = true; ctl2.ult = false; }
   if (ctl2.fire) { r.input.fire = true; ctl2.fire = false; }
 }
 // a chase camera for player 2: it swings round behind them as they run
@@ -195,7 +216,7 @@ function p2Cam(dt) {
   const narrow = innerWidth < innerHeight;
   let tgt = G.player2; if (!tgt || tgt.out) tgt = G.runners.find((r) => !r.out) || tgt; if (!tgt) return;
   const p = tgt.pos, dist = G.modeObj?.camDist ? G.modeObj.camDist * (narrow ? 1.15 : 1) : narrow ? 4.6 : 3.9, v = tgt.body.velocity;
-  if (Math.hypot(v.x, v.z) > 1.5 || tgt !== G.player2) { let dy = tgt.facing + PI - ctl2.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); ctl2.yaw += dy * Math.min(1, dt * 2.4); }
+  if ((Math.hypot(v.x, v.z) > 1.5 || tgt !== G.player2) && performance.now() - ctl2.dragT > 1400) { let dy = tgt.facing + PI - ctl2.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); ctl2.yaw += dy * Math.min(1, dt * 2.4); }
   const py = Math.max(p.y, (G.level?.killY ?? -20) + 4), h = Math.sin(ctl2.pitch) * dist + 1.15, flat = Math.cos(ctl2.pitch) * dist;
   const look = V(p.x, py + 1.2, p.z); let want = V(p.x + Math.sin(ctl2.yaw) * flat, py + h, p.z + Math.cos(ctl2.yaw) * flat);
   camRay.reset();
@@ -881,7 +902,7 @@ function pickRole(role) {
 }
 function beginPlay() {
   show('intro', false); show('hud', true);
-  $('touch').hidden = !IS_TOUCH; $('keys').hidden = IS_TOUCH;
+  $('touch').hidden = !IS_TOUCH; $('keys').hidden = IS_TOUCH; $('touch2').hidden = !(IS_TOUCH && flow.local2);
   flow.state = 'count'; flow.count = 3.6;
   buildHud();
 }
@@ -1009,7 +1030,7 @@ function ceremony(qualified, done) {
     const win = keep.has(r), crate = win ? null : place('Cube_Crate', cells[i].x, 0.6, cells[i].z - 2.4, 1.1, 0, g);
     cer.list.push({ o, rg, win, crate, x: cells[i].x, z: cells[i].z, vy: 0, fell: false, me: r.isPlayer, delay: 1.1 + Math.random() * 0.6 });
   });
-  for (const id of ['hud', 'big', 'banner', 'keys', 'touch', 'xhair']) show(id, false);
+  for (const id of ['hud', 'big', 'banner', 'keys', 'touch', 'touch2', 'xhair']) show(id, false);
   flow.state = 'ceremony';
 }
 function updateCeremony(dt) {
@@ -1076,7 +1097,7 @@ function buildHud() {
   const prog = $('prog'); prog.querySelectorAll('i').forEach((x) => x.remove());
   if (md.kind === 'race') G.runners.forEach((r) => { const d = document.createElement('i'); if (r.isPlayer) d.className = 'me'; prog.appendChild(d); r.dot = d; });
   $('hCoins').textContent = 0;
-  $('bFire').hidden = !md.bats && !md.charge;
+  $('bFire').hidden = !md.bats && !md.charge; $('bFire2').hidden = !md.bats && !md.charge;
   $('bFire').innerHTML = md.bats ? icon('bat') : md.charge ? icon('ball') : icon('fire');
 }
 $('bStorm').addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); ctl.storm = true; });
@@ -1089,14 +1110,31 @@ function updateStorm() {
   b.classList.toggle('on', p.storm > 0); b.classList.toggle('ready', ok); b.classList.toggle('wait', ready && !ok);
   b.title = p.storm > 0 ? t('Storm Bolt is on!') : ok ? t('Press T or tap: Storm Bolt!') : ready ? t('Storm Bolt needs you to be 2nd place or lower') : t('Get hit to fill the storm');
 }
+for (const [id, who] of [['abilP1', ctl], ['abilP2', ctl2]]) $(id).addEventListener('pointerdown', (e) => { const b = e.target.closest('[data-a]'); if (!b) return; e.preventDefault(); e.stopPropagation(); who[b.dataset.a] = true; });
+function updateAbilSplit() {
+  const on = flow.local2 && flow.state === 'play' && !!G.player2 && abilitiesOn();
+  for (const [id, r] of [['abilP1', G.player], ['abilP2', G.player2]]) {
+    const el = $(id); el.hidden = !on || !r; if (el.hidden) continue;
+    const ab = el.querySelector('[data-a="ab"]'), ult = el.querySelector('[data-a="ult"]');
+    const sb = $(id === 'abilP1' ? 'bStormT1' : 'bStormT2'); sb.style.opacity = r.storm > 0 || (r.anger >= 1 && r.canStorm()) ? 1 : 0.45; sb.style.outline = r.storm > 0 ? '4px solid #ffd23f' : '';
+    ab.style.setProperty('--cd', (r.abCd || 0) > 0 ? Math.min(1, r.abCd / 9) : 0); ult.style.setProperty('--p', r.ultCharge || 0); ult.classList.toggle('ready', (r.ultCharge || 0) >= 1);
+  }
+}
 function updateAbil() {
   const p = G.player, on = flow.state === 'play' && !!p && !p.out && abilitiesOn(); $('abil').hidden = !on; if (!on) return;
   const kit = abilityText(p.kk?.id); $('bAb').title = kit.ab; $('bUlt').title = kit.ult;
   $('bAb').style.setProperty('--cd', (p.abCd || 0) > 0 ? Math.min(1, p.abCd / 9) : 0); $('bUlt').style.setProperty('--p', p.ultCharge || 0); $('bUlt').classList.toggle('ready', (p.ultCharge || 0) >= 1);
 }
 for (const [id, k] of [['bAb', 'ab'], ['bUlt', 'ult']]) $(id).addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); ctl[k] = true; });
+function updateFlagHud() {
+  const md = G.modeObj, el = $('flagHud'); el.hidden = !(md && md.flagInfo && flow.state === 'play'); if (el.hidden) return;
+  const i = md.flagInfo(), txt = (k, who) => { const s = i[k]; return `<span class="${k}">${who} · ${s.state === 'home' ? t('at base') : s.state === 'carried' ? t('stolen by {x}', { x: s.by }) : t('dropped!')}</span>`; };
+  const html = txt('red', t('Red flag')) + txt('blue', t('Blue flag'));
+  if (el.dataset.h !== html) { el.dataset.h = html; el.innerHTML = html; }
+}
 function updateHud() {
-  updateAbil(); updateStorm();
+  updateFlagHud();
+  updateAbil(); updateAbilSplit(); updateStorm();
   if (flow.local2 && G.player2) { // small name tags in each half
     const md2 = G.modeObj, place = (r) => { if (r.out) return t('Out'); if (md2.kind === 'race' && md2.progress) { const o = G.runners.filter((x) => !x.out).sort((a, b) => (a.finished && b.finished ? a.place - b.place : a.finished ? -1 : b.finished ? 1 : md2.progress(b) - md2.progress(a))); return '#' + (o.indexOf(r) + 1); } return t('In'); };
     $('tagP1').textContent = t('Player 1') + ' · ' + place(G.player); $('tagP2').textContent = t('Player 2') + ' · ' + place(G.player2);
@@ -1116,7 +1154,7 @@ function updateHud() {
   const w = p.weapon;
   show('wChip', !!w);
   if (w) { $('wName').textContent = WEAPONS[w.id].name; $('wAmmo').textContent = '×' + w.ammo; }
-  if (!md.bats && !md.charge && IS_TOUCH) $('bFire').hidden = !w;
+  if (!md.bats && !md.charge && IS_TOUCH) { $('bFire').hidden = !w; $('bFire2').hidden = !G.player2?.weapon; }
   if (!w && lockMark) lockMark.visible = false;
 }
 

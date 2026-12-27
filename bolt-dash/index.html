@@ -265,19 +265,31 @@ html[dir=rtl] svg:has(use[href="#i-back"]){transform:scaleX(-1)}
 #banner{position:fixed;left:50%;top:30%;translate:-50% -50%;font-family:var(--display);font-size:clamp(46px,11vw,96px);color:var(--paper);pointer-events:none;white-space:nowrap;animation:pop .45s both}
 #banner.good{text-shadow:0 5px 0 var(--mint-d),0 10px 0 var(--ink)} #banner.bad{text-shadow:0 5px 0 var(--pink-d),0 10px 0 var(--ink)}
 #toast{position:fixed;left:50%;top:21%;transform:translateX(-50%);font-family:var(--display);font-size:24px;color:var(--ink);background:var(--sun);padding:4px 18px 2px;border-radius:14px;box-shadow:0 4px 0 var(--sun-d);pointer-events:none;max-width:92vw;text-align:center;z-index:15}
+#bStormT1,#bStormT2{right:max(214px,calc(env(safe-area-inset-right,0px) + 188px));bottom:max(104px,calc(env(safe-area-inset-bottom,0px) + 82px));width:58px;height:58px;background:#c9a6ff;font-size:26px}
+/* split screen on a touch device: both players get their own full set of controls, each in their own half */
+@media (min-aspect-ratio:1/1){
+  body.split2 .touch{--zs:.72;inset:auto auto 0 0;width:calc(50vw / var(--zs));height:calc(46vh / var(--zs));transform:scale(var(--zs));transform-origin:left bottom}
+  body.split2 #touch2{left:50vw}
+}
+@media (max-aspect-ratio:1/1){
+  body.split2 .touch{--zs:.72;inset:auto auto 0 0;width:calc(100vw / var(--zs));height:calc(40vh / var(--zs));transform:scale(var(--zs));transform-origin:left bottom}
+  body.split2 #touch{bottom:50vh}
+}
+body.split2 #keys,body.split2 #abil,body.split2 #bStorm{display:none}
+#bStormT1{display:none}body.split2 #bStormT1{display:grid}
 .touch{position:fixed;inset:auto 0 0 0;height:46%;pointer-events:none}
 .touch > *{pointer-events:auto}
-#stick{position:absolute;left:max(24px,env(safe-area-inset-left,0px));bottom:max(24px,env(safe-area-inset-bottom,0px));width:150px;height:150px;border-radius:50%;background:rgba(255,255,255,.28);border:3px solid rgba(255,255,255,.6)}
-#knob{position:absolute;left:50%;top:50%;width:64px;height:64px;margin:-32px;border-radius:50%;background:var(--paper);box-shadow:0 4px 0 rgba(33,18,74,.25)}
+:is(#stick,#stick2){position:absolute;left:max(24px,env(safe-area-inset-left,0px));bottom:max(24px,env(safe-area-inset-bottom,0px));width:150px;height:150px;border-radius:50%;background:rgba(255,255,255,.28);border:3px solid rgba(255,255,255,.6)}
+:is(#knob,#knob2){position:absolute;left:50%;top:50%;width:64px;height:64px;margin:-32px;border-radius:50%;background:var(--paper);box-shadow:0 4px 0 rgba(33,18,74,.25)}
 .act{position:absolute;border-radius:50%;background:var(--paper);display:grid;place-items:center;box-shadow:0 6px 0 rgba(33,18,74,.3)}
-#bJump{right:max(26px,env(safe-area-inset-right,0px));bottom:max(34px,env(safe-area-inset-bottom,0px));width:92px;height:92px;background:var(--sun)}
-#bDive{right:max(130px,calc(env(safe-area-inset-right,0px) + 104px));bottom:max(22px,env(safe-area-inset-bottom,0px));width:66px;height:66px;background:var(--mint)}
-#bFire{right:max(34px,env(safe-area-inset-right,0px));bottom:max(140px,calc(env(safe-area-inset-bottom,0px) + 118px));width:74px;height:74px;background:var(--pink);color:var(--paper)}
+:is(#bJump,#bJump2){right:max(26px,env(safe-area-inset-right,0px));bottom:max(34px,env(safe-area-inset-bottom,0px));width:92px;height:92px;background:var(--sun)}
+:is(#bDive,#bDive2){right:max(130px,calc(env(safe-area-inset-right,0px) + 104px));bottom:max(22px,env(safe-area-inset-bottom,0px));width:66px;height:66px;background:var(--mint)}
+:is(#bFire,#bFire2){right:max(34px,env(safe-area-inset-right,0px));bottom:max(140px,calc(env(safe-area-inset-bottom,0px) + 118px));width:74px;height:74px;background:var(--pink);color:var(--paper)}
 .act svg.i{width:38px;height:38px}
-#bDive svg.i{width:28px;height:28px}
-#bPush{right:max(214px,calc(env(safe-area-inset-right,0px) + 188px));bottom:max(30px,env(safe-area-inset-bottom,0px));width:58px;height:58px;background:#ff9f43}
-#bGrab{right:max(140px,calc(env(safe-area-inset-right,0px) + 114px));bottom:max(104px,calc(env(safe-area-inset-bottom,0px) + 82px));width:58px;height:58px;background:#a78bfa}
-#bPush svg.i,#bGrab svg.i{width:26px;height:26px}
+:is(#bDive,#bDive2) svg.i{width:28px;height:28px}
+:is(#bPush,#bPush2){right:max(214px,calc(env(safe-area-inset-right,0px) + 188px));bottom:max(30px,env(safe-area-inset-bottom,0px));width:58px;height:58px;background:#ff9f43}
+:is(#bGrab,#bGrab2){right:max(140px,calc(env(safe-area-inset-right,0px) + 114px));bottom:max(104px,calc(env(safe-area-inset-bottom,0px) + 82px));width:58px;height:58px;background:#a78bfa}
+:is(#bPush,#bPush2) svg.i,:is(#bGrab,#bGrab2) svg.i{width:26px;height:26px}
 #cine{position:fixed;inset:0;z-index:8;pointer-events:none;background:radial-gradient(ellipse 60% 55% at 50% 45%,transparent 35%,rgba(8,20,72,.72) 70%,rgba(0,0,6,.96) 100%);animation:cineIn .25s ease-out}
 #cine .cbar{position:absolute;left:0;right:0;height:11vh;background:#000;animation:cineBar .35s ease-out}
 #cine .cbar.top{top:0}#cine .cbar.bot{bottom:0}
@@ -308,6 +320,22 @@ body.split2 .ptag{display:block}
 body.split2 #bStorm{right:auto;left:14px}
 #tagP1{left:12px;bottom:12px}#tagP2{right:12px;bottom:12px}
 @media (max-aspect-ratio:1/1){#tagP1{left:12px;top:calc(50% - 34px);bottom:auto}#tagP2{right:12px;bottom:12px}}
+.flaghud{position:fixed;left:50%;top:max(74px,calc(env(safe-area-inset-top,0px) + 70px));translate:-50% 0;display:flex;gap:8px;z-index:6;pointer-events:none;font:900 13px var(--body,system-ui)}
+.flaghud span{padding:3px 10px;border-radius:999px;color:#fff;box-shadow:0 3px 0 rgba(33,18,74,.3)}
+.flaghud .red{background:#e0455a}.flaghud .blue{background:#3b7be6}
+@media (max-aspect-ratio:1/1){.flaghud{flex-direction:column;align-items:center;gap:4px;top:max(118px,calc(env(safe-area-inset-top,0px) + 112px))}}
+.abilsplit{position:fixed;z-index:6;display:none;gap:8px;pointer-events:none}
+body.split2 .abilsplit{display:flex}
+.abilsplit button{pointer-events:auto;position:relative;width:48px;height:48px;border-radius:50%;border:0;background:var(--paper);color:var(--ink);display:grid;place-items:center;box-shadow:0 5px 0 rgba(33,18,74,.3);overflow:hidden}
+.abilsplit button svg.i{position:relative;z-index:2;width:22px;height:22px}
+.abilsplit button i{position:absolute;inset:0;z-index:1}
+.abilsplit [data-a="ab"]{background:#4cc9f0}
+.abilsplit [data-a="ab"] i{background:conic-gradient(rgba(33,18,74,.45) calc(var(--cd,0)*1turn),transparent 0)}
+.abilsplit [data-a="ult"] i{background:conic-gradient(#ffd23f calc(var(--p,0)*1turn),transparent 0);-webkit-mask:radial-gradient(circle,transparent 56%,#000 57%);mask:radial-gradient(circle,transparent 56%,#000 57%)}
+.abilsplit [data-a="ult"].ready{background:#ffd23f}
+#abilP1{left:14px;top:max(128px,calc(env(safe-area-inset-top,0px) + 124px));flex-direction:column}#abilP2{flex-direction:column}
+@media (min-aspect-ratio:1/1){#abilP2{left:calc(50vw + 14px);top:max(128px,calc(env(safe-area-inset-top,0px) + 124px))}}
+@media (max-aspect-ratio:1/1){#abilP2{left:14px;top:calc(50vh + 128px)}}
 #abil{position:fixed;right:max(290px,calc(env(safe-area-inset-right,0px) + 264px));bottom:max(30px,env(safe-area-inset-bottom,0px));display:flex;flex-direction:row-reverse;align-items:flex-end;gap:12px;z-index:6;pointer-events:none}
 #abil button{pointer-events:auto;position:relative;width:58px;height:58px;border-radius:50%;border:0;background:var(--paper);color:var(--ink);display:grid;place-items:center;box-shadow:0 6px 0 rgba(33,18,74,.3);overflow:hidden}
 #abil button svg.i{position:relative;z-index:2;width:26px;height:26px}
@@ -645,10 +673,22 @@ body.split2 #bStorm{right:auto;left:14px}
     <button class="act" id="bJump" aria-label="Jump"><svg class="i"><use href="#i-up"/></svg></button>
     <button class="act" id="bPush" aria-label="Push"><svg class="i"><use href="#i-fist"/></svg></button>
     <button class="act" id="bGrab" aria-label="Grab"><svg class="i"><use href="#i-wave"/></svg></button>
+    <button class="act" id="bStormT1" aria-label="Storm Bolt">⚡</button>
     <button class="act" id="bFire" aria-label="Hit" hidden><svg class="i"><use href="#i-fire"/></svg></button>
+  </div>
+  <div class="touch" id="touch2" hidden>
+    <div id="stick2"><div id="knob2"></div></div>
+    <button class="act" id="bDive2" aria-label="Dive"><svg class="i"><use href="#i-dive"/></svg></button>
+    <button class="act" id="bJump2" aria-label="Jump"><svg class="i"><use href="#i-up"/></svg></button>
+    <button class="act" id="bPush2" aria-label="Push"><svg class="i"><use href="#i-fist"/></svg></button>
+    <button class="act" id="bGrab2" aria-label="Grab"><svg class="i"><use href="#i-wave"/></svg></button>
+    <button class="act" id="bFire2" aria-label="Hit" hidden><svg class="i"><use href="#i-fire"/></svg></button>
+    <button class="act" id="bStormT2" aria-label="Storm Bolt">⚡</button>
   </div>
   <button class="btn" id="wAct" hidden></button>
   <div id="cine" hidden><div class="cbar top"></div><div class="cbar bot"></div><div class="cname"><small></small><b></b></div></div>
+  <div class="abilsplit" id="abilP1" hidden><button data-a="ab" aria-label="Ability"><svg class="i"><use href="#i-target"/></svg><i></i></button><button data-a="ult" aria-label="Knockout"><svg class="i"><use href="#i-star"/></svg><i></i></button></div><div class="abilsplit" id="abilP2" hidden><button data-a="ab" aria-label="Ability"><svg class="i"><use href="#i-target"/></svg><i></i></button><button data-a="ult" aria-label="Knockout"><svg class="i"><use href="#i-star"/></svg><i></i></button></div>
+  <div class="flaghud" id="flagHud" hidden></div>
   <div id="splitLine"></div><div class="ptag" id="tagP1"></div><div class="ptag" id="tagP2"></div>
   <button id="bStorm" hidden aria-label="Storm Bolt"><i></i><span>⚡</span><em>T</em></button>
   <div id="abil" hidden><button id="bAb" aria-label="Ability"><svg class="i"><use href="#i-target"/></svg><i></i><em>C</em></button><button id="bUlt" aria-label="Knockout"><svg class="i"><use href="#i-star"/></svg><i></i><em>V</em></button></div>

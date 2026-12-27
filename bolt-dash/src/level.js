@@ -2,6 +2,7 @@
 import { THREE, CANNON, M, G, V, PI, rand, pick, clamp, scene, world, addBox, place, instanced, fx, puffs, sfx, matGround, matBall, G_STATIC, G_RUNNER, G_HAZARD, G_BALL, G_PROJ } from './core.js';
 
 const CAT = { mask: G_RUNNER | G_BALL | G_PROJ };
+const SOLID_MODELS = new Set(['k/bannerTowerRed', 'k/bannerTowerGreen', 'k/flag-large-red', 'k/flag-large-blue', 'k/flagCheckers', 'k/castle', 'k/windmill', 'k/trophy', 'k/detail-parasol-a', 'k/detail-parasol-b', 'z/Barrier_01', 'k/gy-gravestone-cross', 'Rock_1', 'Rock_2', 'Bush']);
 // all moving obstacles run a bit faster than they were first tuned (players found the maps too easy)
 const HARD = 1.2;
 export class Level {
@@ -12,7 +13,17 @@ export class Level {
     this.cannons = []; this.balls = []; this.coins = []; this.crates = []; this.pickups = []; this.checkpoints = []; this.mixers = []; this.spinners = [];
     this.traps = []; this.updaters = []; this.pickupPool = opts.pickupPool || [];
   }
-  model(name, x, y, z, s = 1, ry = 0) { return place(name, x, y, z, s, ry, this.root); }
+  // tall decorations standing in the arena (banner towers, flag poles, castle, windmill, parasols, barriers, rocks) are solid: you bump into them
+  model(name, x, y, z, s = 1, ry = 0) {
+    const o = place(name, x, y, z, s, ry, this.root);
+    if (SOLID_MODELS.has(name) && y > -5) this.solidFor(o);
+    return o;
+  }
+  solidFor(o) {
+    const bb = new THREE.Box3().setFromObject(o), sz = bb.getSize(new THREE.Vector3()), c = bb.getCenter(new THREE.Vector3());
+    if (sz.y < 0.6 || sz.y > 40) return null;
+    return this.box(c.x, c.y, c.z, Math.max(0.14, sz.x / 2 * 0.92), sz.y / 2, Math.max(0.14, sz.z / 2 * 0.92));
+  }
   inst(name, list, shadows = true) { return instanced(name, list, this.root, shadows); }
   box(x, y, z, hx, hy, hz, opts = {}) { const b = addBox(x, y, z, hx, hy, hz, opts); this.bodies.push(b); return b; }
   kin(shape, x, y, z, kind, extra = {}) {

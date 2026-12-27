@@ -211,8 +211,9 @@ const flag = {
     // team bases: a coloured pad in front of each goal
     const padRed = L.model('k/block-snow-low-hexagon', 0, -0.4, HZ - 6, 5.5); tintObj(padRed, 0xff5a6e);
     const padBlue = L.model('k/block-snow-low-hexagon', 0, -0.4, -HZ + 6, 5.5); tintObj(padBlue, 0x4a8cff);
-    L.model('k/bannerTowerRed', -6, 0, HZ - 0.6, 3.4, PI); L.model('k/bannerTowerRed', 6, 0, HZ - 0.6, 3.4, PI);
-    L.model('k/bannerTowerGreen', -6, 0, -HZ + 0.6, 3.4); L.model('k/bannerTowerGreen', 6, 0, -HZ + 0.6, 3.4);
+    // banner towers stand inside the arena at the corners of each base (and are solid)
+    const tower = (name, x0, z0, ry) => { const o = L.model(name, 0, 0, 0, 3.4, ry); const bb = new THREE.Box3().setFromObject(o), c = bb.getCenter(new THREE.Vector3()); o.position.x += x0 - c.x; o.position.z += z0 - c.z; L.solidFor(o); return o; };
+    for (const sx of [-1, 1]) { tower('k/bannerTowerRed', sx * 9.5, HZ - 9, PI); tower('k/bannerTowerGreen', sx * 9.5, -HZ + 9, 0); }
     // cover and fun in the middle
     for (const [x, z] of [[-8, 6], [8, -6], [-8, -6], [8, 6]]) { L.model('Cube_Crate', x, 0.5, z, 1.4); L.box(x, 0.6, z, 0.75, 0.6, 0.75); }
     L.sweeper(0, 0, 0, 5.2, 0.9);
@@ -220,10 +221,24 @@ const flag = {
     for (const [x, z] of [[0, 14], [0, -14]]) L.pickup(x, 0, z);
     L.scenery(46, -46, 30, { towers: [[-38, -10, 3], [38, 15, 3]] });
     this.home = { red: { x: 0, z: HZ - 6 }, blue: { x: 0, z: -HZ + 6 } };
+    // glowing base zones on the floor
+    for (const k of ['red', 'blue']) {
+      const col = k === 'red' ? 0xff5a6e : 0x4a8cff, h = this.home[k];
+      const disc = new THREE.Mesh(new THREE.CircleGeometry(4.3, 40), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.28, depthWrite: false })); disc.rotation.x = -PI / 2; disc.position.set(h.x, 0.07, h.z);
+      const ring = new THREE.Mesh(new THREE.RingGeometry(3.9, 4.4, 48), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.85, depthWrite: false, side: THREE.DoubleSide })); ring.rotation.x = -PI / 2; ring.position.set(h.x, 0.08, h.z);
+      L.root.add(disc, ring); L.updaters.push((dt, tt) => { ring.scale.setScalar(1 + Math.sin(tt * 3 + (k === 'red' ? 0 : 2)) * 0.03); });
+    }
     this.score = { red: 0, blue: 0 }; this.time = 100;
     // each team's flag (the one a team defends): red's flag sits in red's base
     this.flags = {};
-    for (const k of ['red', 'blue']) { const o = place(k === 'red' ? 'k/flag-large-red' : 'k/flag-large-blue', this.home[k].x, 0, this.home[k].z, 4.2, 0, L.root); this.flags[k] = { obj: o, team: k, state: 'home', x: this.home[k].x, z: this.home[k].z, y: 0, carrier: null, idle: 0 }; }
+    for (const k of ['red', 'blue']) {
+      const grp = new THREE.Group(); L.root.add(grp);
+      const o = place(k === 'red' ? 'k/flag-large-red' : 'k/flag-large-blue', 0, 0, 0, 6.2, 0, grp);
+      // a tall beam of light so everybody can see where each flag is
+      const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 18, 14, 1, true), new THREE.MeshBasicMaterial({ color: k === 'red' ? 0xff5a6e : 0x4a8cff, transparent: true, opacity: 0.3, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide })); beam.position.y = 9; grp.add(beam);
+      grp.position.set(this.home[k].x, 0, this.home[k].z);
+      this.flags[k] = { obj: grp, team: k, state: 'home', x: this.home[k].x, z: this.home[k].z, y: 0, carrier: null, idle: 0 };
+    }
     this.fly = [[0, 36, 38, 0, 0, 0], [26, 11, 0, 0, 1, 0], [0, 10, 36, 0, 0, 14]];
   },
   teamOf(i) { return i % 2 ? 'blue' : 'red'; },
@@ -275,6 +290,7 @@ const flag = {
     if (ai.role === 'guard') { ai.wanderT = (ai.wanderT || 0) - dt; if (ai.wanderT <= 0) { ai.g = { x: this.home[me].x + rand(-7, 7), z: this.home[me].z + (me === 'red' ? -rand(2, 8) : rand(2, 8)) }; ai.wanderT = rand(2, 4); } if (ai.g) return { x: ai.g.x, z: ai.g.z, near: 0.8 }; }
     return { x: theirs.state === 'carried' ? this.home[foe].x : theirs.x, z: theirs.state === 'carried' ? this.home[foe].z : theirs.z, near: 0.6 };
   },
+  flagInfo() { const f = (k) => { const x = this.flags[k]; return { state: x.state, by: x.carrier ? (x.carrier.isPlayer ? t('You') : x.carrier.isPlayer2 ? t('Player 2') : x.carrier.name) : '' }; }; return { red: f('red'), blue: f('blue') }; },
   hud() { return { red: this.score.red, blue: this.score.blue, time: this.time }; },
   winners() { return this.score.red === this.score.blue ? (Math.random() < 0.5 ? 'red' : 'blue') : this.score.red > this.score.blue ? 'red' : 'blue'; },
 };
