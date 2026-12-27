@@ -924,3 +924,40 @@ Reach level {n} to unlock this form
 Horns + Ears
 Frame rate
 No limit
+Ice
+Shadow
+Forest
+Candy
+Chrome
+Desert
+Ocean
+Your body is painted in big rainbow bands
+Snowflakes drift down around you
+Dark wisps follow you and your eyes glow
+Leaves fall around you
+Sweet sparkles in every colour
+A shiny mirror body
+A little desert dust follows your steps
+Bubbles rise around you
+Flying Chairs
+Chairs
+Run while the music plays. When it stops, jump on a chair! Then the floor drops and everyone without a chair falls
+The music stopped! Find a chair!
+Music! Keep moving
+Left · music is playing
+Left · find a chair!
+Treasure Island
+Treasure
+Chests pop up all over the island. Open 5 chests before the others! Watch out for the spinning arm
+Chest {n} of {m}!
+Moving Maze
+Maze
+Walls slide left and right. Wait for a gap, slip through, and race to the finish line
+Capture the Flag
+Flags
+Steal the other team's flag and bring it home. Get hit and you drop it. Most captures in 100 seconds wins
+You dropped the flag!
+You have the flag! Run home!
+They took your flag!
+You captured the flag!
+{x} team scored!

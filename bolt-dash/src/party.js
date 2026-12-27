@@ -5,7 +5,7 @@ import { Level } from './level.js';
 import { MODES, MODE_LIST } from './modes.js';
 
 // a grid of separate tiles (one physics body each) drawn with one instanced model
-function tileGrid(L, model, cells, s, y = 0) {
+export function tileGrid(L, model, cells, s, y = 0) {
   const { meshes } = L.inst(model, cells.map((c) => ({ x: c.x, y: y - 1, z: c.z, s })));
   meshes.forEach((m) => { m.frustumCulled = false; });
   const tiles = cells.map((c, i) => {

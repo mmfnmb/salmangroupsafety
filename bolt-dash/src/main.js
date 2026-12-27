@@ -10,6 +10,7 @@ import { Runner, think } from './runner.js';
 import { MODES, MODE_LIST } from './modes.js';
 import { cardOvr, cardTier } from './sports.js';
 import './party.js';
+import './party2.js';
 import './slasher.js';
 import { world as worldMode, initWorld, vortex, loadPacks, need, useBuff, WORLD_MODELS, life, saveLife , prefetchWorld } from './world.js';
 import { WEAPONS, giveWeapon, fire, botFire, updateProjectiles, updatePickups, tickWeapons, clearProjectiles, dropWeapon } from './weapons.js';
@@ -602,7 +603,7 @@ function renderLocker() {
   $('batInfo').hidden = !(focus && (focus.slot === 'bat' || focus.rare));
   if (focus?.slot === 'char') { const k = abilityText(focus.id); $('batInfo').hidden = false; $('batInfo').innerHTML = `<b>${focus.name}</b><span>⚡ ${k.ab}</span><span>💥 ${k.ult}</span>`; }
   if (focus?.slot === 'bat') $('batInfo').innerHTML = `<b>${focus.name}</b><span>${focus.desc}</span><div class="stats3"><div>${t('Power')} ${pips(focus.power)}</div><div>${t('Speed')} ${pips(focus.speed)}</div><div>${t('Reach')} ${pips(focus.reach)}</div></div>`;
-  else if (focus?.rare) $('batInfo').innerHTML = `<b>${focus.name} · ${focus.rare}</b><span>${{ gold: t('The ground turns gold behind you as you run'), void: t('A black hole swirls around you'), lava: t('Fire sparks fly off you'), galaxy: t('Stars twinkle around you'), crystal: t('Shiny and clear like a diamond'), rainbow: t('Your colour never stops changing'), bolt: t('Gold and black hole together: the exclusive character') }[focus.fx] || ''}</span>`;
+  else if (focus?.rare) $('batInfo').innerHTML = `<b>${focus.name} · ${focus.rare}</b><span>${{ gold: t('The ground turns gold behind you as you run'), void: t('A black hole swirls around you'), lava: t('Fire sparks fly off you'), galaxy: t('Stars twinkle around you'), crystal: t('Shiny and clear like a diamond'), rainbow: t('Your body is painted in big rainbow bands'), ice: t('Snowflakes drift down around you'), shadow: t('Dark wisps follow you and your eyes glow'), forest: t('Leaves fall around you'), candy: t('Sweet sparkles in every colour'), chrome: t('A shiny mirror body'), sand: t('A little desert dust follows your steps'), ocean: t('Bubbles rise around you'), bolt: t('Gold and black hole together: the exclusive character') }[focus.fx] || ''}</span>`;
   const p = locker.preview && ITEM[locker.preview];
   $('buybar').hidden = !p;
   if (p) { $('buyName').textContent = p.desc && p.slot === 'back' ? p.name + ' · ' + p.desc : p.name; const can = save.coins >= p.price && !p.secret; $('buyBtn').disabled = !can; $('buyBtn').textContent = p.secret ? t('Code only') : can ? t('Buy for {n}', { n: p.price.toLocaleString('en') }) : t('Need {n} more', { n: (p.price - save.coins).toLocaleString('en') }); }
@@ -699,8 +700,8 @@ function newShow(choice) {
   for (let i = 1; i < n; i++) players.push({ name: names[i % names.length], equip: randomEquip(), isPlayer: false });
   let rounds;
   // the Show: 7 rounds, 16 players -> 12 -> 6 (teams) -> 5 -> 4 -> 3 -> 2 -> 1 crown
-  if (choice === 'show') { const surv = ['cannons', 'arena', 'lava', 'bomb', 'rising'], s1 = pick(surv), s2 = pick(surv.filter((x) => x !== s1)), r2 = pick(['climb', 'sprint', 'golf']);
-    rounds = [{ m: pick(['race', 'race', 'sprint']), q: 12 }, { m: pick(['stars', 'ball', 'volley', 'football', 'puck']) }, { m: s1, q: 5 }, { m: r2, q: 4 }, { m: s2, q: 3 }, { m: pick(['race', 'climb'].filter((x) => x !== r2)), q: 2 }, { m: 'fall', q: 1 }]; }
+  if (choice === 'show') { const surv = ['cannons', 'arena', 'lava', 'bomb', 'rising', 'chairs'], s1 = pick(surv), s2 = pick(surv.filter((x) => x !== s1)), r2 = pick(['climb', 'sprint', 'golf', 'maze']);
+    rounds = [{ m: pick(['race', 'race', 'sprint', 'maze', 'treasure']), q: 12 }, { m: pick(['stars', 'ball', 'volley', 'football', 'puck', 'flag']) }, { m: s1, q: 5 }, { m: r2, q: 4 }, { m: s2, q: 3 }, { m: pick(['race', 'climb', 'treasure'].filter((x) => x !== r2)), q: 2 }, { m: 'fall', q: 1 }]; }
   else if (choice === 'custom') rounds = [{ m: 'custom', q: 3 }];
   else if (choice === 'slasher') rounds = [{ m: 'slasher', q: 0 }];
   else if (choice.startsWith('cm:')) rounds = [{ m: 'custom', q: 5, cm: choice.slice(3) }];

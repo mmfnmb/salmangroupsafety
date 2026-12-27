@@ -28,6 +28,21 @@ export const SKINS = [
     mat: { Main: { metal: 1, rough: 0.18, emi: 0x7a4a00, ei: 0.45 }, Main2: { metal: 1, rough: 0.15, emi: 0x8a6a10, ei: 0.4 }, Main_Light: { metal: 0.9, rough: 0.2, emi: 0x8a7a40, ei: 0.3 } } },
   { id: 'skin-void', name: t('Black Hole'), price: 50000, rare: t('Mythic'), fx: 'void', colors: { Main: 0x050409, Main2: 0x14082a, Main_Light: 0x2a0f55 },
     mat: { Main: { metal: 0.6, rough: 0.2 }, Main2: { emi: 0x6a1cff, ei: 1.6 }, Main_Light: { emi: 0x9a4cff, ei: 2.2 } } },
+  // themed Epic skins: their own colours, materials and little effects
+  { id: 'skin-ice', name: t('Ice'), price: 3000, rare: t('Epic'), fx: 'ice', colors: { Main: 0xbfe9ff, Main2: 0xffffff, Main_Light: 0x8fd0ff },
+    mat: { Main: { rough: 0.06, metal: 0.05, emi: 0x4fb8ff, ei: 0.28 }, Main2: { rough: 0.1, emi: 0xdff4ff, ei: 0.25 }, Main_Light: { rough: 0.1, emi: 0x7fd0ff, ei: 0.3 } } },
+  { id: 'skin-shadow', name: t('Shadow'), price: 3500, rare: t('Epic'), fx: 'shadow', colors: { Main: 0x15121f, Main2: 0x2b2545, Main_Light: 0x3a3366, EyeColor: 0x55e8ff },
+    mat: { Main: { rough: 0.95 }, Main2: { emi: 0x2a1a66, ei: 0.5 }, Main_Light: { emi: 0x3a2a88, ei: 0.6 }, EyeColor: { emi: 0x55e8ff, ei: 2.6 } } },
+  { id: 'skin-forest', name: t('Forest'), price: 2500, rare: t('Epic'), fx: 'forest', colors: { Main: 0x2f8f3f, Main2: 0x8a5a2b, Main_Light: 0xe6f2b0 },
+    mat: { Main: { rough: 0.9 }, Main2: { rough: 0.95 } } },
+  { id: 'skin-candy', name: t('Candy'), price: 3000, rare: t('Epic'), fx: 'candy', colors: { Main: 0xff7ac8, Main2: 0xffffff, Main_Light: 0xfff0b8 },
+    mat: { Main: { rough: 0.25, emi: 0xff3fa8, ei: 0.2 }, Main2: { rough: 0.2, emi: 0xffffff, ei: 0.2 } } },
+  { id: 'skin-chrome', name: t('Chrome'), price: 4500, rare: t('Epic'), fx: 'chrome', colors: { Main: 0xe3e9f2, Main2: 0xb7c0d0, Main_Light: 0xf4f7ff },
+    mat: { Main: { metal: 1, rough: 0.07 }, Main2: { metal: 1, rough: 0.1 }, Main_Light: { metal: 0.9, rough: 0.12 } } },
+  { id: 'skin-desert', name: t('Desert'), price: 2500, rare: t('Epic'), fx: 'sand', colors: { Main: 0xe3b25a, Main2: 0xfff0c8, Main_Light: 0xc98a3a },
+    mat: { Main: { rough: 0.95 }, Main2: { rough: 0.95 } } },
+  { id: 'skin-ocean', name: t('Ocean'), price: 3000, rare: t('Epic'), fx: 'ocean', colors: { Main: 0x1d8fd6, Main2: 0xbfeaff, Main_Light: 0x62d6d0 },
+    mat: { Main: { rough: 0.2, emi: 0x0a4a8a, ei: 0.3 }, Main2: { rough: 0.3 }, Main_Light: { emi: 0x30b8b0, ei: 0.4 } } },
   // the series cast (hidden from the shop): normal face unless said otherwise; Gold is gold all over, face included
   { id: 'film-yellow', name: 'Yellow', price: 0, hidden: true, colors: { Main: 0xffe14a, Main2: 0xffffff }, mat: { Main: { metal: 0, rough: 0.95 }, Main2: { rough: 0.95 } } },
   { id: 'film-gold', name: 'Gold', price: 0, hidden: true, fx: 'gold', colors: { Main: 0xe8b600, Main2: 0xffd94a, Main_Light: 0xe8b600 },
@@ -331,6 +346,13 @@ export function skinFx(model, dt, pos, opts = {}) {
     if (Math.random() < dt * (moving ? 22 : 8)) P.emit({ pos: at(rand(-0.5, 0.5), rand(0.2, 1.8), rand(-0.5, 0.5)), vel: V(0, 0.4, 0), life: 0.5, size: 0.1, color: BARS[Math.floor(Math.random() * 7)] });
   }
   if (u.fx === 'rainbow') { if (u.rbU) u.rbU.t.value = t; const c = new THREE.Color().setHSL((t * 0.25) % 1, 0.85, 0.55); if (Math.random() < dt * 10) P.emit({ pos: at(rand(-0.5, 0.5), rand(0.3, 1.8), rand(-0.5, 0.5)), vel: V(0, 0.6, 0), life: 0.6, size: 0.12, color: c.getHex() }); }
+  if (u.fx === 'ice' && Math.random() < dt * 9) P.emit({ pos: at(rand(-0.7, 0.7), rand(1.2, 2.4), rand(-0.7, 0.7)), vel: V(rand(-0.15, 0.15), -0.5, rand(-0.15, 0.15)), life: 1.1, size: 0.09, color: 0xf4fcff });
+  if (u.fx === 'shadow' && Math.random() < dt * 14) P.emit({ pos: at(rand(-0.5, 0.5), rand(0.2, 1.6), rand(-0.5, 0.5)), vel: V(rand(-0.3, 0.3), rand(0.4, 1.1), rand(-0.3, 0.3)), life: 0.8, size: rand(0.12, 0.2), color: [0x1a1030, 0x2a1a55, 0x4a2a99][Math.floor(rand(0, 3))] });
+  if (u.fx === 'forest' && Math.random() < dt * 7) P.emit({ pos: at(rand(-0.8, 0.8), rand(1.0, 2.3), rand(-0.8, 0.8)), vel: V(rand(-0.4, 0.4), -0.45, rand(-0.4, 0.4)), life: 1.3, size: rand(0.1, 0.16), color: [0x4fbf3a, 0x8fd44a, 0x2f8f3f][Math.floor(rand(0, 3))] });
+  if (u.fx === 'candy' && Math.random() < dt * 11) P.emit({ pos: at(rand(-0.7, 0.7), rand(0.4, 2.0), rand(-0.7, 0.7)), vel: V(0, 0.4, 0), life: 0.8, size: rand(0.07, 0.13), color: [0xff4fa0, 0xffe14a, 0x6adcff, 0xb06cff][Math.floor(rand(0, 4))] });
+  if (u.fx === 'chrome' && Math.random() < dt * 6) P.emit({ pos: at(rand(-0.6, 0.6), rand(0.3, 1.9), rand(-0.6, 0.6)), vel: V(0, 0.1, 0), life: 0.35, size: rand(0.1, 0.18), color: 0xffffff });
+  if (u.fx === 'sand' && Math.random() < dt * 10) P.emit({ pos: at(rand(-0.6, 0.6), rand(0.1, 0.5), rand(-0.6, 0.6)), vel: V(rand(-0.8, 0.8), rand(0.2, 0.6), rand(-0.8, 0.8)), life: 0.7, size: rand(0.08, 0.14), color: 0xe8c07a });
+  if (u.fx === 'ocean' && Math.random() < dt * 9) P.emit({ pos: at(rand(-0.6, 0.6), rand(0.2, 1.2), rand(-0.6, 0.6)), vel: V(rand(-0.1, 0.1), rand(0.9, 1.6), rand(-0.1, 0.1)), life: 1.0, size: rand(0.07, 0.14), color: 0xcdf3ff });
   if (u.fx === 'crystal' && Math.random() < dt * 8) P.emit({ pos: at(rand(-0.6, 0.6), rand(0.2, 2), rand(-0.6, 0.6)), vel: V(0, 0.3, 0), life: 0.7, size: 0.1, color: 0xe8fbff });
   if (u.fx === 'lava' && Math.random() < dt * 14) P.emit({ pos: at(rand(-0.4, 0.4), rand(0.3, 1.5), rand(-0.4, 0.4)), vel: V(rand(-0.4, 0.4), rand(1, 2.5), rand(-0.4, 0.4)), life: rand(0.5, 0.9), size: rand(0.08, 0.15), color: [0xff4a10, 0xffb02e, 0xff7a1f][Math.floor(rand(0, 3))] });
   if (u.fx === 'galaxy' && Math.random() < dt * 12) P.emit({ pos: at(rand(-0.8, 0.8), rand(0.2, 2.2), rand(-0.8, 0.8)), vel: V(0, 0.2, 0), life: 0.9, size: rand(0.06, 0.12), color: [0xffffff, 0xbfa8ff, 0x8fd8ff][Math.floor(rand(0, 3))] });
