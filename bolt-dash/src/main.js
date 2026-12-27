@@ -1,5 +1,5 @@
 // Game flow: lobby menu, matchmaking, show rounds, HUD, camera, input, build mode.
-import { applyTime, randomTime, camera2, renderSplit, THREE, CANNON, M, G, V, PI, rand, pick, clamp, damp, $, IS_TOUCH, store, save, persist, sfx, toast, renderer, scene, camera, canvas, sky, sun, world, puffs, confetti, fx, loadAssets, place, instanced, SkeletonUtils, renderScene, applyQuality, loadExtras } from './core.js';
+import { applyTime, randomTime, camera2, camera3, camera4, renderSplit, THREE, CANNON, M, G, V, PI, rand, pick, clamp, damp, $, IS_TOUCH, store, save, persist, sfx, toast, renderer, scene, camera, canvas, sky, sun, world, puffs, confetti, fx, loadAssets, place, instanced, SkeletonUtils, renderScene, applyQuality, loadExtras } from './core.js';
 import { useAbility, abilitiesOn, abilityText, clearAbilities, CINE, cineTick } from './abilities.js';
 import { vfxUpdate, vfxClear } from './vfx.js';
 import { ann } from './announcer.js';
@@ -91,12 +91,23 @@ const ctl = { jump: false, dive: false, fire: false, held: false, charge: null, 
 // player 2 (split screen): arrows to move, Enter jump, Right Shift dive, . hit, , push, / grab, ' storm (or a game controller)
 const ctl2 = { jump: false, dive: false, fire: false, push: false, storm: false, grab: false, held: false, stick: { x: 0, y: 0 }, yaw: 0, pitch: 0.26, pad: {}, dragT: 0 };
 const camPos2 = V(0, 6, 16), camLook2 = V();
+// players 3 and 4 (up to four on one screen): the same set of controls, on their own keys or a game controller each
+const mkCtl = () => ({ jump: false, dive: false, fire: false, push: false, storm: false, grab: false, held: false, stick: { x: 0, y: 0 }, yaw: 0, pitch: 0.26, pad: {}, dragT: 0 });
+const ctl3 = mkCtl(), ctl4 = mkCtl();
+const CTLS = [ctl, ctl2, ctl3, ctl4];
+const camPos3 = V(0, 6, 16), camLook3 = V(), camPos4 = V(0, 6, 16), camLook4 = V();
+const CAMS = [null, { cam: camera2, pos: camPos2, look: camLook2 }, { cam: camera3, pos: camPos3, look: camLook3 }, { cam: camera4, pos: camPos4, look: camLook4 }];
+// keys of each extra player: [up, down, left, right, jump, dive, hit, push, grab, storm, ability, knockout]
+const KMAP = [null,
+  ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Enter', 'ShiftRight', 'Period', 'Comma', 'Slash', 'Quote', 'Semicolon', 'BracketRight'],
+  ['KeyI', 'KeyK', 'KeyJ', 'KeyL', 'KeyU', 'KeyO', 'KeyY', 'KeyH', 'KeyN', 'KeyP', 'KeyB', 'KeyM'],
+  ['Numpad8', 'Numpad5', 'Numpad4', 'Numpad6', 'Numpad0', 'NumpadEnter', 'Numpad7', 'Numpad9', 'Numpad1', 'NumpadAdd', 'NumpadDivide', 'NumpadMultiply']];
+const ACT = ['jump', 'dive', 'fire', 'push', 'grab', 'storm', 'ab', 'ult'];
 addEventListener('keydown', (e) => {
   if (e.repeat) return; keys.add(e.code);
   if (e.code === 'Space') { ctl.jump = true; e.preventDefault(); }
-  if (flow.local2) { // player 2 owns the arrows, Enter and Right Shift
-    if (e.code === 'Enter') ctl2.jump = true; if (e.code === 'ShiftRight') ctl2.dive = true; if (e.code === 'Period') ctl2.fire = true; if (e.code === 'Comma') ctl2.push = true; if (e.code === 'Quote') ctl2.storm = true; if (e.code === 'Semicolon') ctl2.ab = true; if (e.code === 'BracketRight') ctl2.ult = true;
-    if (e.code.startsWith('Arrow') || e.code === 'Slash') e.preventDefault();
+  if (flow.local2) { // player 2 owns the arrows, Enter and Right Shift; 3 and 4 have their own keys
+    for (let k = 1; k < (flow.nLocal || 2); k++) { const km = KMAP[k], i = km.indexOf(e.code); if (i < 0) continue; e.preventDefault(); if (i >= 4) CTLS[k][ACT[i - 4]] = true; }
   }
   if (e.code === 'ShiftLeft' || (e.code === 'ShiftRight' && !flow.local2) || e.code === 'KeyE') ctl.dive = true;
   if (e.code === 'KeyF' || (e.code === 'Enter' && !flow.local2)) { ctl.fire = true; ctl.held = true; }
@@ -113,8 +124,8 @@ addEventListener('blur', () => keys.clear());
 let drag = null;
 canvas.addEventListener('pointerdown', (e) => {
   sfx.unlock();
-  const in2 = flow.local2 && G.player2 && flow.state === 'play' && (innerWidth >= innerHeight ? e.clientX > innerWidth / 2 : e.clientY > innerHeight / 2);
-  drag = { id: e.pointerId, x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, moved: 0, p2: in2 };
+  let pk = 0; if (flow.local2 && G.player2 && flow.state === 'play') { const right = e.clientX > innerWidth / 2, low = e.clientY > innerHeight / 2; pk = flow.nLocal > 2 ? (low ? 2 : 0) + (right ? 1 : 0) : (innerWidth >= innerHeight ? right : low) ? 1 : 0; if (pk >= flow.nLocal) pk = flow.nLocal - 1; }
+  drag = { id: e.pointerId, x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, moved: 0, p2: pk > 0, pk };
   canvas.setPointerCapture(e.pointerId);
   if (flow.state === 'play' && !IS_TOUCH && G.modeObj?.bats) ctl.held = true;
 });
@@ -124,7 +135,7 @@ canvas.addEventListener('pointermove', (e) => {
   if (drag.moved >= 8 && ctl.held && ctl.charge && !keys.has('KeyF')) { ctl.held = false; ctl.charge = null; show('pwr', false); }
   if (flow.state === 'build') { editor.cam.x = clamp(editor.cam.x - dx * editor.cam.zoom * 0.0025, -14, 14); editor.cam.z = clamp(editor.cam.z - dy * editor.cam.zoom * 0.004, -80, 14); }
   else if (flow.state === 'menu') { lobby.spin = (lobby.spin || 0) + dx * 0.012; lobby.spinT = 4; }
-  else if (drag.p2) { ctl2.dragT = performance.now(); ctl2.yaw -= dx * 0.006 * save.sens; ctl2.pitch = clamp(ctl2.pitch + dy * 0.004 * save.sens, -0.45, 1.1); }
+  else if (drag.p2) { const c = CTLS[drag.pk]; c.dragT = performance.now(); c.yaw -= dx * 0.006 * save.sens; c.pitch = clamp(c.pitch + dy * 0.004 * save.sens, -0.45, 1.1); }
   else { ctl.dragT = performance.now(); ctl.yaw -= dx * 0.006 * save.sens; ctl.pitch = clamp(ctl.pitch + dy * 0.004 * save.sens, -0.45, 1.1); }
   drag.x = e.clientX; drag.y = e.clientY;
 });
@@ -169,6 +180,22 @@ $('bStormT2').addEventListener('pointerdown', (e) => { e.preventDefault(); e.sto
     for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) el.addEventListener(ev, () => { el.classList.remove('on'); if (k === 'fire') ctl2.held = false; if (k === 'grab') ctl2.grab = false; });
   }
 }
+// touch controls for players 3 and 4: copies of player 2's set
+for (const k of [3, 4]) {
+  const el = document.createElement('div'); el.className = 'touch'; el.id = 'touch' + k; el.hidden = true;
+  el.innerHTML = $('touch2').innerHTML.replace(/id="(\w+?)2"/g, `id="$1${k}"`); $('touch2').after(el);
+  const c = CTLS[k - 1], stick = $('stick' + k), knob = $('knob' + k); let sid = null, cx = 0, cy = 0;
+  const move = (e) => { if (e.pointerId !== sid) return; let dx = e.clientX - cx, dy = e.clientY - cy; const l = Math.hypot(dx, dy), mx = 55; if (l > mx) { dx *= mx / l; dy *= mx / l; } knob.style.transform = `translate(${dx}px,${dy}px)`; c.stick.x = dx / mx; c.stick.y = dy / mx; };
+  stick.addEventListener('pointerdown', (e) => { sid = e.pointerId; stick.setPointerCapture(sid); const r = stick.getBoundingClientRect(); cx = r.left + r.width / 2; cy = r.top + r.height / 2; move(e); sfx.unlock(); });
+  stick.addEventListener('pointermove', move);
+  const end = (e) => { if (e.pointerId !== sid) return; sid = null; knob.style.transform = ''; c.stick.x = c.stick.y = 0; };
+  stick.addEventListener('pointerup', end); stick.addEventListener('pointercancel', end);
+  for (const [id, key] of [['bJump', 'jump'], ['bDive', 'dive'], ['bFire', 'fire'], ['bPush', 'push'], ['bGrab', 'grab'], ['bStormT', 'storm']]) {
+    const b = $(id + k);
+    b.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); c[key] = true; if (key === 'fire') c.held = true; b.classList.add('on'); sfx.unlock(); });
+    for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(ev, () => { b.classList.remove('on'); if (key === 'fire') c.held = false; if (key === 'grab') c.grab = false; });
+  }
+}
 function readPlayerInput(r) {
   let fx_ = 0, fz = 0;
   const arrows = !flow.local2;
@@ -189,18 +216,20 @@ function readPlayerInput(r) {
   if (G.modeObj?.bats || G.modeObj?.charge) batCharge(r);
   else if (ctl.fire) { r.input.fire = true; ctl.fire = false; }
 }
-function readPlayer2Input(r) {
+function readLocalInput(r) {
+  const k = r.localIdx || 1, ctl2 = CTLS[k], km = KMAP[k];
   let fx_ = 0, fz = 0;
-  if (keys.has('ArrowUp')) fz += 1; if (keys.has('ArrowDown')) fz -= 1; if (keys.has('ArrowLeft')) fx_ -= 1; if (keys.has('ArrowRight')) fx_ += 1;
+  if (keys.has(km[0])) fz += 1; if (keys.has(km[1])) fz -= 1; if (keys.has(km[2])) fx_ -= 1; if (keys.has(km[3])) fx_ += 1;
   fx_ += ctl2.stick.x; fz -= ctl2.stick.y;
-  // a game controller works for player 2 too
-  const pad = [...(navigator.getGamepads?.() || [])].find(Boolean);
+  // each extra player can have a game controller of their own (the first connected one is player 2's)
+  const pad = [...(navigator.getGamepads?.() || [])].filter(Boolean)[k - 1];
   if (pad) {
     const dz = (v) => (Math.abs(v) > 0.25 ? v : 0), b = (i) => !!pad.buttons[i]?.pressed, edge = (k, i) => { const on = b(i), was = ctl2.pad[k]; ctl2.pad[k] = on; return on && !was; };
     fx_ += dz(pad.axes[0] || 0); fz -= dz(pad.axes[1] || 0);
     if (edge('j', 0)) ctl2.jump = true; if (edge('d', 1)) ctl2.dive = true; if (edge('f', 2)) ctl2.fire = true; if (edge('p', 3)) ctl2.push = true; if (edge('s', 4)) ctl2.storm = true;
-    r.input.grab = keys.has('Slash') || b(5) || b(7) || !!ctl2.grab;
-  } else r.input.grab = keys.has('Slash') || !!ctl2.grab;
+    if (edge('a', 6)) ctl2.ab = true; if (edge('u', 8)) ctl2.ult = true;
+    r.input.grab = keys.has(km[8]) || b(5) || b(7) || !!ctl2.grab;
+  } else r.input.grab = keys.has(km[8]) || !!ctl2.grab;
   const s = Math.sin(ctl2.yaw), c = Math.cos(ctl2.yaw);
   r.input.x = -s * fz + c * fx_; r.input.z = -c * fz - s * fx_;
   if (ctl2.jump) { r.input.jump = true; ctl2.jump = false; }
@@ -212,11 +241,11 @@ function readPlayer2Input(r) {
   if (ctl2.fire) { r.input.fire = true; ctl2.fire = false; }
 }
 // a chase camera for player 2: it swings round behind them as they run
-function p2Cam(dt) {
-  const narrow = innerWidth < innerHeight;
-  let tgt = G.player2; if (!tgt || tgt.out) tgt = G.runners.find((r) => !r.out) || tgt; if (!tgt) return;
+function localCam(k, dt) {
+  const narrow = innerWidth < innerHeight, ctl2 = CTLS[k], C = CAMS[k], camPos2 = C.pos, camLook2 = C.look, camera2 = C.cam;
+  let tgt = G.locals[k]; if (!tgt || tgt.out) tgt = G.runners.find((r) => !r.out) || tgt; if (!tgt) return;
   const p = tgt.pos, dist = G.modeObj?.camDist ? G.modeObj.camDist * (narrow ? 1.15 : 1) : narrow ? 4.6 : 3.9, v = tgt.body.velocity;
-  if ((Math.hypot(v.x, v.z) > 1.5 || tgt !== G.player2) && performance.now() - ctl2.dragT > 1400) { let dy = tgt.facing + PI - ctl2.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); ctl2.yaw += dy * Math.min(1, dt * 2.4); }
+  if ((Math.hypot(v.x, v.z) > 1.5 || tgt !== G.locals[k]) && performance.now() - ctl2.dragT > 1400) { let dy = tgt.facing + PI - ctl2.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); ctl2.yaw += dy * Math.min(1, dt * 2.4); }
   const py = Math.max(p.y, (G.level?.killY ?? -20) + 4), h = Math.sin(ctl2.pitch) * dist + 1.15, flat = Math.cos(ctl2.pitch) * dist;
   const look = V(p.x, py + 1.2, p.z); let want = V(p.x + Math.sin(ctl2.yaw) * flat, py + h, p.z + Math.cos(ctl2.yaw) * flat);
   camRay.reset();
@@ -766,7 +795,7 @@ function playIntro(force) {
   $('introSkip').onclick = stop;
   v.play().catch(() => { v.muted = true; v.play().catch(stop); });
 }
-const flow = { state: 'loading', choice: store.get('choice', 'show'), show: null, round: 0, t: 0, count: 0, flyT: 0, endT: 0, finishedCount: 0, coins: 0, bannerT: 0 };
+const flow = { nLocal: 1, state: 'loading', choice: store.get('choice', 'show'), show: null, round: 0, t: 0, count: 0, flyT: 0, endT: 0, finishedCount: 0, coins: 0, bannerT: 0 };
 const camPos = V(0, 6, 16), camLook = V(), camRay = new CANNON.RaycastResult();
 function newShow(choice) {
   if (flow.local2 && (choice === 'show' || choice.startsWith('cm:') || ['slasher', 'world', 'training', 'custom'].includes(choice))) choice = pick(['race', 'sprint', 'maze', 'treasure', 'fall', 'chairs', 'arena', 'flag', 'stars', 'lava']); // split screen plays one round of a normal mode
@@ -774,7 +803,7 @@ function newShow(choice) {
   const players = [{ name: save.name, equip: { ...save.equip }, isPlayer: true }];
   const names = [...NAMES].sort(() => Math.random() - 0.5);
   for (let i = 1; i < n; i++) players.push({ name: names[i % names.length], equip: randomEquip(), isPlayer: false });
-  if (flow.local2) players[1] = { name: t('Player 2'), equip: randomEquip(false), isPlayer: false, isPlayer2: true };
+  if (flow.local2) for (let k = 1; k < flow.nLocal; k++) players[k] = { name: t('Player ' + (k + 1)), equip: randomEquip(false), isPlayer: false, isPlayer2: true, localIdx: k };
   let rounds;
   // the Show: 7 rounds, 16 players -> 12 -> 6 (teams) -> 5 -> 4 -> 3 -> 2 -> 1 crown
   if (choice === 'show') { const surv = ['cannons', 'arena', 'lava', 'bomb', 'rising', 'chairs'], s1 = pick(surv), s2 = pick(surv.filter((x) => x !== s1)), r2 = pick(['climb', 'sprint', 'golf', 'maze']);
@@ -799,7 +828,12 @@ function startMatchmaking(choice) {
   flow.joinAt = flow.show.players.map((_, i) => (i === 0 ? 0.3 : 0.9 + i * rand(0.38, 0.62)));
   flow.joined = 0;
 }
-$('mp2Btn').addEventListener('click', () => { sfx.click(); flow.local2 = !flow.local2; $('mp2Btn').setAttribute('aria-pressed', flow.local2); toast(flow.local2 ? t('2 players on one screen: Player 1 WASD, Player 2 arrows') : t('One player'), 2.5); });
+function setNLocal(n) {
+  flow.nLocal = n; flow.local2 = n > 1; const b = $('mp2Btn'); b.setAttribute('aria-pressed', flow.local2); b.querySelector('span').textContent = n === 1 ? t('1 Player') : t('{n} Players', { n });
+  toast(n === 1 ? t('One player') : n === 2 ? t('2 players on one screen: Player 1 WASD, Player 2 arrows') : t('{n} players on one screen: P3 uses IJKL, P4 the number pad (or game controllers)', { n }), 3);
+}
+$('mp2Btn').querySelector('span').textContent = t('1 Player');
+$('mp2Btn').addEventListener('click', () => { sfx.click(); setNLocal(flow.local2 ? (flow.nLocal % 4) + 1 : 2); });
 $('mmCancel').addEventListener('click', () => { sfx.click(); toMenu(); });
 function updateMatchmaking(dt) {
   flow.t += dt; updateDive(dt);
@@ -828,14 +862,17 @@ function startRound() {
   const parts = flow.show.players.filter((p) => !p.out);
   G.runners = parts.map((p, i) => {
     const team = md.team ? md.teamOf(i) : null;
-    const r = new Runner({ i, isPlayer: p.isPlayer, isPlayer2: !!p.isPlayer2, equip: p.equip, team, name: p.name });
+    const r = new Runner({ i, isPlayer: p.isPlayer, isPlayer2: !!p.isPlayer2, equip: p.equip, team, name: p.name }); if (p.isPlayer2) r.localIdx = p.localIdx || 1;
     r.part = p; const s = md.spawn(i, parts.length); r.reset(s.x, s.y ?? 0, s.z, s.facing ?? PI);
     if (md.bats) dress(r.model, md.forceBat ? { ...r.equip, bat: md.forceBat } : r.equip, { bat: true });
     return r;
   });
   G.player = G.runners.find((r) => r.isPlayer);
-  G.player2 = flow.local2 ? G.runners.find((r) => r.isPlayer2) || null : null;
-  if (G.player2) { ctl2.yaw = G.player2.facing + PI; camPos2.set(G.player2.pos.x, G.player2.pos.y + 4, G.player2.pos.z + 5); camLook2.copy(G.player2.pos); setTimeout(() => toast(t('Player 1: WASD + Space · Player 2: arrows + Enter'), 5), 1500); }
+  G.player2 = flow.local2 ? G.runners.find((r) => r.isPlayer2 && r.localIdx === 1) || null : null;
+  G.player3 = flow.local2 ? G.runners.find((r) => r.isPlayer2 && r.localIdx === 2) || null : null; G.player4 = flow.local2 ? G.runners.find((r) => r.isPlayer2 && r.localIdx === 3) || null : null;
+  G.locals = [G.player, G.player2, G.player3, G.player4];
+  for (let k = 1; k < 4; k++) { const lr = G.locals[k]; if (!lr) continue; const c = CAMS[k]; CTLS[k].yaw = lr.facing + PI; c.pos.set(lr.pos.x, lr.pos.y + 4, lr.pos.z + 5); c.look.copy(lr.pos); }
+  if (G.player2) setTimeout(() => toast(flow.nLocal > 2 ? t('P1: WASD + Space · P2: arrows + Enter · P3: IJKL + U · P4: numpad 8456 + 0 (or game controllers)') : t('Player 1: WASD + Space · Player 2: arrows + Enter'), 5), 1500);
   if (md.id !== 'world' && G.player) { const b = useBuff(); if (b) { G.player.food = b.kind; setTimeout(() => toast(t('Food power for this match'), 2), 1500); } }
   const q = rd.q ?? (md.team ? null : 1);
   flow.q = md.team ? null : Math.min(q, G.runners.length - 1);
@@ -902,14 +939,14 @@ function pickRole(role) {
 }
 function beginPlay() {
   show('intro', false); show('hud', true);
-  $('touch').hidden = !IS_TOUCH; $('keys').hidden = IS_TOUCH; $('touch2').hidden = !(IS_TOUCH && flow.local2);
+  $('touch').hidden = !IS_TOUCH; $('keys').hidden = IS_TOUCH; $('touch2').hidden = !(IS_TOUCH && flow.local2); $('touch3').hidden = !(IS_TOUCH && flow.nLocal >= 3); $('touch4').hidden = !(IS_TOUCH && flow.nLocal >= 4);
   flow.state = 'count'; flow.count = 3.6;
   buildHud();
 }
 function cleanupRound() {
   if (flow.cine) { flow.cine = null; $('cine').hidden = true; }
   clearAbilities(); vfxClear(); $('abil').hidden = true;
-  for (const r of G.runners) r.dispose(); G.runners = []; G.player = null; G.player2 = null;
+  for (const r of G.runners) r.dispose(); G.runners = []; G.player = null; G.player2 = null; G.player3 = null; G.player4 = null; G.locals = [];
   G.modeObj?.cleanup?.(); clearProjectiles(); G.level?.dispose(); G.level = null; G.modeObj = null;
   puffs.clear(); confetti.clear();
 }
@@ -929,7 +966,7 @@ G.eliminate = (r) => {
   const left = G.runners.filter((o) => !o.out).length;
   if (r.isPlayer) ann.say('outMe', { p: r.name }, 3); else if (left <= 3 && left > 1) ann.say('left', { n: left }, 2); else ann.say('out', { p: r.name }, 1);
   if (flow.q && left <= flow.q) setTimeout(() => G.endRound(), 900);
-  else if ((r.isPlayer || r.isPlayer2) && flow.show.rounds.length) setTimeout(() => { if (!flow.done && G.player?.out && (!flow.local2 || G.player2?.out)) G.endRound(); }, 1800);
+  else if ((r.isPlayer || r.isPlayer2) && flow.show.rounds.length) setTimeout(() => { if (!flow.done && G.player?.out && (!flow.local2 || G.locals.every((l) => !l || l.out))) G.endRound(); }, 1800);
 };
 G.endRound = () => {
   if (flow.done || !G.modeObj) return;
@@ -943,7 +980,7 @@ G.endRound = () => {
   const qset = new Set(qualified.map((r) => r.part));
   for (const p of flow.show.players) if (!p.out && !qset.has(p)) p.out = true;
   const me = flow.show.players[0], won = !me.out;
-  if (flow.local2 && flow.show.players[1]) { const p2 = flow.show.players[1]; setTimeout(() => toast(!p2.out ? t('Player 2 qualified!') : t('Player 2 is out'), 4), 600); }
+  if (flow.local2 && flow.show.players[1]) { const outs = []; for (let k = 1; k < flow.nLocal; k++) { const q = flow.show.players[k]; if (q) outs.push(t('Player ' + (k + 1)) + (!q.out ? ' ✓' : ' ✗')); } setTimeout(() => toast(outs.join('   '), 4), 600); }
   const last = flow.round === flow.show.rounds.length - 1;
   const isShow = flow.show.rounds.length > 1, crown = won && last && isShow;
   let earned = flow.coins + (won ? 40 : 10) + (won && last ? 150 : 0) + (crown ? 300 + 500 : 0);
@@ -1030,7 +1067,7 @@ function ceremony(qualified, done) {
     const win = keep.has(r), crate = win ? null : place('Cube_Crate', cells[i].x, 0.6, cells[i].z - 2.4, 1.1, 0, g);
     cer.list.push({ o, rg, win, crate, x: cells[i].x, z: cells[i].z, vy: 0, fell: false, me: r.isPlayer, delay: 1.1 + Math.random() * 0.6 });
   });
-  for (const id of ['hud', 'big', 'banner', 'keys', 'touch', 'touch2', 'xhair']) show(id, false);
+  for (const id of ['hud', 'big', 'banner', 'keys', 'touch', 'touch2', 'touch3', 'touch4', 'xhair']) show(id, false);
   flow.state = 'ceremony';
 }
 function updateCeremony(dt) {
@@ -1113,7 +1150,7 @@ function updateStorm() {
 for (const [id, who] of [['abilP1', ctl], ['abilP2', ctl2]]) $(id).addEventListener('pointerdown', (e) => { const b = e.target.closest('[data-a]'); if (!b) return; e.preventDefault(); e.stopPropagation(); who[b.dataset.a] = true; });
 function updateAbilSplit() {
   const on = flow.local2 && flow.state === 'play' && !!G.player2 && abilitiesOn();
-  for (const [id, r] of [['abilP1', G.player], ['abilP2', G.player2]]) {
+  for (const [id, r] of [['abilP1', G.player], ['abilP2', G.player2]]) { if (flow.nLocal > 2) { $(id).hidden = true; continue; }
     const el = $(id); el.hidden = !on || !r; if (el.hidden) continue;
     const ab = el.querySelector('[data-a="ab"]'), ult = el.querySelector('[data-a="ult"]');
     const sb = $(id === 'abilP1' ? 'bStormT1' : 'bStormT2'); sb.style.opacity = r.storm > 0 || (r.anger >= 1 && r.canStorm()) ? 1 : 0.45; sb.style.outline = r.storm > 0 ? '4px solid #ffd23f' : '';
@@ -1137,7 +1174,7 @@ function updateHud() {
   updateAbil(); updateAbilSplit(); updateStorm();
   if (flow.local2 && G.player2) { // small name tags in each half
     const md2 = G.modeObj, place = (r) => { if (r.out) return t('Out'); if (md2.kind === 'race' && md2.progress) { const o = G.runners.filter((x) => !x.out).sort((a, b) => (a.finished && b.finished ? a.place - b.place : a.finished ? -1 : b.finished ? 1 : md2.progress(b) - md2.progress(a))); return '#' + (o.indexOf(r) + 1); } return t('In'); };
-    $('tagP1').textContent = t('Player 1') + ' · ' + place(G.player); $('tagP2').textContent = t('Player 2') + ' · ' + place(G.player2);
+    for (let k = 0; k < 4; k++) { const lr = G.locals[k]; $('tagP' + (k + 1)).textContent = lr && k < flow.nLocal ? t('Player ' + (k + 1)) + ' · ' + place(lr) : ''; }
   }
   const md = G.modeObj, p = G.player; if (!md || !p) return;
   if (md.team && md.teams) { const h = md.hud(), col = { red: '#ff5a6e', blue: '#6fb0ff', green: '#4be37a', yellow: '#ffd23f' }; $('hRed').innerHTML = md.teams.slice(0, 2).map((k) => `<span style="color:${col[k]}">${h[k]}</span>`).join(' '); $('hBlue').innerHTML = md.teams.slice(2).map((k) => `<span style="color:${col[k]}">${h[k]}</span>`).join(' '); $('hTime').textContent = Math.max(0, Math.ceil(h.time)); }
@@ -1245,7 +1282,7 @@ function stepRound(dt) {
   }
   const live = flow.state === 'play';
   for (const r of G.runners) {
-    if (live && !flow.done) { if (r.isPlayer && !G.autoPlayer) readPlayerInput(r); else if (r.isPlayer2) readPlayer2Input(r); else think(r, dt); }
+    if (live && !flow.done) { if (r.isPlayer && !G.autoPlayer) readPlayerInput(r); else if (r.isPlayer2) readLocalInput(r); else think(r, dt); }
     else { r.input.x = r.input.z = 0; r.input.jump = r.input.dive = r.input.fire = false; if (r.isPlayer) ctl.jump = ctl.dive = ctl.fire = false; }
     r.update(dt);
   }
@@ -1405,8 +1442,8 @@ function frame(now = performance.now()) {
   toast.update(dt);
   if (flow.bannerT > 0) { flow.bannerT -= dt; if (flow.bannerT <= 0) show('banner', false); }
   updateGold(dt);
-  if (flow.state !== 'intro') { if (flow.local2 && G.player2 && (flow.state === 'count' || flow.state === 'play') && G.modeObj) { p2Cam(dt); renderSplit(dt); } else renderScene(dt); }
-  document.body.classList.toggle('split2', !!(flow.local2 && G.player2 && (flow.state === 'count' || flow.state === 'play')));
+  if (flow.state !== 'intro') { if (flow.local2 && G.player2 && (flow.state === 'count' || flow.state === 'play') && G.modeObj) { for (let k = 1; k < flow.nLocal; k++) localCam(k, dt); renderSplit(dt, flow.nLocal); } else renderScene(dt); }
+  document.body.classList.toggle('split2', !!(flow.local2 && G.player2 && (flow.state === 'count' || flow.state === 'play'))); for (const n of [2, 3, 4]) document.body.classList.toggle('np' + n, document.body.classList.contains('split2') && flow.nLocal === n);
 }
 
 // ---------------------------------------------------------------- boot

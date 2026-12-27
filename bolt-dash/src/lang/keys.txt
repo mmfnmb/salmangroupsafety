@@ -982,3 +982,9 @@ Blue flag
 at base
 stolen by {x}
 dropped!
+Player 3
+Player 4
+1 Player
+{n} Players
+{n} players on one screen: P3 uses IJKL, P4 the number pad (or game controllers)
+P1: WASD + Space · P2: arrows + Enter · P3: IJKL + U · P4: numpad 8456 + 0 (or game controllers)

@@ -290,15 +290,22 @@ export function applyQuality() {
 // shared with the extra files that load later (world/gfx.js, world/life.js): they get three.js and the scene from here
 export const BD = (window.__BD = { THREE, hooks: [] });
 // split screen: the same scene drawn twice (left | right on a computer, top / bottom on a phone), without the post effects
-export const camera2 = new THREE.PerspectiveCamera(62, 1, 0.1, 900);
-export function renderSplit(dt = 0) {
+export const camera2 = new THREE.PerspectiveCamera(62, 1, 0.1, 900), camera3 = new THREE.PerspectiveCamera(62, 1, 0.1, 900), camera4 = new THREE.PerspectiveCamera(62, 1, 0.1, 900);
+// where each player's picture goes (GL origin is bottom-left): 2 players: side by side / stacked; 3: two on top, one wide below; 4: a grid
+export function viewRects(n, w, h) {
+  const vertical = w < h, hw = Math.floor(w / 2), hh = Math.floor(h / 2);
+  if (n <= 2) return vertical ? [{ x: 0, y: h - hh, w, h: hh }, { x: 0, y: 0, w, h: hh }] : [{ x: 0, y: 0, w: hw, h }, { x: hw, y: 0, w: hw, h }];
+  const top = h - hh, r = [{ x: 0, y: hh, w: hw, h: top }, { x: hw, y: hh, w: hw, h: top }];
+  return n === 3 ? [...r, { x: 0, y: 0, w, h: hh }] : [...r, { x: 0, y: 0, w: hw, h: hh }, { x: hw, y: 0, w: hw, h: hh }];
+}
+export function renderSplit(dt = 0, n = 2) {
   stepTime(dt); skyU.time.value += dt; seaU.time.value += dt * (G.paused ? 0 : 1);
   for (const h of BD.hooks) h(dt);
-  const w = innerWidth, h = innerHeight, vertical = w < h;
+  const w = innerWidth, h = innerHeight, vertical = w < h, rects = viewRects(n, w, h);
   renderer.setScissorTest(true);
-  [camera, camera2].forEach((cam, i) => {
-    const vw = vertical ? w : Math.floor(w / 2), vh = vertical ? Math.floor(h / 2) : h, x = vertical ? 0 : i * vw, y = vertical ? (i === 0 ? h - vh : 0) : 0;
-    cam.aspect = vw / vh; cam.fov = vertical ? 74 : 62; cam.updateProjectionMatrix();
+  [camera, camera2, camera3, camera4].slice(0, n).forEach((cam, i) => {
+    const { x, y, w: vw, h: vh } = rects[i];
+    cam.aspect = vw / vh; cam.fov = vertical && n <= 2 ? 74 : vw / vh < 1 ? 74 : 62; cam.updateProjectionMatrix();
     sky.position.copy(cam.position); motes.material.uniforms.center.value.copy(cam.position);
     sea.position.x = Math.round(cam.position.x / 50) * 50; sea.position.z = Math.round(cam.position.z / 50) * 50;
     renderer.setViewport(x, y, vw, vh); renderer.setScissor(x, y, vw, vh); renderer.render(scene, cam);
