@@ -1,6 +1,9 @@
 // The character: physics body, movement, status effects, animation, bot brain.
 import { THREE, CANNON, M, G, V, PI, rand, pick, clamp, boneOffset, damp, scene, world, sfx, fx, puffs, SkeletonUtils, G_STATIC, G_RUNNER, G_HAZARD, G_BALL, G_PROJ, matRunner } from './core.js';
 import { abilityUpdate, useAbility, useUlt } from './abilities.js';
+import { toast } from './core.js';
+import { t } from './i18n.js';
+const STORM_TIME = 14;
 import { makeBody } from './chars.js';
 import { dress, paint, holdItem, HAND, ITEM, skinFx, teamFlag, makePet, petPerk } from './cosmetics.js';
 
@@ -58,7 +61,8 @@ export class Runner {
     this.facing = facing; this.squash = 1; this.hitCool = 0; this.dived = false;
     this.frozenT = 0; this.confuseT = 0; this.slowT = 0; this.slipT = 0; this.stunT = 0; this.boostT = 0; this.launchT = 0; this.swingT = 0; this.swingCd = 0;
     this.boostDir = { x: 0, z: -1 }; this.groundBody = null;
-    this.input = { x: 0, z: 0, jump: false, dive: false, fire: false, push: false, grab: false, ab: false, ult: false };
+    this.input = { x: 0, z: 0, jump: false, dive: false, fire: false, push: false, grab: false, ab: false, ult: false, storm: false };
+    this.anger = 0; this.storm = 0; // Storm Bolt: anger fills when you get hit; at full you can transform (never from 1st place)
     this.stars.visible = false; this.model.rotation.set(0, 0, 0); this.model.position.set(0, 0, 0); this.root.quaternion.identity();
     this.ai = this.ai || { lane: rand(-4, 4), laneT: rand(1, 3), skill: rand(0.78, 0.99), speed: rand(0.93, 1.03), think: 0, lastP: null, stuck: 0, wander: null, wanderT: 0, aimT: 0 };
     this.play('Idle', 0);
@@ -106,6 +110,8 @@ export class Runner {
   }
   tumble(impulse, spin = 9) {
     if (this.out || this.finished) return;
+    if (this.storm > 0) { const sv = this.body.velocity; sv.x += impulse.x * 0.22; sv.z += impulse.z * 0.22; sv.y = Math.max(sv.y, impulse.y * 0.25); fx.burst(V(this.pos.x, this.pos.y + 1.2, this.pos.z), 0xc58cff, 10, 6); if (this.isPlayer) { G.shake = 0.2; } return; } // the storm form shrugs hits off
+    this.gain(0.22);
     this.state = 'tumble'; this.stateT = 0; this.frozenT = 0;
     this.body.fixedRotation = false; this.body.updateMassProperties();
     this.body.velocity.set(impulse.x, impulse.y, impulse.z);
@@ -129,8 +135,9 @@ export class Runner {
   confuse(t) { if (this.perk === 'thaw') t *= 0.5; this.confuseT = t; this.stars.visible = true; }
   slow(t) { if (this.perk === 'noslow') t *= 0.35; this.slowT = Math.max(this.slowT, t); }
   slip(t) { if (this.perk === 'grip' || this.food === 'grip') t *= 0.4; this.slipT = Math.max(this.slipT, t); }
-  stun(t) { if (this.perk === 'recover' || this.food === 'recover') t *= 0.65; this.stunT = Math.max(this.stunT, t); this.stars.visible = true; }
+  stun(t) { if (this.storm > 0) return; this.gain(0.06); if (this.perk === 'recover' || this.food === 'recover') t *= 0.65; this.stunT = Math.max(this.stunT, t); this.stars.visible = true; }
   knock(vec, doTumble = true) {
+    if (this.storm > 0) { vec = { x: vec.x * 0.3, y: vec.y * 0.3, z: vec.z * 0.3 }; doTumble = false; } else if (!doTumble) this.gain(0.08);
     if (this.perk === 'heavy') { vec = { x: vec.x * 0.7, y: vec.y * 0.8, z: vec.z * 0.7 }; if (Math.random() < 0.35) doTumble = false; } if (doTumble) this.tumble(vec); else { const v = this.body.velocity; v.x += vec.x; v.y = Math.max(v.y, vec.y); v.z += vec.z; this.grounded = false; } }
   eliminate() {
     if (this.out) return;
@@ -142,6 +149,9 @@ export class Runner {
     this.stateT += dt; this.hitCool = Math.max(0, this.hitCool - dt);
     for (const k of ['boostT', 'launchT', 'confuseT', 'slowT', 'slipT', 'stunT', 'swingT', 'swingCd']) this[k] = Math.max(0, this[k] - dt);
     abilityUpdate(this, dt);
+    if (this.isPlayer && this.grounded && this.state === 'run' && Math.hypot(v.x, v.z) > 2.5) { this.stepT = (this.stepT ?? 0) - dt; if (this.stepT <= 0) { sfx.step(); this.stepT = 0.3; } }
+    if (this.storm > 0) { this.storm -= dt; this.anger = Math.max(0.02, this.storm / STORM_TIME); if (this.storm <= 0) this.endStorm(); }
+    else { this.anger = Math.min(1, this.anger + dt * 0.012); if (!this.isPlayer && this.anger >= 1 && Math.random() < dt * 0.7 && this.canStorm()) this.tryStorm(); }
     if (this.frozenT > 0) { this.frozenT -= dt; if (this.frozenT <= 0) { this.frozenT = 0; paint(this.model); } }
     if (!this.confuseT && !this.stunT && this.state !== 'tumble') this.stars.visible = false;
     this.checkGround();
@@ -177,7 +187,7 @@ export class Runner {
       }
       if (!dive) {
         const perk = ITEM[this.equip?.back]?.perk;
-        let speed = RUN * (this.isPlayer ? (G.modeObj?.playerSpeed?.() ?? 1) : this.ai.speed) * (perk === 'speed' ? 1.1 : 1) * (this.perk === 'speed' ? 1.04 : 1) * this.formMul * (this.food === 'speed' ? 1.07 : this.food === 'slow' ? 0.92 : 1) * (this.slowT > 0 ? 0.4 : 1) * (G.modeObj?.speedMul || 1);
+        let speed = RUN * (this.isPlayer ? (G.modeObj?.playerSpeed?.() ?? 1) : this.ai.speed) * (perk === 'speed' ? 1.1 : 1) * (this.perk === 'speed' ? 1.04 : 1) * this.formMul * this.formMulStorm * (this.food === 'speed' ? 1.07 : this.food === 'slow' ? 0.92 : 1) * (this.slowT > 0 ? 0.4 : 1) * (G.modeObj?.speedMul || 1);
         let tx = ix * speed + gvx + zx, tz = iz * speed + gvz + zz;
         if (this.boostT > 0) { tx += this.boostDir.x * 8; tz += this.boostDir.z * 8; if (Math.random() < dt * 25) puffs.emit({ pos: V(b.position.x, b.position.y + 0.3, b.position.z), vel: V(rand(-1, 1), rand(0.5, 1.5), rand(-1, 1)), life: 0.35, size: 0.14, drag: 2, color: 0xffd23f }); }
         const acc = (this.grounded ? (this.slipT > 0 ? 9 : GROUND_ACC) : AIR_ACC * (this.launchT > 0 ? 0.15 : 1)) * dt;
@@ -228,6 +238,7 @@ export class Runner {
       if (inp.push) { inp.push = false; this.doPush(); }
       if (inp.ab) { inp.ab = false; useAbility(this); }
       if (inp.ult) { inp.ult = false; useUlt(this); }
+      if (inp.storm) { inp.storm = false; this.tryStorm(); }
       this.grabUpdate(dt, inp.grab);
 
       if (this.grounded && !this.wasGrounded) {
@@ -285,24 +296,52 @@ export class Runner {
     if (this.isPlayer) G.modeObj?.onPush?.(this);
     const o = this.nearest(1.8); if (!o) return;
     const a = Math.atan2(o.pos.x - this.pos.x, o.pos.z - this.pos.z), v = o.body.velocity;
-    const pw = (this.food === 'power' ? 13.5 : 11) * this.formMul; v.x = Math.sin(a) * pw; v.z = Math.cos(a) * pw; v.y = Math.max(v.y, 3.5); o.grounded = false; o.stun(0.35);
+    const pw = (this.food === 'power' ? 13.5 : 11) * this.formMul; v.x = Math.sin(a) * pw; v.z = Math.cos(a) * pw; v.y = Math.max(v.y, 3.5); o.grounded = false; if (this.storm > 0) { v.x = Math.sin(a) * 2; v.z = Math.cos(a) * 2; v.y = 17; o.stun(0.9); fx.burst(V(o.pos.x, o.pos.y + 1, o.pos.z), 0xc58cff, 24, 9); } else o.stun(0.35);
     fx.burst(V(o.pos.x, o.pos.y + 0.8, o.pos.z), 0xffffff, 10, 5); sfx.bat();
     if (o.grabbed?.grabbed === this) o.grabbed = null;
   }
   // Grab (hold): hang on to the player in front of you; they slow down and get pulled back, max 2.5 s
   grabUpdate(dt, held) {
     this.pushCd = Math.max(0, (this.pushCd || 0) - dt); this.grabCd = Math.max(0, (this.grabCd || 0) - dt);
-    if (!held || this.grabT > 2.5 || this.state !== 'run') { if (this.grabbed) { this.grabbed = null; this.grabCd = 1.2; } this.grabT = 0; return; }
+    if (!held || this.grabT > (this.storm > 0 ? 4 : 2.5) || this.state !== 'run') { if (this.grabbed) { this.grabbed = null; this.grabCd = 1.2; } this.grabT = 0; return; }
     if (!this.grabbed && this.grabCd <= 0) { const o = this.nearest(1.4); if (o) { this.grabbed = o; this.grabT = 0; this.play('Punch', 0.05, 0.6); if (this.isPlayer) sfx.pickup(); } }
     const o = this.grabbed; if (!o) return;
     this.grabT += dt;
     const dx = o.pos.x - this.pos.x, dz = o.pos.z - this.pos.z, d = Math.hypot(dx, dz) || 1;
     if (d > 2.3 || o.out || o.finished) { this.grabbed = null; this.grabCd = 1.2; return; }
     o.slow(0.2); this.slow(0.2);
-    const ov = o.body.velocity, k = Math.min(1, dt * 6); ov.x += (-dx / d * 2.5 - ov.x) * k; ov.z += (-dz / d * 2.5 - ov.z) * k;
+    const ov = o.body.velocity, k = Math.min(1, dt * 6); const pull = this.storm > 0 ? 4.2 : 2.5; ov.x += (-dx / d * pull - ov.x) * k; ov.z += (-dz / d * pull - ov.z) * k;
     this.facing = Math.atan2(dx, dz);
   }
-  swing() { this.swingT = 0.32; this.play('Punch', 0.05, 1.6); sfx.swing(); }
+  swing() {
+    this.swingT = 0.32; this.play('Punch', 0.05, this.storm > 0 ? 2.4 : 1.6); sfx.swing();
+    if (this.storm > 0) { // storm punch: a second, faster strike and a ring of lightning
+      setTimeout(() => { if (!this.out && this.storm > 0) { this.play('Punch', 0.02, 2.8); sfx.swing(); } }, 130);
+      fx.burst(V(this.pos.x + Math.sin(this.facing) * 1.2, this.pos.y + 1.1, this.pos.z + Math.cos(this.facing) * 1.2), 0xc58cff, 14, 8);
+    }
+  }
+  // ---- Storm Bolt
+  gain(a) { if (this.storm <= 0) this.anger = Math.min(1, this.anger + a); }
+  get formMulStorm() { return this.storm > 0 ? (this.anger > 0.3 ? 1.06 : 1.03) : 1; }
+  canStorm() {
+    if (this.out || this.finished || this.storm > 0 || this.anger < 1 || this.state === 'tumble') return false;
+    const md = G.modeObj; if (!md || ['training', 'slasher', 'world'].includes(md.id)) return false;
+    if (md.kind === 'race' && md.progress) { // never from first place: you must be 2nd or lower
+      const order = G.runners.filter((o) => !o.out).sort((a, b) => (a.finished && b.finished ? a.place - b.place : a.finished ? -1 : b.finished ? 1 : md.progress(b) - md.progress(a)));
+      if (order[0] === this) return false;
+    }
+    return true;
+  }
+  tryStorm() {
+    if (!this.canStorm()) { if (this.isPlayer && this.anger >= 1) toast(t('Storm Bolt needs you to be 2nd place or lower'), 2); return false; }
+    this.storm = STORM_TIME; this.anger = 1;
+    dress(this.model, { ...this.equip, skin: 'skin-storm' }, { bat: !!G.modeObj?.bats });
+    fx.burst(V(this.pos.x, this.pos.y + 1, this.pos.z), 0xc58cff, 50, 11); sfx.boom?.();
+    if (this.isPlayer) { G.banner?.(t('STORM BOLT!'), true); G.shake = 0.6; sfx.win(); }
+    this.play('Yes', 0.05);
+    return true;
+  }
+  endStorm() { this.storm = 0; this.anger = 0; dress(this.model, this.equip, { bat: !!G.modeObj?.bats }); fx.burst(V(this.pos.x, this.pos.y + 1, this.pos.z), 0xbfb6e6, 18, 6); }
   sync(dt = 0) {
     const p = this.body.position;
     this.root.position.set(p.x, p.y, p.z);

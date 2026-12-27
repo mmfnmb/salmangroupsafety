@@ -961,3 +961,9 @@ You have the flag! Run home!
 They took your flag!
 You captured the flag!
 {x} team scored!
+Storm Bolt needs you to be 2nd place or lower
+STORM BOLT!
+Storm Bolt is on!
+Press T or tap: Storm Bolt!
+Get hit to fill the storm
+Music

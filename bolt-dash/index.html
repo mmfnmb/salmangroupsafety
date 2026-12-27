@@ -287,6 +287,15 @@ html[dir=rtl] svg:has(use[href="#i-back"]){transform:scaleX(-1)}
 @keyframes cineBar{from{height:0}}
 @keyframes cineName{from{opacity:0;transform:scale(1.8)}}
 
+#bStorm{position:fixed;top:max(122px,calc(env(safe-area-inset-top,0px) + 118px));right:max(14px,env(safe-area-inset-right,0px));width:64px;height:64px;border-radius:50%;border:0;background:var(--paper);color:var(--ink);font-size:30px;line-height:1;display:grid;place-items:center;box-shadow:0 6px 0 rgba(33,18,74,.3),inset 0 0 0 5px rgba(33,18,74,.12);z-index:6;overflow:hidden}
+#bStorm i{position:absolute;inset:0;background:conic-gradient(#a56bff calc(var(--p,0)*1turn),transparent 0);-webkit-mask:radial-gradient(circle,transparent 56%,#000 57%);mask:radial-gradient(circle,transparent 56%,#000 57%)}
+#bStorm span{position:relative;z-index:2}
+#bStorm em{position:absolute;bottom:3px;right:8px;font:800 11px var(--body,system-ui);font-style:normal;z-index:3;opacity:.7}
+.touchdev #bStorm em{display:none}
+#bStorm.ready{background:#c9a6ff;animation:stormPulse .7s ease-in-out infinite alternate}
+#bStorm.on{background:#6f4fe8;color:#fff}
+#bStorm.wait{background:#ffd9d9}
+@keyframes stormPulse{from{transform:scale(1)}to{transform:scale(1.12)}}
 #abil{position:fixed;right:max(290px,calc(env(safe-area-inset-right,0px) + 264px));bottom:max(30px,env(safe-area-inset-bottom,0px));display:flex;flex-direction:row-reverse;align-items:flex-end;gap:12px;z-index:6;pointer-events:none}
 #abil button{pointer-events:auto;position:relative;width:58px;height:58px;border-radius:50%;border:0;background:var(--paper);color:var(--ink);display:grid;place-items:center;box-shadow:0 6px 0 rgba(33,18,74,.3);overflow:hidden}
 #abil button svg.i{position:relative;z-index:2;width:26px;height:26px}
@@ -627,6 +636,7 @@ html[dir=rtl] svg:has(use[href="#i-back"]){transform:scaleX(-1)}
   </div>
   <button class="btn" id="wAct" hidden></button>
   <div id="cine" hidden><div class="cbar top"></div><div class="cbar bot"></div><div class="cname"><small></small><b></b></div></div>
+  <button id="bStorm" hidden aria-label="Storm Bolt"><i></i><span>⚡</span><em>T</em></button>
   <div id="abil" hidden><button id="bAb" aria-label="Ability"><svg class="i"><use href="#i-target"/></svg><i></i><em>C</em></button><button id="bUlt" aria-label="Knockout"><svg class="i"><use href="#i-star"/></svg><i></i><em>V</em></button></div>
   <div class="keys" id="keys">WASD: run · Space: jump · Shift: dive · F or click: hit (hold to charge) · Drag: turn the camera · Q: push · G (hold): grab</div>
 </div>

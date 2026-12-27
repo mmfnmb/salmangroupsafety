@@ -34,11 +34,11 @@ export const save = {
   owned: store.get('owned', ['skin-blue', 'bat-golf']), equip: store.get('equip', { skin: 'skin-blue', bat: 'bat-golf' }),
   xp: store.get('xp', 0), gift: store.get('gift', false), daily: store.get('daily', null), maps: store.get('maps', null),
   name: store.get('name', 'Bolt'), stats: store.get('stats', { games: 0, rounds: 0, qual: 0, crowns: 0, earned: 0 }),
-  season: store.get('season', []), dailyRew: store.get('dailyRew', { day: '', streak: 0 }), sens: store.get('sens', 1), card: store.get('card', { pac: 50, sho: 50, pas: 50, ctl: 50 }), shadows: store.get('shadows', true), quality: store.get('quality', null), fps: store.get('fps', 60), tod: store.get('tod', 'day'),
+  season: store.get('season', []), dailyRew: store.get('dailyRew', { day: '', streak: 0 }), sens: store.get('sens', 1), card: store.get('card', { pac: 50, sho: 50, pas: 50, ctl: 50 }), shadows: store.get('shadows', true), quality: store.get('quality', null), fps: store.get('fps', 60), music: store.get('music', true), tod: store.get('tod', 'day'),
 };
 if (!save.owned.includes('bat-golf')) save.owned.push('bat-golf');
 if (!save.equip.bat) save.equip.bat = 'bat-golf';
-export const persist = () => { for (const k of ['coins', 'wins', 'owned', 'equip', 'xp', 'gift', 'daily', 'maps', 'muted', 'name', 'stats', 'season', 'dailyRew', 'sens', 'shadows', 'quality', 'fps', 'tod', 'card']) store.set(k, save[k]); };
+export const persist = () => { for (const k of ['coins', 'wins', 'owned', 'equip', 'xp', 'gift', 'daily', 'maps', 'muted', 'name', 'stats', 'season', 'dailyRew', 'sens', 'shadows', 'quality', 'fps', 'tod', 'music', 'card']) store.set(k, save[k]); };
 
 // ---------------------------------------------------------------- audio (synth)
 export const sfx = (() => {
@@ -55,16 +55,48 @@ export const sfx = (() => {
     g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
     o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + 0.02);
   };
-  const noise = (dur, vol = 0.3, freq = 800) => {
+  const noise = (dur, vol = 0.3, freq = 800, delay = 0) => {
     if (save.muted || !ensure()) return;
-    const t = ctx.currentTime, n = Math.floor(ctx.sampleRate * dur), buf = ctx.createBuffer(1, n, ctx.sampleRate), d = buf.getChannelData(0);
+    const t = ctx.currentTime + delay, n = Math.floor(ctx.sampleRate * dur), buf = ctx.createBuffer(1, n, ctx.sampleRate), d = buf.getChannelData(0);
     for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n);
     const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
     f.type = 'lowpass'; f.frequency.value = freq; g.gain.value = vol;
     s.buffer = buf; s.connect(f); f.connect(g); g.connect(master); s.start(t);
   };
+  // ---- music: a tiny step sequencer (16th notes). 'menu' is calm, 'play' is quick and bouncy. All synthesised, no files.
+  const ROOTS = [0, 9, 5, 7], PENTA = [0, 2, 4, 7, 9, 12, 14, 16];
+  const hz = (semi) => 261.63 * Math.pow(2, semi / 12);
+  let want = null, mus = null;
+  const stopMusic = () => { if (mus) { clearInterval(mus.id); mus = null; } };
+  const startMusic = () => {
+    stopMusic(); if (!want || save.muted || save.music === false || !ensure()) return;
+    const kind = want, bpm = kind === 'play' ? 134 : 84, sixteenth = 60 / bpm / 4; mus = { kind, step: 0, next: ctx.currentTime + 0.1 };
+    const play = (s) => {
+      const bar = Math.floor(s / 16) % 4, k = s % 16, root = ROOTS[bar], t0 = mus.next - ctx.currentTime;
+      if (kind === 'play') {
+        if (k % 4 === 0) tone(150, 48, 0.16, 'sine', 0.2, t0);                                  // kick
+        if (k % 4 === 2) noise(0.05, 0.05, 7000, t0);                                           // hat
+        if (k % 2 === 0) tone(hz(root - 24), hz(root - 24), sixteenth * 1.7, 'square', 0.05, t0); // bass
+        if (k % 4 === 0 || (k % 2 === 0 && Math.random() < 0.55)) { const n = PENTA[Math.floor(Math.random() * PENTA.length)]; tone(hz(root + n), hz(root + n), sixteenth * 1.8, 'triangle', 0.07, t0); }
+      } else {
+        if (k === 0) tone(hz(root - 24), hz(root - 24), sixteenth * 12, 'sine', 0.1, t0);
+        if (k % 2 === 0) { const arp = [0, 4, 7, 12][(k / 2) % 4]; tone(hz(root + arp), hz(root + arp), sixteenth * 3, 'triangle', 0.05, t0); }
+        if (k === 8) tone(hz(root + 16), hz(root + 16), sixteenth * 5, 'sine', 0.04, t0);
+      }
+    };
+    mus.id = setInterval(() => {
+      if (!mus) return;
+      if (mus.next < ctx.currentTime - 0.3) mus.next = ctx.currentTime + 0.05; // the tab was asleep: catch up
+      while (mus.next < ctx.currentTime + 0.25) { play(mus.step++); mus.next += sixteenth; }
+    }, 60);
+  };
+  const origEnsure = ensure;
   return {
-    unlock: ensure,
+    unlock: () => { const ok = origEnsure(); if (ok && want && !mus) startMusic(); return ok; },
+    // sfx.music('menu') | sfx.music('play') | sfx.music(null): starts at once if sound is unlocked, otherwise on the first tap
+    music: (kind) => { if (kind === want && mus) return; want = kind; if (!kind) stopMusic(); else if (ctx && ctx.state !== 'suspended') startMusic(); },
+    musicRefresh: () => { if (save.muted || save.music === false) stopMusic(); else if (want && !mus) startMusic(); },
+    step: () => noise(0.035, 0.06, 1100),
     jump: () => tone(320, 640, 0.14, 'square', 0.12),
     land: () => noise(0.08, 0.25, 500),
     boing: () => { tone(180, 900, 0.35, 'sine', 0.35); tone(360, 1400, 0.25, 'triangle', 0.12, 0.03); },

@@ -29,6 +29,8 @@ export const SKINS = [
   { id: 'skin-void', name: t('Black Hole'), price: 50000, rare: t('Mythic'), fx: 'void', colors: { Main: 0x050409, Main2: 0x14082a, Main_Light: 0x2a0f55 },
     mat: { Main: { metal: 0.6, rough: 0.2 }, Main2: { emi: 0x6a1cff, ei: 1.6 }, Main_Light: { emi: 0x9a4cff, ei: 2.2 } } },
   // themed Epic skins: their own colours, materials and little effects
+  { id: 'skin-storm', name: 'Storm', price: 0, hidden: true, fx: 'storm', colors: { Main: 0x6f7684, Main2: 0xc9ceda, Main_Light: 0xf0eefc, EyeColor: 0xc58cff },
+    mat: { Main: { metal: 0.55, rough: 0.3, emi: 0x3a2a88, ei: 0.45 }, Main2: { rough: 0.3, emi: 0x7a5cff, ei: 0.5 }, Main_Light: { emi: 0xb59cff, ei: 0.5 }, EyeColor: { emi: 0xb070ff, ei: 3 } } },
   { id: 'skin-ice', name: t('Ice'), price: 3000, rare: t('Epic'), fx: 'ice', colors: { Main: 0xbfe9ff, Main2: 0xffffff, Main_Light: 0x8fd0ff },
     mat: { Main: { rough: 0.06, metal: 0.05, emi: 0x4fb8ff, ei: 0.28 }, Main2: { rough: 0.1, emi: 0xdff4ff, ei: 0.25 }, Main_Light: { rough: 0.1, emi: 0x7fd0ff, ei: 0.3 } } },
   { id: 'skin-shadow', name: t('Shadow'), price: 3500, rare: t('Epic'), fx: 'shadow', colors: { Main: 0x15121f, Main2: 0x2b2545, Main_Light: 0x3a3366, EyeColor: 0x55e8ff },
@@ -346,6 +348,7 @@ export function skinFx(model, dt, pos, opts = {}) {
     if (Math.random() < dt * (moving ? 22 : 8)) P.emit({ pos: at(rand(-0.5, 0.5), rand(0.2, 1.8), rand(-0.5, 0.5)), vel: V(0, 0.4, 0), life: 0.5, size: 0.1, color: BARS[Math.floor(Math.random() * 7)] });
   }
   if (u.fx === 'rainbow') { if (u.rbU) u.rbU.t.value = t; const c = new THREE.Color().setHSL((t * 0.25) % 1, 0.85, 0.55); if (Math.random() < dt * 10) P.emit({ pos: at(rand(-0.5, 0.5), rand(0.3, 1.8), rand(-0.5, 0.5)), vel: V(0, 0.6, 0), life: 0.6, size: 0.12, color: c.getHex() }); }
+  if (u.fx === 'storm') { for (let k = 0; k < 2; k++) if (Math.random() < dt * 40) { const a = rand(0, PI * 2), rr = rand(0.5, 1.0); P.emit({ pos: at(Math.cos(a) * rr, rand(0.1, 2.2), Math.sin(a) * rr), vel: V(Math.cos(a) * 1.5, rand(1.5, 4), Math.sin(a) * 1.5), life: 0.3, size: rand(0.08, 0.2), color: [0xffffff, 0xc58cff, 0x7aa8ff][Math.floor(rand(0, 3))] }); } }
   if (u.fx === 'ice' && Math.random() < dt * 9) P.emit({ pos: at(rand(-0.7, 0.7), rand(1.2, 2.4), rand(-0.7, 0.7)), vel: V(rand(-0.15, 0.15), -0.5, rand(-0.15, 0.15)), life: 1.1, size: 0.09, color: 0xf4fcff });
   if (u.fx === 'shadow' && Math.random() < dt * 14) P.emit({ pos: at(rand(-0.5, 0.5), rand(0.2, 1.6), rand(-0.5, 0.5)), vel: V(rand(-0.3, 0.3), rand(0.4, 1.1), rand(-0.3, 0.3)), life: 0.8, size: rand(0.12, 0.2), color: [0x1a1030, 0x2a1a55, 0x4a2a99][Math.floor(rand(0, 3))] });
   if (u.fx === 'forest' && Math.random() < dt * 7) P.emit({ pos: at(rand(-0.8, 0.8), rand(1.0, 2.3), rand(-0.8, 0.8)), vel: V(rand(-0.4, 0.4), -0.45, rand(-0.4, 0.4)), life: 1.3, size: rand(0.1, 0.16), color: [0x4fbf3a, 0x8fd44a, 0x2f8f3f][Math.floor(rand(0, 3))] });

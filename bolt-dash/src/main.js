@@ -97,6 +97,7 @@ addEventListener('keydown', (e) => {
   if (e.code === 'KeyQ') ctl.push = true;
   if (e.code === 'KeyC') ctl.ab = true;
   if (e.code === 'KeyV') ctl.ult = true;
+  if (e.code === 'KeyT') ctl.storm = true;
   if (e.code === 'KeyG') ctl.grab = true;
   if (e.code === 'Escape' && flow.state === 'play') { e.preventDefault(); togglePause(); } // claimed, so it doesn't also stop the announcer's voice
 });
@@ -157,6 +158,7 @@ function readPlayerInput(r) {
   if (ctl.push) { r.input.push = true; ctl.push = false; }
   if (ctl.ab) { r.input.ab = true; ctl.ab = false; }
   if (ctl.ult) { r.input.ult = true; ctl.ult = false; }
+  if (ctl.storm) { r.input.storm = true; ctl.storm = false; }
   r.input.grab = !!ctl.grab;
   if (G.modeObj?.bats || G.modeObj?.charge) batCharge(r);
   else if (ctl.fire) { r.input.fire = true; ctl.fire = false; }
@@ -461,13 +463,14 @@ async function openOv(kind) {
     B.innerHTML = `<b>${t('Graphics')}</b>${seg('sQ', [['low', t('Light')], ['med', t('Medium')], ['high', t('Fantasy')]], save.quality)}
       <b>${t('Frame rate')}</b>${seg('sF', [[30, '30'], [60, '60'], [0, t('No limit')]], save.fps)}
       <b>${t('Sound')}</b>${seg('sS', [['on', t('On')], ['off', t('Off')]], save.muted ? 'off' : 'on')}
+      <b>${t('Music')}</b>${seg('sM', [['on', t('On')], ['off', t('Off')]], save.music === false ? 'off' : 'on')}
       <b>${t('Announcer')}</b>${seg('sA', [['on', t('On')], ['off', t('Off')]], save.announcer !== false ? 'on' : 'off')}
       <div class="annRow"><button class="btn alt" id="sAT">${t('Test the announcer voice')}</button><small id="sAS"></small></div>
       <b>${t('Camera speed')}</b>${seg('sC', [[0.6, t('Slow')], [1, t('Normal')], [1.6, t('Fast')]], save.sens)}
       <b>${t('Language')}</b><select id="sLang">${LANGS.filter(([c]) => c === 'en' || (globalThis.__BD_LANG?.langs || {})[c]).map(([c, n]) => `<option value="${c}" ${c === LANG ? 'selected' : ''}>${n}</option>`).join('')}</select>
     <button class="btn alt" id="sIntro">${t('Watch the intro film again')}</button>`;
     const bind = (id, fn) => $(id).addEventListener('click', (e) => { const b = e.target.closest('[data-v]'); if (!b) return; fn(b.dataset.v); persist2(); sfx.click(); openOv('settings'); });
-    bind('sQ', (v) => { save.quality = v; applyQuality(); }); bind('sF', (v) => { save.fps = parseInt(v, 10) || 0; }); bind('sS', (v) => { save.muted = v === 'off'; }); bind('sC', (v) => { save.sens = parseFloat(v); }); bind('sA', (v) => { ann.set(v === 'on'); if (v === 'on') ann.say('quip', {}, 3); });
+    bind('sQ', (v) => { save.quality = v; applyQuality(); }); bind('sF', (v) => { save.fps = parseInt(v, 10) || 0; }); bind('sS', (v) => { save.muted = v === 'off'; sfx.musicRefresh(); }); bind('sM', (v) => { save.music = v === 'on'; sfx.musicRefresh(); }); bind('sC', (v) => { save.sens = parseFloat(v); }); bind('sA', (v) => { ann.set(v === 'on'); if (v === 'on') ann.say('quip', {}, 3); });
     $('sAT').addEventListener('click', () => { if (!ann.on) ann.set(true); ann.test(); setTimeout(showVoice, 2500); });
     const showVoice = () => ann.status().then((st) => { const el = $('sAS'); if (!el) return; el.textContent = { claude: t('Voice: Claude'), recorded: t('Voice: recorded commentators'), live: t('Voice: live AI voice on this device'), device: t('Voice: this device'), 'device-nolang': t('This device has no voice for this language'), off: t('Reading aloud is turned off for this game in its Permissions menu'), none: t('This device can\'t speak: captions only') }[st.kind] + (st.err && st.kind === 'claude' ? ' (' + st.err + ')' : ''); });
     showVoice();
@@ -741,7 +744,7 @@ function roundMode(i) {
   return rd.m === 'custom' ? customMode(getMap()) : MODES[rd.m];
 }
 function startRound() {
-  loadExtras(); applyTime(randomTime());
+  loadExtras(); applyTime(randomTime()); sfx.music('play');
   const rd = flow.show.rounds[flow.round], md = roundMode(flow.round);
   show('mm', false); show('result', false); show('menu', false); dive.root.visible = false;
   cleanupRound();
@@ -980,7 +983,7 @@ function showResult(won, last, qualified, earned) {
   $('rCoins').textContent = earned;
   $('rNext').textContent = won && !last ? t('Next round') : t('Play again');
   $('rNext').dataset.next = won && !last ? 'next' : 'again';
-  show('result', true); show('hud', false); show('xhair', false);
+  show('result', true); show('hud', false); show('xhair', false); sfx.music('menu');
   if (crown || (won && last)) { sfx.win(); fx.confetti(V(G.player.pos.x, G.player.pos.y + 2, G.player.pos.z), 200); }
 }
 $('rNext').addEventListener('click', () => {
@@ -989,8 +992,9 @@ $('rNext').addEventListener('click', () => {
   else { const c = flow.show.choice; cleanupRound(); show('result', false); if (c === 'custom') openBuild(); else startMatchmaking(c); }
 });
 $('rMenu').addEventListener('click', () => { sfx.click(); toMenu(); });
+for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, () => sfx.unlock(), { capture: true }); // sound (and music) can only start after a tap or key
 function toMenu() {
-  ann.stop(); cleanupRound(); editor.close(); applyTime('day');
+  ann.stop(); cleanupRound(); editor.close(); applyTime('day'); sfx.music('menu');
   flow.state = 'menu'; lobby.view = 'play'; lobby.root.visible = true; dive.root.visible = false;
   for (const id of ['hud', 'result', 'pause', 'big', 'mm', 'intro', 'bui', 'banner', 'xhair']) show(id, false);
   show('menu', true); setTab('play'); refreshMenu();
@@ -1018,6 +1022,16 @@ function buildHud() {
   $('bFire').hidden = !md.bats && !md.charge;
   $('bFire').innerHTML = md.bats ? icon('bat') : md.charge ? icon('ball') : icon('fire');
 }
+$('bStorm').addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); ctl.storm = true; });
+// Storm Bolt button: the ring fills as you get angry; it glows when you can transform
+function updateStorm() {
+  const p = G.player, b = $('bStorm'), on = flow.state === 'play' && !!p && !p.out && G.modeObj && !['training', 'slasher', 'world'].includes(G.modeObj.id);
+  b.hidden = !on; if (!on) return;
+  b.style.setProperty('--p', p.anger.toFixed(3));
+  const ready = p.anger >= 1 && p.storm <= 0, ok = ready && p.canStorm();
+  b.classList.toggle('on', p.storm > 0); b.classList.toggle('ready', ok); b.classList.toggle('wait', ready && !ok);
+  b.title = p.storm > 0 ? t('Storm Bolt is on!') : ok ? t('Press T or tap: Storm Bolt!') : ready ? t('Storm Bolt needs you to be 2nd place or lower') : t('Get hit to fill the storm');
+}
 function updateAbil() {
   const p = G.player, on = flow.state === 'play' && !!p && !p.out && abilitiesOn(); $('abil').hidden = !on; if (!on) return;
   const kit = abilityText(p.kk?.id); $('bAb').title = kit.ab; $('bUlt').title = kit.ult;
@@ -1025,7 +1039,7 @@ function updateAbil() {
 }
 for (const [id, k] of [['bAb', 'ab'], ['bUlt', 'ult']]) $(id).addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); ctl[k] = true; });
 function updateHud() {
-  updateAbil();
+  updateAbil(); updateStorm();
   const md = G.modeObj, p = G.player; if (!md || !p) return;
   if (md.team && md.teams) { const h = md.hud(), col = { red: '#ff5a6e', blue: '#6fb0ff', green: '#4be37a', yellow: '#ffd23f' }; $('hRed').innerHTML = md.teams.slice(0, 2).map((k) => `<span style="color:${col[k]}">${h[k]}</span>`).join(' '); $('hBlue').innerHTML = md.teams.slice(2).map((k) => `<span style="color:${col[k]}">${h[k]}</span>`).join(' '); $('hTime').textContent = Math.max(0, Math.ceil(h.time)); }
   else if (md.team) { const h = md.hud(); $('hRed').textContent = h.red; $('hBlue').textContent = h.blue; $('hTime').textContent = Math.max(0, Math.ceil(h.time)); }
