@@ -167,7 +167,7 @@ export const ITEMS = [...CHAR_ITEMS, ...SKINS, ...ACCS, ...BATS, ...PETS];
 // the old plain gold skin was replaced by the radiant one: refund anyone who bought it
 if (save.owned.includes('skin-gold')) { save.owned = save.owned.filter((i) => i !== 'skin-gold'); save.coins += 400; if (save.equip.skin === 'skin-gold') save.equip.skin = 'skin-blue'; }
 export const ITEM = Object.fromEntries(ITEMS.map((i) => [i.id, i]));
-export const CATS = [['char', t('Characters')], ['rare', t('Rare')], ['skin', t('Colors')], ['head', t('Head')], ['face', t('Face')], ['body', t('Body')], ['back', t('Back')], ['bat', t('Bats')], ['pet', t('Pets')]];
+export const CATS = [['char', t('Characters')], ['rare', t('Rare')], ['skin', t('Colors')], ['head', t('Head')], ['face', t('Face')], ['body', t('Body')], ['back', t('Back')], ['bat', t('Bats')], ['pet', t('Pets')], ['form', t('Form')]];
 
 // bone frames at rest, so attachments line up with the model's own axes
 export const BONE_FIX = {};

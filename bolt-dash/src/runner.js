@@ -21,8 +21,8 @@ export function wallAhead(p, dx, dz, h = 0.45, dist = 1.1) {
 }
 
 export class Runner {
-  constructor({ i, isPlayer, equip, team = null, name = '' }) {
-    this.i = i; this.isPlayer = isPlayer; this.team = team; this.name = name;
+  constructor({ i, isPlayer, isPlayer2 = false, equip, team = null, name = '' }) {
+    this.i = i; this.isPlayer = isPlayer; this.isPlayer2 = isPlayer2; this.team = team; this.name = name;
     this.root = new THREE.Group(); scene.add(this.root);
     const body = makeBody(equip); this.model = body.model; this.base = body.base; this.kk = body.kk; this.clips = body.clips;
     this.root.add(this.model);
@@ -151,7 +151,7 @@ export class Runner {
     abilityUpdate(this, dt);
     if (this.isPlayer && this.grounded && this.state === 'run' && Math.hypot(v.x, v.z) > 2.5) { this.stepT = (this.stepT ?? 0) - dt; if (this.stepT <= 0) { sfx.step(); this.stepT = 0.3; } }
     if (this.storm > 0) { this.storm -= dt; this.anger = Math.max(0.02, this.storm / STORM_TIME); if (this.storm <= 0) this.endStorm(); }
-    else { this.anger = Math.min(1, this.anger + dt * 0.012); if (!this.isPlayer && this.anger >= 1 && Math.random() < dt * 0.7 && this.canStorm()) this.tryStorm(); }
+    else { this.anger = Math.min(1, this.anger + dt * 0.012); if (!this.isPlayer && !this.isPlayer2 && this.anger >= 1 && Math.random() < dt * 0.7 && this.canStorm()) this.tryStorm(); }
     if (this.frozenT > 0) { this.frozenT -= dt; if (this.frozenT <= 0) { this.frozenT = 0; paint(this.model); } }
     if (!this.confuseT && !this.stunT && this.state !== 'tumble') this.stars.visible = false;
     this.checkGround();

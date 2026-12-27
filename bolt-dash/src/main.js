@@ -1,5 +1,5 @@
 // Game flow: lobby menu, matchmaking, show rounds, HUD, camera, input, build mode.
-import { applyTime, randomTime, THREE, CANNON, M, G, V, PI, rand, pick, clamp, damp, $, IS_TOUCH, store, save, persist, sfx, toast, renderer, scene, camera, canvas, sky, sun, world, puffs, confetti, fx, loadAssets, place, instanced, SkeletonUtils, renderScene, applyQuality, loadExtras } from './core.js';
+import { applyTime, randomTime, camera2, renderSplit, THREE, CANNON, M, G, V, PI, rand, pick, clamp, damp, $, IS_TOUCH, store, save, persist, sfx, toast, renderer, scene, camera, canvas, sky, sun, world, puffs, confetti, fx, loadAssets, place, instanced, SkeletonUtils, renderScene, applyQuality, loadExtras } from './core.js';
 import { useAbility, abilitiesOn, abilityText, clearAbilities, CINE, cineTick } from './abilities.js';
 import { vfxUpdate, vfxClear } from './vfx.js';
 import { ann } from './announcer.js';
@@ -88,11 +88,18 @@ const eventMode = () => EVENT_MODES[parseInt(weekId().split('-')[1]) % EVENT_MOD
 // ---------------------------------------------------------------- input
 const keys = new Set();
 const ctl = { jump: false, dive: false, fire: false, held: false, charge: null, stick: { x: 0, y: 0 }, yaw: 0, pitch: 0.26 };
+// player 2 (split screen): arrows to move, Enter jump, Right Shift dive, . hit, , push, / grab, ' storm (or a game controller)
+const ctl2 = { jump: false, dive: false, fire: false, push: false, storm: false, yaw: 0, pitch: 0.26, pad: {} };
+const camPos2 = V(0, 6, 16), camLook2 = V();
 addEventListener('keydown', (e) => {
   if (e.repeat) return; keys.add(e.code);
   if (e.code === 'Space') { ctl.jump = true; e.preventDefault(); }
-  if (e.code === 'ShiftLeft' || e.code === 'ShiftRight' || e.code === 'KeyE') ctl.dive = true;
-  if (e.code === 'KeyF' || e.code === 'Enter') { ctl.fire = true; ctl.held = true; }
+  if (flow.local2) { // player 2 owns the arrows, Enter and Right Shift
+    if (e.code === 'Enter') ctl2.jump = true; if (e.code === 'ShiftRight') ctl2.dive = true; if (e.code === 'Period') ctl2.fire = true; if (e.code === 'Comma') ctl2.push = true; if (e.code === 'Quote') ctl2.storm = true;
+    if (e.code.startsWith('Arrow') || e.code === 'Slash') e.preventDefault();
+  }
+  if (e.code === 'ShiftLeft' || (e.code === 'ShiftRight' && !flow.local2) || e.code === 'KeyE') ctl.dive = true;
+  if (e.code === 'KeyF' || (e.code === 'Enter' && !flow.local2)) { ctl.fire = true; ctl.held = true; }
   if (e.code === 'KeyE' && G.modeObj?.id === 'world') { if (!worldMode.serve()) worldMode.act(); }
   if (e.code === 'KeyQ') ctl.push = true;
   if (e.code === 'KeyC') ctl.ab = true;
@@ -101,7 +108,7 @@ addEventListener('keydown', (e) => {
   if (e.code === 'KeyG') ctl.grab = true;
   if (e.code === 'Escape' && flow.state === 'play') { e.preventDefault(); togglePause(); } // claimed, so it doesn't also stop the announcer's voice
 });
-addEventListener('keyup', (e) => { keys.delete(e.code); if (e.code === 'KeyF' || e.code === 'Enter') ctl.held = false; if (e.code === 'KeyG') ctl.grab = false; });
+addEventListener('keyup', (e) => { keys.delete(e.code); if (e.code === 'KeyF' || (e.code === 'Enter' && !flow.local2)) ctl.held = false; if (e.code === 'KeyG') ctl.grab = false; });
 addEventListener('blur', () => keys.clear());
 let drag = null;
 canvas.addEventListener('pointerdown', (e) => {
@@ -146,10 +153,11 @@ canvas.addEventListener('wheel', (e) => { if (flow.state === 'build') { editor.c
 }
 function readPlayerInput(r) {
   let fx_ = 0, fz = 0;
-  if (keys.has('KeyW') || keys.has('ArrowUp')) fz += 1;
-  if (keys.has('KeyS') || keys.has('ArrowDown')) fz -= 1;
-  if (keys.has('KeyA') || keys.has('ArrowLeft')) fx_ -= 1;
-  if (keys.has('KeyD') || keys.has('ArrowRight')) fx_ += 1;
+  const arrows = !flow.local2;
+  if (keys.has('KeyW') || (arrows && keys.has('ArrowUp'))) fz += 1;
+  if (keys.has('KeyS') || (arrows && keys.has('ArrowDown'))) fz -= 1;
+  if (keys.has('KeyA') || (arrows && keys.has('ArrowLeft'))) fx_ -= 1;
+  if (keys.has('KeyD') || (arrows && keys.has('ArrowRight'))) fx_ += 1;
   fx_ += ctl.stick.x; fz -= ctl.stick.y;
   const s = Math.sin(ctl.yaw), c = Math.cos(ctl.yaw);
   r.input.x = -s * fz + c * fx_; r.input.z = -c * fz - s * fx_;
@@ -162,6 +170,39 @@ function readPlayerInput(r) {
   r.input.grab = !!ctl.grab;
   if (G.modeObj?.bats || G.modeObj?.charge) batCharge(r);
   else if (ctl.fire) { r.input.fire = true; ctl.fire = false; }
+}
+function readPlayer2Input(r) {
+  let fx_ = 0, fz = 0;
+  if (keys.has('ArrowUp')) fz += 1; if (keys.has('ArrowDown')) fz -= 1; if (keys.has('ArrowLeft')) fx_ -= 1; if (keys.has('ArrowRight')) fx_ += 1;
+  // a game controller works for player 2 too
+  const pad = [...(navigator.getGamepads?.() || [])].find(Boolean);
+  if (pad) {
+    const dz = (v) => (Math.abs(v) > 0.25 ? v : 0), b = (i) => !!pad.buttons[i]?.pressed, edge = (k, i) => { const on = b(i), was = ctl2.pad[k]; ctl2.pad[k] = on; return on && !was; };
+    fx_ += dz(pad.axes[0] || 0); fz -= dz(pad.axes[1] || 0);
+    if (edge('j', 0)) ctl2.jump = true; if (edge('d', 1)) ctl2.dive = true; if (edge('f', 2)) ctl2.fire = true; if (edge('p', 3)) ctl2.push = true; if (edge('s', 4)) ctl2.storm = true;
+    r.input.grab = keys.has('Slash') || b(5) || b(7);
+  } else r.input.grab = keys.has('Slash');
+  const s = Math.sin(ctl2.yaw), c = Math.cos(ctl2.yaw);
+  r.input.x = -s * fz + c * fx_; r.input.z = -c * fz - s * fx_;
+  if (ctl2.jump) { r.input.jump = true; ctl2.jump = false; }
+  if (ctl2.dive) { r.input.dive = true; ctl2.dive = false; }
+  if (ctl2.push) { r.input.push = true; ctl2.push = false; }
+  if (ctl2.storm) { r.input.storm = true; ctl2.storm = false; }
+  if (ctl2.fire) { r.input.fire = true; ctl2.fire = false; }
+}
+// a chase camera for player 2: it swings round behind them as they run
+function p2Cam(dt) {
+  const narrow = innerWidth < innerHeight;
+  let tgt = G.player2; if (!tgt || tgt.out) tgt = G.runners.find((r) => !r.out) || tgt; if (!tgt) return;
+  const p = tgt.pos, dist = G.modeObj?.camDist ? G.modeObj.camDist * (narrow ? 1.15 : 1) : narrow ? 4.6 : 3.9, v = tgt.body.velocity;
+  if (Math.hypot(v.x, v.z) > 1.5 || tgt !== G.player2) { let dy = tgt.facing + PI - ctl2.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); ctl2.yaw += dy * Math.min(1, dt * 2.4); }
+  const py = Math.max(p.y, (G.level?.killY ?? -20) + 4), h = Math.sin(ctl2.pitch) * dist + 1.15, flat = Math.cos(ctl2.pitch) * dist;
+  const look = V(p.x, py + 1.2, p.z); let want = V(p.x + Math.sin(ctl2.yaw) * flat, py + h, p.z + Math.cos(ctl2.yaw) * flat);
+  camRay.reset();
+  world.raycastClosest(new CANNON.Vec3(look.x, look.y, look.z), new CANNON.Vec3(want.x, want.y, want.z), { collisionFilterMask: 1 | 4, skipBackfaces: true }, camRay);
+  if (camRay.hasHit) { const hp = camRay.hitPointWorld, d = V(hp.x, hp.y, hp.z).sub(look); const l = Math.max(0.6, d.length() - 0.35); want = look.clone().add(d.normalize().multiplyScalar(l)); }
+  camPos2.lerp(want, 1 - Math.exp(-12 * dt)); camLook2.lerp(look, 1 - Math.exp(-16 * dt));
+  camera2.position.copy(camPos2); camera2.lookAt(camLook2);
 }
 // bat swings: hold to charge a power bar, let go to hit. The middle of the bar is the perfect hit; a quick tap is a normal hit.
 const PERFECT = [0.44, 0.6];
@@ -335,13 +376,15 @@ function updateBully(dt) {
 function lobbyCam(dt) {
   const g = lobby.root.position, narrow = innerWidth < innerHeight, sway = Math.sin(lobby.t * 0.25) * 0.4;
   let pos, look;
-  if (lobby.view === 'locker') { pos = narrow ? V(g.x + sway * 0.3, g.y + 2.4, g.z + 6.4) : V(g.x + 1.4 + sway * 0.3, g.y + 2.5, g.z + 5.4); look = narrow ? V(g.x, g.y + 0.2, g.z) : V(g.x + 1.4, g.y + 1.75, g.z); }
+  if (lobby.view === 'locker') { pos = narrow ? V(g.x + sway * 0.3, g.y + 4.1, g.z + 9.4) : V(g.x + 1.4 + sway * 0.3, g.y + 2.5, g.z + 5.4); look = narrow ? V(g.x, g.y + 2.6, g.z) : V(g.x + 1.4, g.y + 1.75, g.z); }
   else { pos = narrow ? V(g.x + sway, g.y + 3.4, g.z + 8.6) : V(g.x + sway, g.y + 3.0, g.z + 7.6); look = narrow ? V(g.x, g.y + 1.55, g.z) : V(g.x, g.y + 2.1, g.z); }
   camPos.lerp(pos, 1 - Math.exp(-4 * dt)); camLook.lerp(look, 1 - Math.exp(-4 * dt));
   camera.position.copy(camPos); camera.lookAt(camLook);
   // wardrobe / shop: the panel covers part of the screen, so slide the picture (and Bolt) into the free part, only while it is open
   const panel = lobby.view === 'locker' ? document.querySelector('.locker')?.getBoundingClientRect() : null;
-  const gx = panel && !narrow ? -(panel.width / 2 + 6) : 0, gy = panel && narrow ? panel.height / 2 : 0, k = 1 - Math.exp(-7 * dt);
+  const barBottom = document.querySelector('.tabs')?.getBoundingClientRect().bottom ?? 0;
+  // phones: put Bolt in the free band between the top bar and the panel
+  const gx = panel && !narrow ? -(panel.width / 2 + 6) : 0, gy = panel && narrow ? Math.max(0, innerHeight / 2 - (barBottom + panel.top) / 2) : 0, k = 1 - Math.exp(-7 * dt);
   lobbyOff.x += (gx - lobbyOff.x) * k; lobbyOff.y += (gy - lobbyOff.y) * k;
   if (Math.abs(lobbyOff.x) > 0.5 || Math.abs(lobbyOff.y) > 0.5) camera.setViewOffset(innerWidth, innerHeight, lobbyOff.x, lobbyOff.y, innerWidth, innerHeight); else if (camera.view?.enabled) camera.clearViewOffset();
   sun.position.set(g.x + 8, g.y + 18, g.z + 10); sun.target.position.copy(g);
@@ -596,6 +639,7 @@ function renderLocker() {
   $('cats').hidden = isShop; renderForm();
   $('cats').innerHTML = CATS.map(([k, n]) => `<button data-cat="${k}" aria-pressed="${k === locker.cat}">${n}</button>`).join('');
   const list = lockerList();
+  if (locker.cat === 'form' && !isShop) { $('grid').innerHTML = formCards(); $('batInfo').hidden = true; $('buybar').hidden = true; return; }
   $('grid').innerHTML = !list.length ? `<p class="empty">${t('You bought everything! Come back tomorrow for new deals.')}</p>` : list.map((it) => {
     const owned = save.owned.includes(it.id), on = save.equip[it.slot] === it.id;
     const tag = on ? `<span class="tag on">${t('Wearing')}</span>` : owned ? `<span class="tag own">${t('Owned')}</span>` : `<span class="tag">${icon('coin')}${it.price.toLocaleString('en')}</span>`;
@@ -614,20 +658,27 @@ function renderLocker() {
 // Bolt's three forms: ears (normal), horns (+2% speed, level 20) and horns + ears (+3% speed, level 35)
 const FORMS = [['ears', 'Ears', 0, 0], ['horns', 'Horns', 20, 2], ['both', 'Horns + Ears', 35, 3]];
 const formThumbs = {};
+function formCards() {
+  const lvl = levelOf(save.xp).lvl, cur = save.equip.form || 'ears';
+  return FORMS.map(([id, name, need, bonus]) => { const locked = lvl < need;
+    return `<button class="item${cur === id ? ' on' : ''}${locked ? ' locked' : ''}" data-form="${id}"><img alt="" src="${formThumbs[id + '|' + save.equip.skin] || (THUMB.portrait ? (formThumbs[id + '|' + save.equip.skin] = THUMB.portrait({ ...save.equip, form: id === 'ears' ? undefined : id, bat: undefined })) : '')}"><span>${t(name)}</span>${bonus ? `<small class="fb">🏃 +${bonus}% 💥 +${bonus}% 🤜 +${bonus}%</small>` : ''}${locked ? `<span class="tag">🔒 ${t('Level {n}', { n: need })}</span>` : cur === id ? `<span class="tag on">${t('Wearing')}</span>` : `<span class="tag own">${t('Owned')}</span>`}</button>`; }).join('');
+}
 function renderForm() {
-  const el = $('formPick'); if (!el) return; el.hidden = locker.mode === 'shop';
+  const el = $('formPick'); if (!el) return; el.hidden = locker.mode === 'shop' || innerWidth < 700 || innerWidth < innerHeight;
   const lvl = levelOf(save.xp).lvl, cur = save.equip.form || 'ears';
   const pic = (id) => { const k = id + '|' + save.equip.skin; return THUMB.portrait ? (formThumbs[k] ||= THUMB.portrait({ ...save.equip, form: id === 'ears' ? undefined : id, bat: undefined })) : ''; };
   el.innerHTML = `<h4>${t('Form')}</h4>` + FORMS.map(([id, name, need, bonus]) => { const locked = lvl < need;
     return `<button data-form="${id}" aria-pressed="${cur === id}" class="${locked ? 'locked' : ''}"><img alt="" src="${pic(id)}">${locked ? `<span class="lk">🔒 ${t('Level {n}', { n: need })}</span>` : ''}<span>${t(name)}</span>${bonus ? `<small class="fb">🏃 +${bonus}%<br>💥 +${bonus}%<br>🤜 +${bonus}%</small>` : ''}</button>`; }).join('');
 }
-$('formPick').addEventListener('click', (e) => {
+function pickForm(e) {
   const b = e.target.closest('[data-form]'); if (!b) return; sfx.click();
   const f = FORMS.find((x) => x[0] === b.dataset.form);
   if (levelOf(save.xp).lvl < f[2]) { toast(t('Reach level {n} to unlock this form', { n: f[2] }), 2); return; }
   if (f[0] === 'ears') delete save.equip.form; else save.equip.form = f[0];
-  persist2(); heroDress(); renderForm(); refreshMenu(); fadeTo('Wave');
-});
+  persist2(); heroDress(); renderForm(); refreshMenu(); if (locker.cat === 'form') renderLocker(); fadeTo('Wave');
+}
+$('formPick').addEventListener('click', pickForm);
+$('grid').addEventListener('click', (e) => { if (e.target.closest('[data-form]')) pickForm(e); });
 function heroPreview() { const e = {}; if (locker.preview) { const p = ITEM[locker.preview]; e[p.slot] = p.id; } heroDress(e); }
 $('cats').addEventListener('click', (e) => { const b = e.target.closest('[data-cat]'); if (!b) return; sfx.click(); locker.cat = b.dataset.cat; locker.preview = null; heroPreview(); renderLocker(); });
 $('grid').addEventListener('click', (e) => {
@@ -697,10 +748,12 @@ function playIntro(force) {
 const flow = { state: 'loading', choice: store.get('choice', 'show'), show: null, round: 0, t: 0, count: 0, flyT: 0, endT: 0, finishedCount: 0, coins: 0, bannerT: 0 };
 const camPos = V(0, 6, 16), camLook = V(), camRay = new CANNON.RaycastResult();
 function newShow(choice) {
+  if (flow.local2 && (choice === 'show' || choice.startsWith('cm:') || ['slasher', 'world', 'training', 'custom'].includes(choice))) choice = pick(['race', 'sprint', 'maze', 'treasure', 'fall', 'chairs', 'arena', 'flag', 'stars', 'lava']); // split screen plays one round of a normal mode
   const n = choice === 'show' ? 16 : choice === 'football' ? 14 : choice === 'training' ? 2 : choice === 'slasher' ? 4 : choice === 'paint' ? 12 : 8;
   const players = [{ name: save.name, equip: { ...save.equip }, isPlayer: true }];
   const names = [...NAMES].sort(() => Math.random() - 0.5);
   for (let i = 1; i < n; i++) players.push({ name: names[i % names.length], equip: randomEquip(), isPlayer: false });
+  if (flow.local2) players[1] = { name: t('Player 2'), equip: randomEquip(false), isPlayer: false, isPlayer2: true };
   let rounds;
   // the Show: 7 rounds, 16 players -> 12 -> 6 (teams) -> 5 -> 4 -> 3 -> 2 -> 1 crown
   if (choice === 'show') { const surv = ['cannons', 'arena', 'lava', 'bomb', 'rising', 'chairs'], s1 = pick(surv), s2 = pick(surv.filter((x) => x !== s1)), r2 = pick(['climb', 'sprint', 'golf', 'maze']);
@@ -725,6 +778,7 @@ function startMatchmaking(choice) {
   flow.joinAt = flow.show.players.map((_, i) => (i === 0 ? 0.3 : 0.9 + i * rand(0.38, 0.62)));
   flow.joined = 0;
 }
+$('mp2Btn').addEventListener('click', () => { sfx.click(); flow.local2 = !flow.local2; $('mp2Btn').setAttribute('aria-pressed', flow.local2); toast(flow.local2 ? t('2 players on one screen: Player 1 WASD, Player 2 arrows') : t('One player'), 2.5); });
 $('mmCancel').addEventListener('click', () => { sfx.click(); toMenu(); });
 function updateMatchmaking(dt) {
   flow.t += dt; updateDive(dt);
@@ -753,12 +807,14 @@ function startRound() {
   const parts = flow.show.players.filter((p) => !p.out);
   G.runners = parts.map((p, i) => {
     const team = md.team ? md.teamOf(i) : null;
-    const r = new Runner({ i, isPlayer: p.isPlayer, equip: p.equip, team, name: p.name });
+    const r = new Runner({ i, isPlayer: p.isPlayer, isPlayer2: !!p.isPlayer2, equip: p.equip, team, name: p.name });
     r.part = p; const s = md.spawn(i, parts.length); r.reset(s.x, s.y ?? 0, s.z, s.facing ?? PI);
     if (md.bats) dress(r.model, md.forceBat ? { ...r.equip, bat: md.forceBat } : r.equip, { bat: true });
     return r;
   });
   G.player = G.runners.find((r) => r.isPlayer);
+  G.player2 = flow.local2 ? G.runners.find((r) => r.isPlayer2) || null : null;
+  if (G.player2) { ctl2.yaw = G.player2.facing + PI; camPos2.set(G.player2.pos.x, G.player2.pos.y + 4, G.player2.pos.z + 5); camLook2.copy(G.player2.pos); setTimeout(() => toast(t('Player 1: WASD + Space · Player 2: arrows + Enter'), 5), 1500); }
   if (md.id !== 'world' && G.player) { const b = useBuff(); if (b) { G.player.food = b.kind; setTimeout(() => toast(t('Food power for this match'), 2), 1500); } }
   const q = rd.q ?? (md.team ? null : 1);
   flow.q = md.team ? null : Math.min(q, G.runners.length - 1);
@@ -832,7 +888,7 @@ function beginPlay() {
 function cleanupRound() {
   if (flow.cine) { flow.cine = null; $('cine').hidden = true; }
   clearAbilities(); vfxClear(); $('abil').hidden = true;
-  for (const r of G.runners) r.dispose(); G.runners = []; G.player = null;
+  for (const r of G.runners) r.dispose(); G.runners = []; G.player = null; G.player2 = null;
   G.modeObj?.cleanup?.(); clearProjectiles(); G.level?.dispose(); G.level = null; G.modeObj = null;
   puffs.clear(); confetti.clear();
 }
@@ -852,7 +908,7 @@ G.eliminate = (r) => {
   const left = G.runners.filter((o) => !o.out).length;
   if (r.isPlayer) ann.say('outMe', { p: r.name }, 3); else if (left <= 3 && left > 1) ann.say('left', { n: left }, 2); else ann.say('out', { p: r.name }, 1);
   if (flow.q && left <= flow.q) setTimeout(() => G.endRound(), 900);
-  else if (r.isPlayer && flow.show.rounds.length) setTimeout(() => { if (!flow.done && G.player?.out) G.endRound(); }, 1800);
+  else if ((r.isPlayer || r.isPlayer2) && flow.show.rounds.length) setTimeout(() => { if (!flow.done && G.player?.out && (!flow.local2 || G.player2?.out)) G.endRound(); }, 1800);
 };
 G.endRound = () => {
   if (flow.done || !G.modeObj) return;
@@ -866,6 +922,7 @@ G.endRound = () => {
   const qset = new Set(qualified.map((r) => r.part));
   for (const p of flow.show.players) if (!p.out && !qset.has(p)) p.out = true;
   const me = flow.show.players[0], won = !me.out;
+  if (flow.local2 && flow.show.players[1]) { const p2 = flow.show.players[1]; setTimeout(() => toast(!p2.out ? t('Player 2 qualified!') : t('Player 2 is out'), 4), 600); }
   const last = flow.round === flow.show.rounds.length - 1;
   const isShow = flow.show.rounds.length > 1, crown = won && last && isShow;
   let earned = flow.coins + (won ? 40 : 10) + (won && last ? 150 : 0) + (crown ? 300 + 500 : 0);
@@ -1040,6 +1097,10 @@ function updateAbil() {
 for (const [id, k] of [['bAb', 'ab'], ['bUlt', 'ult']]) $(id).addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); ctl[k] = true; });
 function updateHud() {
   updateAbil(); updateStorm();
+  if (flow.local2 && G.player2) { // small name tags in each half
+    const md2 = G.modeObj, place = (r) => { if (r.out) return t('Out'); if (md2.kind === 'race' && md2.progress) { const o = G.runners.filter((x) => !x.out).sort((a, b) => (a.finished && b.finished ? a.place - b.place : a.finished ? -1 : b.finished ? 1 : md2.progress(b) - md2.progress(a))); return '#' + (o.indexOf(r) + 1); } return t('In'); };
+    $('tagP1').textContent = t('Player 1') + ' · ' + place(G.player); $('tagP2').textContent = t('Player 2') + ' · ' + place(G.player2);
+  }
   const md = G.modeObj, p = G.player; if (!md || !p) return;
   if (md.team && md.teams) { const h = md.hud(), col = { red: '#ff5a6e', blue: '#6fb0ff', green: '#4be37a', yellow: '#ffd23f' }; $('hRed').innerHTML = md.teams.slice(0, 2).map((k) => `<span style="color:${col[k]}">${h[k]}</span>`).join(' '); $('hBlue').innerHTML = md.teams.slice(2).map((k) => `<span style="color:${col[k]}">${h[k]}</span>`).join(' '); $('hTime').textContent = Math.max(0, Math.ceil(h.time)); }
   else if (md.team) { const h = md.hud(); $('hRed').textContent = h.red; $('hBlue').textContent = h.blue; $('hTime').textContent = Math.max(0, Math.ceil(h.time)); }
@@ -1146,7 +1207,7 @@ function stepRound(dt) {
   }
   const live = flow.state === 'play';
   for (const r of G.runners) {
-    if (live && !flow.done) { if (r.isPlayer && !G.autoPlayer) readPlayerInput(r); else think(r, dt); }
+    if (live && !flow.done) { if (r.isPlayer && !G.autoPlayer) readPlayerInput(r); else if (r.isPlayer2) readPlayer2Input(r); else think(r, dt); }
     else { r.input.x = r.input.z = 0; r.input.jump = r.input.dive = r.input.fire = false; if (r.isPlayer) ctl.jump = ctl.dive = ctl.fire = false; }
     r.update(dt);
   }
@@ -1306,7 +1367,8 @@ function frame(now = performance.now()) {
   toast.update(dt);
   if (flow.bannerT > 0) { flow.bannerT -= dt; if (flow.bannerT <= 0) show('banner', false); }
   updateGold(dt);
-  if (flow.state !== 'intro') renderScene(dt);
+  if (flow.state !== 'intro') { if (flow.local2 && G.player2 && (flow.state === 'count' || flow.state === 'play') && G.modeObj) { p2Cam(dt); renderSplit(dt); } else renderScene(dt); }
+  document.body.classList.toggle('split2', !!(flow.local2 && G.player2 && (flow.state === 'count' || flow.state === 'play')));
 }
 
 // ---------------------------------------------------------------- boot

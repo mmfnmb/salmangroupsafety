@@ -967,3 +967,13 @@ Storm Bolt is on!
 Press T or tap: Storm Bolt!
 Get hit to fill the storm
 Music
+Player 1
+Player 2
+Out
+In
+Player 1: WASD + Space · Player 2: arrows + Enter
+Player 2 qualified!
+Player 2 is out
+2 Players
+2 players on one screen: Player 1 WASD, Player 2 arrows
+One player

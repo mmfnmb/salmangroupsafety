@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <title>Bolt Dash</title>
+<meta name="claude:search" content="Bolt Dash is a bright 3D cartoon party game with physics. You race through obstacle courses, survive collapsing floors and play team games as a cute character called Bolt against bots, in a show of rounds such as Obstacle Dash, Hex Drop, Flying Chairs, Treasure Island, Moving Maze and Capture the Flag. You can dress Bolt, pick forms and skins, transform into Storm Bolt and build your own maps. It resembles Fall Guys style party games.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800;900&family=Lalezar&family=Cairo:wght@600;800;900&display=swap">
@@ -296,6 +297,17 @@ html[dir=rtl] svg:has(use[href="#i-back"]){transform:scaleX(-1)}
 #bStorm.on{background:#6f4fe8;color:#fff}
 #bStorm.wait{background:#ffd9d9}
 @keyframes stormPulse{from{transform:scale(1)}to{transform:scale(1.12)}}
+.chipbtn{align-self:flex-end;font-family:var(--body);font-weight:900;font-size:15px;padding:8px 14px;border-radius:999px;background:var(--paper);color:var(--ink-2);box-shadow:0 4px 0 rgba(33,18,74,.25);margin:0 0 8px auto;display:block}
+.chipbtn[aria-pressed="true"]{background:#ffd23f;color:var(--ink)}
+#splitLine{position:fixed;z-index:5;background:#fff;box-shadow:0 0 8px rgba(0,0,0,.45);pointer-events:none;display:none}
+body.split2 #splitLine{display:block}
+@media (min-aspect-ratio:1/1){#splitLine{left:calc(50% - 2px);top:0;bottom:0;width:4px}}
+@media (max-aspect-ratio:1/1){#splitLine{top:calc(50% - 2px);left:0;right:0;height:4px}}
+.ptag{position:fixed;z-index:5;font:900 14px var(--body,system-ui);background:rgba(33,18,74,.72);color:#fff;padding:4px 10px;border-radius:999px;pointer-events:none;display:none}
+body.split2 .ptag{display:block}
+body.split2 #bStorm{right:auto;left:14px}
+#tagP1{left:12px;bottom:12px}#tagP2{right:12px;bottom:12px}
+@media (max-aspect-ratio:1/1){#tagP1{left:12px;top:calc(50% - 34px);bottom:auto}#tagP2{right:12px;bottom:12px}}
 #abil{position:fixed;right:max(290px,calc(env(safe-area-inset-right,0px) + 264px));bottom:max(30px,env(safe-area-inset-bottom,0px));display:flex;flex-direction:row-reverse;align-items:flex-end;gap:12px;z-index:6;pointer-events:none}
 #abil button{pointer-events:auto;position:relative;width:58px;height:58px;border-radius:50%;border:0;background:var(--paper);color:var(--ink);display:grid;place-items:center;box-shadow:0 6px 0 rgba(33,18,74,.3);overflow:hidden}
 #abil button svg.i{position:relative;z-index:2;width:26px;height:26px}
@@ -556,6 +568,7 @@ html[dir=rtl] svg:has(use[href="#i-back"]){transform:scaleX(-1)}
       <button class="peek" id="peek"></button>
       <div class="modes" id="modes" hidden></div>
       <button class="modebtn" id="modeBtn"><img class="mimg" id="modeImg" alt="" hidden><div style="flex:1;min-width:0"><small>Mode</small><b id="modeName">The Show</b><em id="modeSub"></em></div><span class="chev">Change</span></button>
+      <button class="chipbtn" id="mp2Btn" aria-pressed="false">👥 <span>2 Players</span></button>
       <button class="play" id="playBtn"><svg class="i"><use href="#i-play"/></svg>Play</button>
     </div>
   </div>
@@ -636,6 +649,7 @@ html[dir=rtl] svg:has(use[href="#i-back"]){transform:scaleX(-1)}
   </div>
   <button class="btn" id="wAct" hidden></button>
   <div id="cine" hidden><div class="cbar top"></div><div class="cbar bot"></div><div class="cname"><small></small><b></b></div></div>
+  <div id="splitLine"></div><div class="ptag" id="tagP1"></div><div class="ptag" id="tagP2"></div>
   <button id="bStorm" hidden aria-label="Storm Bolt"><i></i><span>⚡</span><em>T</em></button>
   <div id="abil" hidden><button id="bAb" aria-label="Ability"><svg class="i"><use href="#i-target"/></svg><i></i><em>C</em></button><button id="bUlt" aria-label="Knockout"><svg class="i"><use href="#i-star"/></svg><i></i><em>V</em></button></div>
   <div class="keys" id="keys">WASD: run · Space: jump · Shift: dive · F or click: hit (hold to charge) · Drag: turn the camera · Q: push · G (hold): grab</div>

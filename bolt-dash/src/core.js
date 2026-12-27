@@ -289,6 +289,23 @@ export function applyQuality() {
 }
 // shared with the extra files that load later (world/gfx.js, world/life.js): they get three.js and the scene from here
 export const BD = (window.__BD = { THREE, hooks: [] });
+// split screen: the same scene drawn twice (left | right on a computer, top / bottom on a phone), without the post effects
+export const camera2 = new THREE.PerspectiveCamera(62, 1, 0.1, 900);
+export function renderSplit(dt = 0) {
+  stepTime(dt); skyU.time.value += dt; seaU.time.value += dt * (G.paused ? 0 : 1);
+  for (const h of BD.hooks) h(dt);
+  const w = innerWidth, h = innerHeight, vertical = w < h;
+  renderer.setScissorTest(true);
+  [camera, camera2].forEach((cam, i) => {
+    const vw = vertical ? w : Math.floor(w / 2), vh = vertical ? Math.floor(h / 2) : h, x = vertical ? 0 : i * vw, y = vertical ? (i === 0 ? h - vh : 0) : 0;
+    cam.aspect = vw / vh; cam.fov = vertical ? 74 : 62; cam.updateProjectionMatrix();
+    sky.position.copy(cam.position); motes.material.uniforms.center.value.copy(cam.position);
+    sea.position.x = Math.round(cam.position.x / 50) * 50; sea.position.z = Math.round(cam.position.z / 50) * 50;
+    renderer.setViewport(x, y, vw, vh); renderer.setScissor(x, y, vw, vh); renderer.render(scene, cam);
+  });
+  renderer.setScissorTest(false); renderer.setViewport(0, 0, w, h);
+  camera.aspect = w / h; camera.fov = vertical ? 74 : 62; camera.updateProjectionMatrix();
+}
 export function renderScene(dt = 0) {
   stepTime(dt); skyU.time.value += dt; seaU.time.value += dt * (G.paused ? 0 : 1);
   sky.position.copy(camera.position); motes.material.uniforms.center.value.copy(camera.position);
