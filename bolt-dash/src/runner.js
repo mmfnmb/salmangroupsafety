@@ -177,7 +177,7 @@ export class Runner {
       }
       if (!dive) {
         const perk = ITEM[this.equip?.back]?.perk;
-        let speed = RUN * (this.isPlayer ? (G.modeObj?.playerSpeed?.() ?? 1) : this.ai.speed) * (perk === 'speed' ? 1.1 : 1) * (this.perk === 'speed' ? 1.04 : 1) * (this.food === 'speed' ? 1.07 : this.food === 'slow' ? 0.92 : 1) * (this.slowT > 0 ? 0.4 : 1) * (G.modeObj?.speedMul || 1);
+        let speed = RUN * (this.isPlayer ? (G.modeObj?.playerSpeed?.() ?? 1) : this.ai.speed) * (perk === 'speed' ? 1.1 : 1) * (this.perk === 'speed' ? 1.04 : 1) * this.formMul * (this.food === 'speed' ? 1.07 : this.food === 'slow' ? 0.92 : 1) * (this.slowT > 0 ? 0.4 : 1) * (G.modeObj?.speedMul || 1);
         let tx = ix * speed + gvx + zx, tz = iz * speed + gvz + zz;
         if (this.boostT > 0) { tx += this.boostDir.x * 8; tz += this.boostDir.z * 8; if (Math.random() < dt * 25) puffs.emit({ pos: V(b.position.x, b.position.y + 0.3, b.position.z), vel: V(rand(-1, 1), rand(0.5, 1.5), rand(-1, 1)), life: 0.35, size: 0.14, drag: 2, color: 0xffd23f }); }
         const acc = (this.grounded ? (this.slipT > 0 ? 9 : GROUND_ACC) : AIR_ACC * (this.launchT > 0 ? 0.15 : 1)) * dt;
@@ -277,13 +277,15 @@ export class Runner {
     }
     return best;
   }
+  // Bolt's horned forms: +2% (horns) or +3% (horns + ears) to speed, hit and push
+  get formMul() { return this.equip?.form === 'both' ? 1.03 : this.equip?.form === 'horns' ? 1.02 : 1; }
   // Push: shove the player in front of you away
   doPush() {
     if (this.pushCd > 0) return; this.pushCd = this.perk === 'shove' ? 0.55 : 0.9; this.swing();
     if (this.isPlayer) G.modeObj?.onPush?.(this);
     const o = this.nearest(1.8); if (!o) return;
     const a = Math.atan2(o.pos.x - this.pos.x, o.pos.z - this.pos.z), v = o.body.velocity;
-    const pw = this.food === 'power' ? 13.5 : 11; v.x = Math.sin(a) * pw; v.z = Math.cos(a) * pw; v.y = Math.max(v.y, 3.5); o.grounded = false; o.stun(0.35);
+    const pw = (this.food === 'power' ? 13.5 : 11) * this.formMul; v.x = Math.sin(a) * pw; v.z = Math.cos(a) * pw; v.y = Math.max(v.y, 3.5); o.grounded = false; o.stun(0.35);
     fx.burst(V(o.pos.x, o.pos.y + 0.8, o.pos.z), 0xffffff, 10, 5); sfx.bat();
     if (o.grabbed?.grabbed === this) o.grabbed = null;
   }

@@ -181,6 +181,23 @@ export function gripModel(name, axis, grip, len) {
 }
 export const HAND = { p: [0, 0.05, 0.1], r: [0.55, 0, 0] }; // items point up and a little forward; swings rotate this frame
 
+// Bolt has three forms: "ears" (bunny ears, no horns), "horns" (the 3 horns, no ears, +2% speed) and "both" (horns and ears, +3% speed).
+// The horns are 3 separate pieces inside the Head_2 mesh; the "ears" form uses a copy of that geometry without them.
+const cleanHeads = new WeakMap();
+function headWithoutHorns(geo) {
+  if (cleanHeads.has(geo)) return cleanHeads.get(geo);
+  const P = geo.attributes.position, ix = geo.index, par = Array.from({ length: P.count }, (_, i) => i);
+  const find = (x) => { while (par[x] !== x) { par[x] = par[par[x]]; x = par[x]; } return x; };
+  const seen = new Map();
+  for (let i = 0; i < P.count; i++) { const k = Math.round(P.getX(i) * 1e6) + ',' + Math.round(P.getY(i) * 1e6) + ',' + Math.round(P.getZ(i) * 1e6); if (seen.has(k)) par[find(i)] = find(seen.get(k)); else seen.set(k, i); }
+  for (let t = 0; t < ix.count; t += 3) { const a = find(ix.getX(t)); par[find(ix.getX(t + 1))] = a; par[find(ix.getX(t + 2))] = a; }
+  const size = new Map(); for (let i = 0; i < P.count; i++) { const r = find(i); size.set(r, (size.get(r) || 0) + 1); }
+  let big = -1, bn = 0; for (const [r, n] of size) if (n > bn) { bn = n; big = r; }
+  const keep = []; for (let t = 0; t < ix.count; t += 3) if (find(ix.getX(t)) === big) keep.push(ix.getX(t), ix.getX(t + 1), ix.getX(t + 2));
+  const g = new THREE.BufferGeometry(); for (const k of Object.keys(geo.attributes)) g.setAttribute(k, geo.attributes[k]); g.setIndex(keep); g.boundingSphere = geo.boundingSphere; g.boundingBox = geo.boundingBox;
+  cleanHeads.set(geo, g); return g;
+}
+export const FORM_UNLOCK_LEVEL = 20;
 export function dress(model, equip, opts = {}) {
   const u = model.userData;
   // the other characters come as they are: no colours or clothes, but they hold the bat
@@ -198,6 +215,9 @@ export function dress(model, equip, opts = {}) {
   }
   u.equip = { ...equip };
   paint(model);
+  { const rb = ITEM[equip.skin]?.fx === 'rainbow';
+    if (rb && !u.rbU) { u.rbU = { on: { value: 1 }, t: { value: 0 } }; for (const k of ['Main', 'Main2']) if (u.mats[k]?.mat) rainbowBands(u.mats[k].mat, u.rbU); }
+    if (u.rbU) u.rbU.on.value = rb ? 1 : 0; }
   for (const slot of SLOTS) {
     const id = equip[slot] || null;
     if (u.acc[slot]?.id === id) continue;
@@ -209,8 +229,15 @@ export function dress(model, equip, opts = {}) {
     u.acc[slot] = { id, obj: attach(model, it.bone, o) };
   }
   // full-head items (the pumpkin) hide the ears
-  const noEars = SLOTS.some((sl) => ITEM[equip[sl]]?.noEars), inv = !!ITEM[equip.skin]?.invisible;
-  model.traverse((o) => { if (!o.isSkinnedMesh) return; if (/^Ears/.test(o.name)) o.visible = !noEars && !inv; else if (/^(Body|Head|Arms)/.test(o.name)) o.visible = !inv; });
+  const horns = equip.form === 'horns' || equip.form === 'both', noEars = equip.form === 'horns' || SLOTS.some((sl) => ITEM[equip[sl]]?.noEars), inv = !!ITEM[equip.skin]?.invisible;
+  model.traverse((o) => {
+    if (!o.isSkinnedMesh) return;
+    if (/^Ears/.test(o.name)) o.visible = !noEars && !inv;
+    else if (/^(Body|Head|Arms)/.test(o.name)) {
+      o.visible = !inv;
+      if (o.name === 'Head_2') { o.userData.fullGeo ||= o.geometry; o.geometry = horns ? o.userData.fullGeo : headWithoutHorns(o.userData.fullGeo); } // ears form hides the horns
+    }
+  });
   u.invisible = inv;
   holdItem(model, opts.bat && equip.bat ? 'bat:' + equip.bat : null);
 }
@@ -252,6 +279,19 @@ float gH(vec3 p){ return fract(sin(dot(p, vec3(12.9898,78.233,37.719))) * 43758.
   };
   mat.side = THREE.FrontSide; mat.needsUpdate = true;
 }
+// Rainbow skin: the body is painted in 7 big bands from the head down: red, pink, orange, yellow, green, blue, purple. It is a shader with an on/off switch, so changing to another skin simply switches it off.
+function rainbowBands(mat, U) {
+  mat.onBeforeCompile = (sh) => {
+    sh.uniforms.rbOn = U.on; sh.uniforms.rbT = U.t;
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vRH;').replace('#include <project_vertex>', '#include <project_vertex>\nvRH = ((modelMatrix * vec4(transformed, 1.0)).y - modelMatrix[3].y) / (length(modelMatrix[1].xyz) * 0.01);');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+varying float vRH; uniform float rbOn; uniform float rbT;
+vec3 rbCol(float i){ i = mod(i, 7.0); return i < 1.0 ? vec3(.92,.12,.15) : i < 2.0 ? vec3(1.,.42,.75) : i < 3.0 ? vec3(1.,.52,.06) : i < 4.0 ? vec3(1.,.85,.08) : i < 5.0 ? vec3(.16,.72,.28) : i < 6.0 ? vec3(.15,.46,1.) : vec3(.6,.25,.88); }`)
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+if (rbOn > 0.5) { float tt = clamp(vRH / 2.2, 0.0, 1.0); vec3 col = pow(rbCol(floor((1.0 - tt) * 6.999)), vec3(2.2)); diffuseColor.rgb = col; totalEmissiveRadiance += col * 0.06; }`);
+  };
+  mat.needsUpdate = true;
+}
 // the body becomes a window onto moving space: drifting nebula clouds, twinkling stars, a spinning galaxy and passing comets
 function cosmos(mat, tU) {
   mat.onBeforeCompile = (sh) => {
@@ -290,7 +330,7 @@ export function skinFx(model, dt, pos, opts = {}) {
     model.visible = !((t % 7) > 6.85);
     if (Math.random() < dt * (moving ? 22 : 8)) P.emit({ pos: at(rand(-0.5, 0.5), rand(0.2, 1.8), rand(-0.5, 0.5)), vel: V(0, 0.4, 0), life: 0.5, size: 0.1, color: BARS[Math.floor(Math.random() * 7)] });
   }
-  if (u.fx === 'rainbow') { const c = new THREE.Color().setHSL((t * 0.25) % 1, 0.85, 0.55); u.mats.Main?.mat.color.copy(c); if (Math.random() < dt * 10) P.emit({ pos: at(rand(-0.5, 0.5), rand(0.3, 1.8), rand(-0.5, 0.5)), vel: V(0, 0.6, 0), life: 0.6, size: 0.12, color: c.getHex() }); }
+  if (u.fx === 'rainbow') { if (u.rbU) u.rbU.t.value = t; const c = new THREE.Color().setHSL((t * 0.25) % 1, 0.85, 0.55); if (Math.random() < dt * 10) P.emit({ pos: at(rand(-0.5, 0.5), rand(0.3, 1.8), rand(-0.5, 0.5)), vel: V(0, 0.6, 0), life: 0.6, size: 0.12, color: c.getHex() }); }
   if (u.fx === 'crystal' && Math.random() < dt * 8) P.emit({ pos: at(rand(-0.6, 0.6), rand(0.2, 2), rand(-0.6, 0.6)), vel: V(0, 0.3, 0), life: 0.7, size: 0.1, color: 0xe8fbff });
   if (u.fx === 'lava' && Math.random() < dt * 14) P.emit({ pos: at(rand(-0.4, 0.4), rand(0.3, 1.5), rand(-0.4, 0.4)), vel: V(rand(-0.4, 0.4), rand(1, 2.5), rand(-0.4, 0.4)), life: rand(0.5, 0.9), size: rand(0.08, 0.15), color: [0xff4a10, 0xffb02e, 0xff7a1f][Math.floor(rand(0, 3))] });
   if (u.fx === 'galaxy' && Math.random() < dt * 12) P.emit({ pos: at(rand(-0.8, 0.8), rand(0.2, 2.2), rand(-0.8, 0.8)), vel: V(0, 0.2, 0), life: 0.9, size: rand(0.06, 0.12), color: [0xffffff, 0xbfa8ff, 0x8fd8ff][Math.floor(rand(0, 3))] });
@@ -350,7 +390,8 @@ export function randomEquip(withBat = true) {
   for (const slot of SLOTS) if (Math.random() < 0.4) e[slot] = pick(ACCS.filter((a) => a.slot === slot && !a.secret)).id;
   if (Math.random() < 0.3) e.pet = pick(PETS).id;
   if (withBat) e.bat = pick(BATS).id;
-  if (charsReady() && Math.random() < 0.45) e.char = pick(CHARS).id; // some bots are other characters
+  { const f = Math.random(); if (f < 0.15) e.form = 'horns'; else if (f < 0.22) e.form = 'both'; } // some bots have the faster forms
+  const pool = CHARS.filter((c) => !c.secret); if (charsReady() && pool.length && Math.random() < 0.45) e.char = pick(pool).id; // some bots are other characters
   return e;
 }
 

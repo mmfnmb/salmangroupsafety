@@ -1,5 +1,5 @@
 // Game flow: lobby menu, matchmaking, show rounds, HUD, camera, input, build mode.
-import { THREE, CANNON, M, G, V, PI, rand, pick, clamp, damp, $, IS_TOUCH, store, save, persist, sfx, toast, renderer, scene, camera, canvas, sky, sun, world, puffs, confetti, fx, loadAssets, place, instanced, SkeletonUtils, renderScene, applyQuality, loadExtras } from './core.js';
+import { applyTime, randomTime, THREE, CANNON, M, G, V, PI, rand, pick, clamp, damp, $, IS_TOUCH, store, save, persist, sfx, toast, renderer, scene, camera, canvas, sky, sun, world, puffs, confetti, fx, loadAssets, place, instanced, SkeletonUtils, renderScene, applyQuality, loadExtras } from './core.js';
 import { useAbility, abilitiesOn, abilityText, clearAbilities, CINE, cineTick } from './abilities.js';
 import { vfxUpdate, vfxClear } from './vfx.js';
 import { ann } from './announcer.js';
@@ -336,8 +336,14 @@ function lobbyCam(dt) {
   else { pos = narrow ? V(g.x + sway, g.y + 3.4, g.z + 8.6) : V(g.x + sway, g.y + 3.0, g.z + 7.6); look = narrow ? V(g.x, g.y + 1.55, g.z) : V(g.x, g.y + 2.1, g.z); }
   camPos.lerp(pos, 1 - Math.exp(-4 * dt)); camLook.lerp(look, 1 - Math.exp(-4 * dt));
   camera.position.copy(camPos); camera.lookAt(camLook);
+  // wardrobe / shop: the panel covers part of the screen, so slide the picture (and Bolt) into the free part, only while it is open
+  const panel = lobby.view === 'locker' ? document.querySelector('.locker')?.getBoundingClientRect() : null;
+  const gx = panel && !narrow ? -(panel.width / 2 + 6) : 0, gy = panel && narrow ? panel.height / 2 : 0, k = 1 - Math.exp(-7 * dt);
+  lobbyOff.x += (gx - lobbyOff.x) * k; lobbyOff.y += (gy - lobbyOff.y) * k;
+  if (Math.abs(lobbyOff.x) > 0.5 || Math.abs(lobbyOff.y) > 0.5) camera.setViewOffset(innerWidth, innerHeight, lobbyOff.x, lobbyOff.y, innerWidth, innerHeight); else if (camera.view?.enabled) camera.clearViewOffset();
   sun.position.set(g.x + 8, g.y + 18, g.z + 10); sun.target.position.copy(g);
 }
+const lobbyOff = { x: 0, y: 0 };
 
 // ---------------------------------------------------------------- skydive while looking for players
 const dive = { root: new THREE.Group(), hero: null, rig: null, clouds: [], chute: null, t: 0 };
@@ -452,6 +458,7 @@ async function openOv(kind) {
     T.textContent = t('Settings');
     const seg = (id, opts, cur) => `<div class="seg" id="${id}">${opts.map(([v, n]) => `<button data-v="${v}" aria-pressed="${String(v) === String(cur)}">${n}</button>`).join('')}</div>`;
     B.innerHTML = `<b>${t('Graphics')}</b>${seg('sQ', [['low', t('Light')], ['med', t('Medium')], ['high', t('Fantasy')]], save.quality)}
+      <b>${t('Frame rate')}</b>${seg('sF', [[30, '30'], [60, '60'], [0, t('No limit')]], save.fps)}
       <b>${t('Sound')}</b>${seg('sS', [['on', t('On')], ['off', t('Off')]], save.muted ? 'off' : 'on')}
       <b>${t('Announcer')}</b>${seg('sA', [['on', t('On')], ['off', t('Off')]], save.announcer !== false ? 'on' : 'off')}
       <div class="annRow"><button class="btn alt" id="sAT">${t('Test the announcer voice')}</button><small id="sAS"></small></div>
@@ -459,7 +466,7 @@ async function openOv(kind) {
       <b>${t('Language')}</b><select id="sLang">${LANGS.filter(([c]) => c === 'en' || (globalThis.__BD_LANG?.langs || {})[c]).map(([c, n]) => `<option value="${c}" ${c === LANG ? 'selected' : ''}>${n}</option>`).join('')}</select>
     <button class="btn alt" id="sIntro">${t('Watch the intro film again')}</button>`;
     const bind = (id, fn) => $(id).addEventListener('click', (e) => { const b = e.target.closest('[data-v]'); if (!b) return; fn(b.dataset.v); persist2(); sfx.click(); openOv('settings'); });
-    bind('sQ', (v) => { save.quality = v; applyQuality(); }); bind('sS', (v) => { save.muted = v === 'off'; }); bind('sC', (v) => { save.sens = parseFloat(v); }); bind('sA', (v) => { ann.set(v === 'on'); if (v === 'on') ann.say('quip', {}, 3); });
+    bind('sQ', (v) => { save.quality = v; applyQuality(); }); bind('sF', (v) => { save.fps = parseInt(v, 10) || 0; }); bind('sS', (v) => { save.muted = v === 'off'; }); bind('sC', (v) => { save.sens = parseFloat(v); }); bind('sA', (v) => { ann.set(v === 'on'); if (v === 'on') ann.say('quip', {}, 3); });
     $('sAT').addEventListener('click', () => { if (!ann.on) ann.set(true); ann.test(); setTimeout(showVoice, 2500); });
     const showVoice = () => ann.status().then((st) => { const el = $('sAS'); if (!el) return; el.textContent = { claude: t('Voice: Claude'), recorded: t('Voice: recorded commentators'), live: t('Voice: live AI voice on this device'), device: t('Voice: this device'), 'device-nolang': t('This device has no voice for this language'), off: t('Reading aloud is turned off for this game in its Permissions menu'), none: t('This device can\'t speak: captions only') }[st.kind] + (st.err && st.kind === 'claude' ? ' (' + st.err + ')' : ''); });
     showVoice();
@@ -582,7 +589,7 @@ function renderLocker() {
   const isShop = locker.mode === 'shop';
   $('lkTitle').textContent = isShop ? t('Shop') : t('Wardrobe');
   $('lkSub').textContent = isShop ? t('Today\'s deals, new every day') : t('Change your colour, dress up and pick your bat') + ' · ' + t('Drag your character to turn it around');
-  $('cats').hidden = isShop;
+  $('cats').hidden = isShop; renderForm();
   $('cats').innerHTML = CATS.map(([k, n]) => `<button data-cat="${k}" aria-pressed="${k === locker.cat}">${n}</button>`).join('');
   const list = lockerList();
   $('grid').innerHTML = !list.length ? `<p class="empty">${t('You bought everything! Come back tomorrow for new deals.')}</p>` : list.map((it) => {
@@ -600,6 +607,23 @@ function renderLocker() {
   $('buybar').hidden = !p;
   if (p) { $('buyName').textContent = p.desc && p.slot === 'back' ? p.name + ' · ' + p.desc : p.name; const can = save.coins >= p.price && !p.secret; $('buyBtn').disabled = !can; $('buyBtn').textContent = p.secret ? t('Code only') : can ? t('Buy for {n}', { n: p.price.toLocaleString('en') }) : t('Need {n} more', { n: (p.price - save.coins).toLocaleString('en') }); }
 }
+// Bolt's three forms: ears (normal), horns (+2% speed, level 20) and horns + ears (+3% speed, level 35)
+const FORMS = [['ears', 'Ears', 0, 0], ['horns', 'Horns', 20, 2], ['both', 'Horns + Ears', 35, 3]];
+const formThumbs = {};
+function renderForm() {
+  const el = $('formPick'); if (!el) return; el.hidden = locker.mode === 'shop';
+  const lvl = levelOf(save.xp).lvl, cur = save.equip.form || 'ears';
+  const pic = (id) => { const k = id + '|' + save.equip.skin; return THUMB.portrait ? (formThumbs[k] ||= THUMB.portrait({ ...save.equip, form: id === 'ears' ? undefined : id, bat: undefined })) : ''; };
+  el.innerHTML = `<h4>${t('Form')}</h4>` + FORMS.map(([id, name, need, bonus]) => { const locked = lvl < need;
+    return `<button data-form="${id}" aria-pressed="${cur === id}" class="${locked ? 'locked' : ''}"><img alt="" src="${pic(id)}">${locked ? `<span class="lk">🔒 ${t('Level {n}', { n: need })}</span>` : ''}<span>${t(name)}</span>${bonus ? `<small class="fb">🏃 +${bonus}%<br>💥 +${bonus}%<br>🤜 +${bonus}%</small>` : ''}</button>`; }).join('');
+}
+$('formPick').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-form]'); if (!b) return; sfx.click();
+  const f = FORMS.find((x) => x[0] === b.dataset.form);
+  if (levelOf(save.xp).lvl < f[2]) { toast(t('Reach level {n} to unlock this form', { n: f[2] }), 2); return; }
+  if (f[0] === 'ears') delete save.equip.form; else save.equip.form = f[0];
+  persist2(); heroDress(); renderForm(); refreshMenu(); fadeTo('Wave');
+});
 function heroPreview() { const e = {}; if (locker.preview) { const p = ITEM[locker.preview]; e[p.slot] = p.id; } heroDress(e); }
 $('cats').addEventListener('click', (e) => { const b = e.target.closest('[data-cat]'); if (!b) return; sfx.click(); locker.cat = b.dataset.cat; locker.preview = null; heroPreview(); renderLocker(); });
 $('grid').addEventListener('click', (e) => {
@@ -716,7 +740,7 @@ function roundMode(i) {
   return rd.m === 'custom' ? customMode(getMap()) : MODES[rd.m];
 }
 function startRound() {
-  loadExtras();
+  loadExtras(); applyTime(randomTime());
   const rd = flow.show.rounds[flow.round], md = roundMode(flow.round);
   show('mm', false); show('result', false); show('menu', false); dive.root.visible = false;
   cleanupRound();
@@ -965,7 +989,7 @@ $('rNext').addEventListener('click', () => {
 });
 $('rMenu').addEventListener('click', () => { sfx.click(); toMenu(); });
 function toMenu() {
-  ann.stop(); cleanupRound(); editor.close();
+  ann.stop(); cleanupRound(); editor.close(); applyTime('day');
   flow.state = 'menu'; lobby.view = 'play'; lobby.root.visible = true; dive.root.visible = false;
   for (const id of ['hud', 'result', 'pause', 'big', 'mm', 'intro', 'bui', 'banner', 'xhair']) show(id, false);
   show('menu', true); setTab('play'); refreshMenu();
@@ -1249,9 +1273,12 @@ function updateCine(dt) {
   for (const h of cineRay.intersectObjects(scene.children, true)) { let o = h.object; if (r.root === o || r.model === o) continue; let top = o; while (top.parent && top.parent !== scene && top.parent !== G.level?.root) top = top.parent; if (top === r.root || top.visible === false || c.own?.includes(top)) continue; top.visible = false; (c.hid ||= []).push(top); }
   if (c.t >= c.dur) { flow.cine = null; $('cine').hidden = true; for (const o of c.hid || []) o.visible = true; for (const o of c.own || []) if (!c.keepOwn?.includes(o)) o.removeFromParent(); r.model.position.y = 0; if (c.ry != null) r.model.rotation.y = c.ry; c.done(); }
 }
-function frame() {
+let lastFrameT = 0;
+function frame(now = performance.now()) {
   requestAnimationFrame(frame);
+  if (save.fps && now - lastFrameT < 1000 / save.fps - 2) return; lastFrameT = now; // frame-rate cap from the settings (0 = no limit)
   const dt = Math.min(clock.getDelta(), 1 / 20);
+  if (flow.state !== 'menu' && camera.view?.enabled) { camera.clearViewOffset(); lobbyOff.x = lobbyOff.y = 0; }
   if (flow.state === 'menu') { updateLobby(dt); lobbyCam(dt); }
   else if (flow.state === 'ceremony') updateCeremony(dt);
   else if (flow.state === 'mm') updateMatchmaking(dt);
@@ -1295,5 +1322,5 @@ translateDom();
   playIntro(false); initCommunity();
   // after the menu is up, quietly download the rest (the open world, the quality files, the radio); the films stream when you watch them
   setTimeout(backgroundLoad, 2500);
-  window.__boltdash = { lobby, G, flow, ctl, MODES, comm, setTab, save, camera, renderer, scene, render: (dt) => renderScene(dt), giveWeapon, startRound, startMatchmaking, toMenu, openBuild, editor, sim(sec, hook) { for (let i = 0; i < sec * 60; i++) { hook && hook(i / 60); if (flow.state === 'fly') { flow.flyT = 99; flyCam(1 / 60); } if (flow.cine) updateCine(1 / 60); else if (flow.state === 'count' || flow.state === 'play') { stepRound(1 / 60); playCam(1 / 60); } } } };
+  window.__boltdash = { applyTime, lobby, G, flow, ctl, MODES, comm, setTab, save, camera, renderer, scene, render: (dt) => renderScene(dt), giveWeapon, startRound, startMatchmaking, toMenu, openBuild, editor, sim(sec, hook) { for (let i = 0; i < sec * 60; i++) { hook && hook(i / 60); if (flow.state === 'fly') { flow.flyT = 99; flyCam(1 / 60); } if (flow.cine) updateCine(1 / 60); else if (flow.state === 'count' || flow.state === 'play') { stepRound(1 / 60); playCam(1 / 60); } } } };
 })();

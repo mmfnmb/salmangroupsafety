@@ -424,7 +424,7 @@ const ballClassic = {
     const reach = 1.5 + bat.reach * 0.38, fx_ = Math.sin(r.facing), fz = Math.cos(r.facing);
     const bp = this.ball.position, dx = bp.x - r.pos.x, dz = bp.z - r.pos.z, d = Math.hypot(dx, dz);
     if (d < reach + 0.9 && Math.abs(bp.y - r.pos.y - 0.9) < 1.6 && (dx * fx_ + dz * fz) / (d || 1) > 0.2) {
-      let pw = 8 + bat.power * 3.3 + (bat.special === 'legend' ? 2 : 0), up = 3;
+      let pw = (8 + bat.power * 3.3 + (bat.special === 'legend' ? 2 : 0)) * r.formMul, up = 3;
       if (bat.special === 'lob') up = 10; else if (bat.special === 'ground') { up = 0.5; pw *= 1.12; } else if (bat.special === 'bounce') up = 7;
       const k = r.isPlayer ? (r.batPower ?? 1) : rand(0.8, 1.15); pw *= k; up *= Math.min(1.25, 0.6 + k * 0.45);
       if (r.isPlayer && r.batPerfect) { fx.burst(V(bp.x, bp.y + 0.5, bp.z), 0x36e0a8, 26, 9); G.banner?.(t('PERFECT!'), true); }
@@ -440,7 +440,7 @@ const ballClassic = {
       const ox = o.pos.x - r.pos.x, oz = o.pos.z - r.pos.z, od = Math.hypot(ox, oz);
       const rr = bat.special === 'slam' ? 2.8 : reach;
       if (od < rr && (bat.special === 'slam' || (ox * fx_ + oz * fz) / (od || 1) > 0.3)) {
-        const k = 4 + bat.power * 1.6, dir = V(ox, 0, oz).normalize();
+        const k = (4 + bat.power * 1.6) * r.formMul, dir = V(ox, 0, oz).normalize();
         if (bat.special === 'stun') { o.stun(1.3); sfx.pan(); o.knock(dir.multiplyScalar(3).add(V(0, 3, 0)), false); }
         else if (bat.special === 'sticky') { o.slow(1.4); o.knock(dir.multiplyScalar(k).add(V(0, 5, 0))); }
         else if (bat.special === 'slip' || bat.special === 'banana') { o.slip(2); o.knock(dir.multiplyScalar(k).add(V(0, 5, 0))); }

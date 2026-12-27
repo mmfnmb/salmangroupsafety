@@ -103,6 +103,14 @@ img{max-width:100%}
 .modes button[aria-pressed="true"]{background:var(--lav);box-shadow:inset 0 0 0 3px var(--grape)}
 .modes button[disabled]{opacity:.5;cursor:default}
 /* locker */
+.formpick{position:fixed;inset-inline-end:16px;bottom:16px;max-width:calc(100vw - 32px);display:flex;gap:8px;align-items:stretch;background:var(--paper);padding:8px;border-radius:20px;box-shadow:0 6px 0 rgba(33,18,74,.22);z-index:6}
+.formpick h4{margin:0;align-self:center;font-family:var(--display);font-weight:400;font-size:15px;color:var(--ink-2);writing-mode:horizontal-tb;padding:0 4px}
+.formpick button{position:relative;width:84px;display:grid;justify-items:center;gap:1px;font-family:var(--body);font-weight:900;font-size:12px;padding:4px 4px 5px;border-radius:14px;background:var(--lav);color:var(--ink-2)}
+.formpick button[aria-pressed="true"]{outline:3px solid var(--ink);background:#fff}
+.formpick button.locked img{filter:grayscale(1) brightness(.75)}
+.formpick button img{width:62px;height:62px;object-fit:contain}
+.formpick .fb{font-size:10px;line-height:1.25;font-weight:900;color:#1c7a3d;text-align:center}
+.formpick .lk{position:absolute;top:4px;inset-inline-end:4px;background:var(--ink);color:var(--paper);border-radius:999px;font-size:10px;padding:2px 6px}
 .locker{position:absolute;inset-inline-start:0;top:0;bottom:0;width:min(420px,48vw);background:var(--paper);border-radius:24px;box-shadow:0 8px 0 rgba(33,18,74,.22);display:grid;grid-template-rows:auto auto auto 1fr auto;overflow:hidden;animation:slideIn .35s both}
 .locker header{padding:12px 16px 8px;background:repeating-linear-gradient(-45deg,var(--pink) 0 14px,#ff6aab 14px 28px);color:var(--paper)}
 .locker header h2{margin:0;font-family:var(--display);font-weight:400;font-size:32px;line-height:1.1;text-shadow:0 3px 0 var(--pink-d)}
@@ -431,6 +439,8 @@ html[dir=rtl] svg:has(use[href="#i-back"]){transform:scaleX(-1)}
   .go{width:100%}
   .play{font-size:44px}
   .locker{inset:auto 0 0 0;top:auto;width:auto;height:min(56vh,480px)}
+  .formpick{bottom:auto;top:10px;inset-inline-end:10px;padding:5px}
+  .formpick button{width:62px}.formpick button img{width:48px;height:48px}.formpick h4{display:none}
   .grid{grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px}
   .slots{grid-template-columns:repeat(5,minmax(0,58px));gap:6px}
   .icard{width:100%}
@@ -549,6 +559,7 @@ html[dir=rtl] svg:has(use[href="#i-back"]){transform:scaleX(-1)}
       <div class="grid" id="grid"></div>
       <div class="buybar" id="buybar" hidden><span id="buyName"></span><button class="btn" id="buyBtn">Buy</button></div>
     </div>
+    <div class="formpick" id="formPick" hidden></div>
   </div>
 
   <div class="view" id="vBuild" hidden>

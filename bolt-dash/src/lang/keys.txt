@@ -916,3 +916,11 @@ Reading aloud is turned off for this game in its Permissions menu
 This device can't speak: captions only
 Voice: recorded commentators
 Voice: live AI voice on this device
+Form
+Ears
+Horns
+Level {n}
+Reach level {n} to unlock this form
+Horns + Ears
+Frame rate
+No limit

@@ -34,11 +34,11 @@ export const save = {
   owned: store.get('owned', ['skin-blue', 'bat-golf']), equip: store.get('equip', { skin: 'skin-blue', bat: 'bat-golf' }),
   xp: store.get('xp', 0), gift: store.get('gift', false), daily: store.get('daily', null), maps: store.get('maps', null),
   name: store.get('name', 'Bolt'), stats: store.get('stats', { games: 0, rounds: 0, qual: 0, crowns: 0, earned: 0 }),
-  season: store.get('season', []), dailyRew: store.get('dailyRew', { day: '', streak: 0 }), sens: store.get('sens', 1), card: store.get('card', { pac: 50, sho: 50, pas: 50, ctl: 50 }), shadows: store.get('shadows', true), quality: store.get('quality', null),
+  season: store.get('season', []), dailyRew: store.get('dailyRew', { day: '', streak: 0 }), sens: store.get('sens', 1), card: store.get('card', { pac: 50, sho: 50, pas: 50, ctl: 50 }), shadows: store.get('shadows', true), quality: store.get('quality', null), fps: store.get('fps', 60), tod: store.get('tod', 'day'),
 };
 if (!save.owned.includes('bat-golf')) save.owned.push('bat-golf');
 if (!save.equip.bat) save.equip.bat = 'bat-golf';
-export const persist = () => { for (const k of ['coins', 'wins', 'owned', 'equip', 'xp', 'gift', 'daily', 'maps', 'muted', 'name', 'stats', 'season', 'dailyRew', 'sens', 'shadows', 'quality', 'card']) store.set(k, save[k]); };
+export const persist = () => { for (const k of ['coins', 'wins', 'owned', 'equip', 'xp', 'gift', 'daily', 'maps', 'muted', 'name', 'stats', 'season', 'dailyRew', 'sens', 'shadows', 'quality', 'fps', 'tod', 'card']) store.set(k, save[k]); };
 
 // ---------------------------------------------------------------- audio (synth)
 export const sfx = (() => {
@@ -112,27 +112,29 @@ export const camera = new THREE.PerspectiveCamera(62, 1, 0.1, 900);
 { const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = 0.3; }
 
 // dreamy sky: gradient, drifting aurora ribbons, twinkling stars and a soft sun halo
-export const skyU = { time: { value: 0 }, sunDir: { value: new THREE.Vector3(0.35, 0.55, -0.75).normalize() } };
+export const skyU = { time: { value: 0 }, sunDir: { value: new THREE.Vector3(0.35, 0.55, -0.75).normalize() },
+  uTop: { value: new THREE.Color(0.22, 0.33, 0.95) }, uMid: { value: new THREE.Color(0.45, 0.80, 1.0) }, uHor: { value: new THREE.Color(0.95, 0.92, 1.0) }, uLow: { value: new THREE.Color(0.55, 0.80, 1.0) },
+  uStars: { value: 1 }, uAur: { value: 1 }, uSunGlow: { value: 1 } };
 export const sky = (() => {
   const m = new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, fog: false, uniforms: skyU,
     vertexShader: 'varying vec3 vP; void main(){ vP = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
-    fragmentShader: `uniform float time; uniform vec3 sunDir; varying vec3 vP;
+    fragmentShader: `uniform float time; uniform vec3 sunDir; uniform vec3 uTop, uMid, uHor, uLow; uniform float uStars, uAur, uSunGlow; varying vec3 vP;
       float h21(vec2 p){ p = fract(p*vec2(123.34,456.21)); p += dot(p,p+45.32); return fract(p.x*p.y); }
       void main(){
         float h = vP.y;
-        vec3 top = vec3(0.22,0.33,0.95), mid = vec3(0.45,0.80,1.0), hor = vec3(0.95,0.92,1.0), low = vec3(0.55,0.80,1.0);
+        vec3 top = uTop, mid = uMid, hor = uHor, low = uLow;
         vec3 c = h > 0.0 ? mix(mix(hor, mid, smoothstep(0.0,0.18,h)), top, smoothstep(0.18,0.85,h)) : mix(hor, low, smoothstep(0.0,-0.35,h));
         // aurora ribbons
         float a = sin(vP.x*3.0 + time*0.15 + sin(vP.z*2.0+time*0.1)*1.5) * 0.5 + 0.5;
         float band = smoothstep(0.25,0.55,h) * (1.0 - smoothstep(0.55,0.9,h));
-        c += band * a * mix(vec3(0.25,1.0,0.75), vec3(0.85,0.45,1.0), sin(vP.z*2.5+time*0.2)*0.5+0.5) * 0.35;
+        c += band * a * mix(vec3(0.25,1.0,0.75), vec3(0.85,0.45,1.0), sin(vP.z*2.5+time*0.2)*0.5+0.5) * 0.35 * uAur;
         // stars
         vec2 g = floor(vec2(atan(vP.z, vP.x)*90.0, h*90.0)); float st = step(0.985, h21(g)) * smoothstep(0.35,0.9,h);
-        c += st * (0.6 + 0.4*sin(time*3.0 + h21(g+3.1)*40.0)) * vec3(1.0,0.95,0.85);
+        c += st * uStars * (0.6 + 0.4*sin(time*3.0 + h21(g+3.1)*40.0)) * vec3(1.0,0.95,0.85);
         // sun halo
         float sd = max(dot(normalize(vP), sunDir), 0.0);
-        c += vec3(1.0,0.85,0.6) * (pow(sd, 400.0)*4.0 + pow(sd, 18.0)*0.45);
+        c += vec3(1.0,0.85,0.6) * (pow(sd, 400.0)*4.0 + pow(sd, 18.0)*0.45) * uSunGlow;
         gl_FragColor = vec4(c, 1.0);
       }`,
   });
@@ -198,6 +200,53 @@ const grade = new ShaderPass({
 });
 composer.addPass(grade);
 composer.addPass(new OutputPass());
+// ---------------------------------------------------------------- times of day
+// each preset sets the sky, fog, sun / sky / rim lights and exposure. 'dawn' (night -> morning) and 'dusk' (day -> night)
+// blend slowly from one preset to another while the match runs.
+const C = (h) => new THREE.Color(h);
+const P = (o) => o;
+export const TIMES = {
+  day:       P({ top: 0x819bf9, mid: 0xb3e7ff, hor: 0xf9f6ff, low: 0xc4e7ff, fog: 0xbfe6ff, fn: 150, ff: 420, hs: 0xfffaf0, hg: 0xa8e6a0, hi: 1.35, sc: 0xfff0dc, si: 2.6, rc: 0xffd8ec, ri: 0.7, ex: 1.2, stars: 1, aur: 1, glow: 1, dir: [0.35, 0.55, -0.75] }),
+  morning:   P({ top: 0x4c8ff0, mid: 0x9fd6ff, hor: 0xffe3c4, low: 0xcdeaff, fog: 0xd6ecff, fn: 120, ff: 380, hs: 0xfff0dc, hg: 0xb9e3a6, hi: 1.25, sc: 0xffe0b0, si: 2.3, rc: 0xffd2bd, ri: 0.6, ex: 1.15, stars: 0.1, aur: 0.15, glow: 1.4, dir: [0.8, 0.3, -0.5] }),
+  noon:      P({ top: 0x1f63ff, mid: 0x5fbaff, hor: 0xe6f4ff, low: 0x93d6ff, fog: 0xc2e8ff, fn: 170, ff: 460, hs: 0xffffff, hg: 0xa6e29a, hi: 1.5, sc: 0xfffbf0, si: 3.1, rc: 0xe8f0ff, ri: 0.5, ex: 1.25, stars: 0, aur: 0, glow: 0.8, dir: [0.1, 0.98, -0.1] }),
+  asr:       P({ top: 0x4a6fe0, mid: 0x8fc6f0, hor: 0xffe2b0, low: 0xb6dcf5, fog: 0xe7e2cf, fn: 130, ff: 400, hs: 0xffeed2, hg: 0xb0d79a, hi: 1.25, sc: 0xffd28a, si: 2.5, rc: 0xffc8a0, ri: 0.65, ex: 1.18, stars: 0, aur: 0.1, glow: 1.3, dir: [-0.6, 0.45, -0.6] }),
+  sunset:    P({ top: 0x3a2a8a, mid: 0xc4578c, hor: 0xffa24a, low: 0xe9876a, fog: 0xf0a77c, fn: 90, ff: 340, hs: 0xffc190, hg: 0x8a9a7a, hi: 1.05, sc: 0xff8a3a, si: 2.2, rc: 0xff6fa0, ri: 0.9, ex: 1.1, stars: 0.35, aur: 0.5, glow: 2.2, dir: [-0.85, 0.12, -0.5] }),
+  night:     P({ top: 0x050a28, mid: 0x0d1a52, hor: 0x2c3a86, low: 0x0a1238, fog: 0x0e1a44, fn: 60, ff: 300, hs: 0x6f86d8, hg: 0x1a2a4a, hi: 0.75, sc: 0xaac4ff, si: 1.0, rc: 0x8a6bff, ri: 0.9, ex: 1.0, stars: 3.0, aur: 1.6, glow: 0.35, dir: [-0.4, 0.7, 0.55] }),
+};
+TIMES.dawn = { from: 'night', to: 'morning', secs: 70 };
+TIMES.dusk = { from: 'noon', to: 'night', secs: 70 };
+export const TIME_IDS = ['day', 'morning', 'noon', 'asr', 'sunset', 'night', 'dawn', 'dusk'];
+const tmpC = new THREE.Color();
+let tod = { id: 'day', p: 1, a: null, b: null, secs: 1 };
+function lerpHex(out, ha, hb, k) { return out.copy(C(ha)).lerp(C(hb), k); }
+function setPreset(A, B, k) {
+  const m = (x, y) => x + (y - x) * k;
+  lerpHex(skyU.uTop.value, A.top, B.top, k); lerpHex(skyU.uMid.value, A.mid, B.mid, k); lerpHex(skyU.uHor.value, A.hor, B.hor, k); lerpHex(skyU.uLow.value, A.low, B.low, k);
+  skyU.uStars.value = m(A.stars, B.stars); skyU.uAur.value = m(A.aur, B.aur); skyU.uSunGlow.value = m(A.glow, B.glow);
+  skyU.sunDir.value.set(m(A.dir[0], B.dir[0]), m(A.dir[1], B.dir[1]), m(A.dir[2], B.dir[2])).normalize();
+  lerpHex(scene.fog.color, A.fog, B.fog, k); scene.fog.near = m(A.fn, B.fn); scene.fog.far = m(A.ff, B.ff);
+  lerpHex(hemi.color, A.hs, B.hs, k); lerpHex(hemi.groundColor, A.hg, B.hg, k); hemi.intensity = m(A.hi, B.hi);
+  lerpHex(sun.color, A.sc, B.sc, k); sun.intensity = m(A.si, B.si);
+  lerpHex(rim.color, A.rc, B.rc, k); rim.intensity = m(A.ri, B.ri);
+  renderer.toneMappingExposure = m(A.ex, B.ex);
+}
+// applyTime('night'), applyTime('random') ... returns the preset id it ended up using
+export function applyTime(id) {
+  if (id === 'random' || !TIMES[id]) id = id === 'random' ? TIME_IDS[Math.floor(Math.random() * TIME_IDS.length)] : 'day';
+  const T = TIMES[id];
+  if (T.from) { tod = { id, p: 0, a: TIMES[T.from], b: TIMES[T.to], secs: T.secs }; setPreset(tod.a, tod.b, 0); }
+  else { tod = { id, p: 1, a: T, b: T, secs: 1 }; setPreset(T, T, 1); }
+  return id;
+}
+export const currentTime = () => tod.id;
+// each round gets a random time of day. The ordinary ones are fixed for the whole round; dawn and dusk (which slowly change) are rare.
+export function randomTime() {
+  const r = Math.random();
+  if (r < 0.04) return 'dawn'; if (r < 0.08) return 'dusk';
+  return ['day', 'day', 'morning', 'noon', 'asr', 'sunset', 'night'][Math.floor(Math.random() * 7)];
+}
+function stepTime(dt) { if (tod.p < 1 && !G.paused) { tod.p = Math.min(1, tod.p + dt / tod.secs); setPreset(tod.a, tod.b, tod.p * tod.p * (3 - 2 * tod.p)); } }
+
 export function applyQuality() {
   const q = QUALITY[save.quality] || QUALITY.med;
   renderer.setPixelRatio(Math.min(devicePixelRatio, q.pr));
@@ -209,7 +258,7 @@ export function applyQuality() {
 // shared with the extra files that load later (world/gfx.js, world/life.js): they get three.js and the scene from here
 export const BD = (window.__BD = { THREE, hooks: [] });
 export function renderScene(dt = 0) {
-  skyU.time.value += dt; seaU.time.value += dt * (G.paused ? 0 : 1);
+  stepTime(dt); skyU.time.value += dt; seaU.time.value += dt * (G.paused ? 0 : 1);
   sky.position.copy(camera.position); motes.material.uniforms.center.value.copy(camera.position);
   sea.position.x = Math.round(camera.position.x / 50) * 50; sea.position.z = Math.round(camera.position.z / 50) * 50;
   for (const h of BD.hooks) h(dt); // the extra quality files (world/gfx.js, world/life.js) hook in here
@@ -224,6 +273,7 @@ export function resize() {
 }
 addEventListener('resize', resize);
 applyQuality();
+applyTime('day');
 
 // ---------------------------------------------------------------- assets
 const Q = ['Character', 'Bouncer', 'Hazard_Saw', 'Hazard_Cylinder', 'SpikyBall', 'Cannon', 'Cannonball', 'Goal_Flag', 'Coin', 'Star',

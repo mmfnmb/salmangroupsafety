@@ -7,6 +7,8 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { t } from './i18n.js';
 
 // tier: 1 common, 2 rare, 3 epic, 4 legendary
+// The 20 ready-made KayKit characters were removed from the game on the owner's request: Bolt is the only playable character
+// (plus the owner's own secret one). The list is kept in git history (and in private/ if we ever want them back).
 export const CHARS = [
   { id: 'ch-clown', file: 'Clown', name: t('Clown'), tier: 3, price: 6000 },
   { id: 'ch-robot', file: 'Robot_One', name: t('Robot'), tier: 3, price: 6000 },
@@ -30,7 +32,7 @@ export const CHARS = [
   { id: 'ch-vet', file: 'Survivalist', name: t('Veteran'), tier: 1, price: 1500 },
   // the game owner's own character: made to look like him (big curly black hair, grey-green hoodie with a black X, black joggers)
   { id: 'ch-me', file: 'Me', name: t('The Owner'), tier: 4, price: 0, secret: true, hair: true },
-];
+].filter((c) => c.secret);
 export const CHAR = Object.fromEntries(CHARS.map((c) => [c.id, c]));
 export const TIER = () => [null, t('Common'), t('Rare'), t('Epic'), t('Legendary')];
 export const charThumb = (id) => (globalThis.__BD_CHARTHUMBS || {})[CHAR[id]?.file] || '';

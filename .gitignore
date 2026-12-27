@@ -2,3 +2,4 @@ bolt-dash/dist/world/
 __pycache__/
 *.pyc
 world/videos/shorts/
+bolt-dash/private/
