@@ -313,7 +313,7 @@ export const story = {
   // a straight bridge of wooden planks between two points at height y
   bridge(xa, za, xb, zb, y, opts = {}) {
     const L = this.L, len = Math.hypot(xb - xa, zb - za), a = Math.atan2(xb - xa, zb - za), step = 6 * this.u * 0.98, n = Math.max(1, Math.round(len / step));
-    const list = []; for (let i = 0; i < n; i++) { const k = (i + 0.5) / n; list.push({ x: xa + (xb - xa) * k, y: y - this.u * 0.5, z: za + (zb - za) * k, ry: a, s: KS() }); } // the planks are half a unit thick: their top is exactly where you walk
+    const list = []; for (let i = 0; i < n; i++) { const k = (i + 0.5) / n; list.push({ x: xa + (xb - xa) * k, y: y - this.u * 0.5, z: za + (zb - za) * k, ry: a + PI / 2, s: KS() }); } // the plank's long side runs along the bridge // the planks are half a unit thick: their top is exactly where you walk
     const reg = opts.region ? regionMats(L, opts.region) : null;
     const { meshes } = instanced(opts.model || 'kk/floor_wood_2x6', list, L.root); if (reg) for (const m of meshes) m.material = darkMat(reg, m.material);
     const w = (opts.w || 2) * this.u / 2, b = L.box((xa + xb) / 2, y - this.u * 0.15, (za + zb) / 2, w, this.u * 0.15, len / 2, { ry: a });
