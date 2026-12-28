@@ -165,7 +165,7 @@ const race = {
     // the long straight going left
     L.pendulum(-16, -70, 0, 'z/Wrecking_Ball', { dir: 'z', amp: 1.1, sp: 1.7, ph: 0, s: 1.4 });
     L.pendulum(-24, -70, 0, 'z/Wrecking_Ball', { dir: 'z', amp: 1.1, sp: 1.7, ph: 2, s: 1.4 });
-    L.seesaw(-37, -70, 0, 'x', 14.5);
+    L.seesaw(-37, -67.4, 0, 'x', 14.5); L.seesaw(-37, -72.6, 0, 'x', 14.5);   // two seesaws side by side over the gap
     L.roller(-54, -70, 0, 'z', 14, 2.0);
     L.fan(-62, -63, 0, 0, -1, 6, 13, 8);
     for (const z of [-66, -70, -74]) L.coin(-49, 1, z);
@@ -231,7 +231,10 @@ const race = {
     let w = this.wp[ai.wpi];
     for (let k = 0; k < 4 && Math.hypot(w.x - p.x, w.z - p.z) < 6; k++) { ai.wpi = (ai.wpi + 1) % this.wp.length; w = this.wp[ai.wpi]; }
     ai.laneT -= dt; if (ai.laneT < 0) { ai.lane = clamp(ai.lane + rand(-3, 3), -4.5, 4.5); ai.laneT = rand(1.5, 3.5); }
-    const lx = -w.dz * ai.lane, lz = w.dx * ai.lane;
+    let lane = ai.lane;
+    // over the seesaw gap: stay in the middle of one of the two seesaws
+    if (p.x < -25 && p.x > -46 && Math.abs(p.z + 70) < 8) lane = lane >= 0 ? 2.6 : -2.6;
+    const lx = -w.dz * lane, lz = w.dx * lane;
     // dodge saws and spike blocks near the path
     for (const s of G.level.saws.concat(G.level.spikes)) { const d = Math.hypot(s.body.position.x - p.x, s.body.position.z - p.z); if (d < 4) return { x: p.x + (p.x - s.body.position.x) * 2 + w.dx * 3, z: p.z + (p.z - s.body.position.z) * 2 + w.dz * 3 }; }
     return { x: w.x + lx, z: w.z + lz };

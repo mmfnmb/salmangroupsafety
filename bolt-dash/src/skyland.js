@@ -65,7 +65,8 @@ export function skyland(L, z0, z1, spread = 30, opts = {}) {
   const lite = save.quality === 'low';   // weak phones: fewer islands and clouds
   const rocks = [], tops = [], trees = { 'kn/pf-tree': [], 'kn/pf-tree-pine': [], 'kn/cf-tree': [], 'kn/cf-tree-large': [] }, flowers = { 'kn/pf-flowers': [], 'kn/pf-mushrooms': [], 'kn/pf-flowers-tall': [], 'kn/pf-grass': [] };
   // 1. earth and rock under every floor
-  for (const f of floorsOf(L)) {
+  const fl = floorsOf(L), near = (x, z, pad) => fl.some((f) => Math.abs(x - f.x) < f.hx + pad && Math.abs(z - f.z) < f.hz + pad);
+  for (const f of fl) {
     const h = Math.min(26, Math.max(5, Math.max(f.hx, f.hz) * 0.55));
     rocks.push({ x: f.x, y: f.bottom + 0.02, z: f.z, sx: f.hx * 0.995, sy: h, sz: f.hz * 0.995 });
   }
@@ -77,6 +78,13 @@ export function skyland(L, z0, z1, spread = 30, opts = {}) {
   }
   const bigs = opts.towers || [[-50, (z0 + z1) / 2, 3], [55, Math.min(z0, z1) + 20, 3.4], [-40, Math.min(z0, z1) - 20, 3.6]];
   for (const [x, z] of bigs) isl.push({ x: x + Math.sign(x || 1) * 8, y: rand(-10, -4), z, r: rand(11, 14), big: true });
+  // (a map that is not round x = 0, like the looping race: move islands off the track, and keep the ones near it low)
+  for (const s of isl) {
+    const sd = Math.sign(s.x) || 1;
+    for (let k = 0; k < 6 && near(s.x, s.z, s.r + 4); k++) s.x += sd * 14;
+    if (near(s.x, s.z, s.r + 4)) s.skip = true; else if (near(s.x, s.z, s.r + 22)) s.y = Math.min(s.y, -9);
+  }
+  for (let k = isl.length - 1; k >= 0; k--) if (isl[k].skip) isl.splice(k, 1);
   const pickBig = [['kn/mg-castle', 11], ['kn/mg-windmill', 8], ['kn/mg-castle', 11], ['kn/mg-structure-windmill', 7]];
   isl.forEach((s, i) => {
     tops.push({ x: s.x, y: s.y, z: s.z, sx: s.r, sy: 0.9, sz: s.r, ry: rand(0, 6) });
@@ -101,18 +109,20 @@ export function skyland(L, z0, z1, spread = 30, opts = {}) {
   for (let i = 0; i < (lite ? 12 : 34); i++) low.push({ x: pick([-1, 1]) * rand(0, 150), y: rand(-46, -28), z: rand(Math.min(z0, z1) - 90, Math.max(z0, z1) + 80), s: rand(5, 10), ry: rand(0, 6) });
   ['Cloud_1', 'Cloud_2', 'Cloud_3'].forEach((n, k) => { if (M[n]) L.inst(n, [...up, ...low].filter((_, i) => i % 3 === k), false); });
   // 4. party balloons bobbing in the air round the map
-  balloons(L, z0, z1, spread, lite ? 10 : 22);
+  balloons(L, z0, z1, spread, lite ? 10 : 22, near);
 }
 
 const BCOL = [0xff4d4d, 0xff9a3d, 0xffd93d, 0x5fd35f, 0x4db8ff, 0x7a6bff, 0xc86bff];
 let bGeo = null, sGeo = null, bMat = null, sMat = null;
-export function balloons(L, z0, z1, spread = 30, n = 22) {
+export function balloons(L, z0, z1, spread = 30, n = 22, near = () => false) {
   bGeo ||= new THREE.SphereGeometry(1, 16, 12); sGeo ||= new THREE.CylinderGeometry(0.03, 0.03, 3.5, 4);
   bMat ||= new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.3, metalness: 0.05 }); sMat ||= new THREE.MeshBasicMaterial({ color: 0xffffff });
   const bm = new THREE.InstancedMesh(bGeo, bMat, n), sm = new THREE.InstancedMesh(sGeo, sMat, n), c = new THREE.Color(), list = [];
   for (let k = 0; k < n; k++) {
     bm.setColorAt(k, c.setHex(BCOL[k % BCOL.length]));
-    list.push({ x: pick([-1, 1]) * rand(spread + 2, spread + 34), y: rand(2, 22), z: rand(Math.min(z0, z1) - 20, Math.max(z0, z1) + 20), ph: rand(0, 6) });
+    const b = { x: pick([-1, 1]) * rand(spread + 2, spread + 34), y: rand(2, 22), z: rand(Math.min(z0, z1) - 20, Math.max(z0, z1) + 20), ph: rand(0, 6) };
+    for (let j = 0; j < 6 && near(b.x, b.z, 4); j++) b.x += Math.sign(b.x) * 10;   // never right over the track
+    list.push(b);
   }
   bm.frustumCulled = sm.frustumCulled = false; L.root.add(bm, sm);
   const o = new THREE.Object3D(), put = (tt) => {
