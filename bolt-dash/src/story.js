@@ -6,6 +6,7 @@
 // both in separate packs (world/*.pack.txt) that load only when you start the story.
 import { THREE, CANNON, M, G, V, PI, rand, pick, clamp, damp, $, scene, sfx, fx, toast, save, persist, place, instanced, puffs, confetti, hemi, sun, applyTime, TIMES, world, matGround, G_STATIC, G_RUNNER, G_BALL, G_PROJ, SkeletonUtils, camera } from './core.js';
 import { storyscape } from './storyscape.js';
+import { floorSlab } from './floorskin.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { LANG } from './i18n.js';
 import { Level } from './level.js';
@@ -269,7 +270,7 @@ export const story = {
     // metres per KayKit unit, measured from the 1x1x1 block
     const b = bbox(M['kk/platform_1x1x1_blue'].scene).getSize(V()); st()._ks = 1.6 / b.x; this.u = 1.6;
     this.dark = 1; // how dark the whole world still is (0..1)
-    const ch = CHAPTERS[this.chapter] || CHAPTERS[1]; this.ch = ch; ch.build.call(this, L);
+    const ch = CHAPTERS[this.chapter] || CHAPTERS[1]; this.ch = ch; this.skin = null; ch.build.call(this, L);
     storyscape(L, CHAPTERS[this.chapter] ? this.chapter : 1); // the world's own look far around it (and rock under every island)
     this.arrow = place('Arrow', 0, -50, 0, 1.05, 0, L.root); { const g = new THREE.Group(); const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.9, 40, 14, 1, true), new THREE.MeshBasicMaterial({ color: 0xffd23f, transparent: true, opacity: 0.18, depthWrite: false, side: THREE.DoubleSide })); beam.position.y = 20;
       const ring = new THREE.Mesh(new THREE.RingGeometry(1.4, 1.75, 6), new THREE.MeshBasicMaterial({ color: 0xffe066, transparent: true, opacity: 0.8, depthWrite: false, side: THREE.DoubleSide })); ring.rotation.x = -PI / 2; ring.position.y = 0.12;
@@ -359,8 +360,11 @@ export const story = {
   island(x0, z0, nx, nz, y, opts = {}) {
     const L = this.L, T = 6 * this.u, list = [[], []];
     for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) list[(i + j) % 2].push({ x: x0 + (i + 0.5) * T, y: y - this.u, z: z0 + (j + 0.5) * T, s: KS() });
-    const cols = opts.colors || ['blue', 'yellow'], reg = opts.region ? regionMats(L, opts.region) : null;
-    cols.forEach((c, k) => { if (!list[k].length) return; const { group, meshes } = instanced('kk/platform_6x6x1_' + c, list[k], L.root); if (reg) { for (const m of meshes) m.material = darkMat(reg, m.material); (reg.objs ||= []).push(group); } });
+    const cols = opts.colors || ['blue', 'yellow'], reg = opts.region ? regionMats(L, opts.region) : null, skin = opts.skin || this.skin;
+    if (skin) { // the world's own ground (grass, snow, stones, sand, planks, metal)
+      const m = floorSlab(skin, x0, z0, nx * T, nz * T, y, this.u, T); L.root.add(m);
+      if (reg) { m.material = m.material.map((x) => darkMat(reg, x)); (reg.objs ||= []).push(m); }
+    } else cols.forEach((c, k) => { if (!list[k].length) return; const { group, meshes } = instanced('kk/platform_6x6x1_' + c, list[k], L.root); if (reg) { for (const m of meshes) m.material = darkMat(reg, m.material); (reg.objs ||= []).push(group); } });
     L.box(x0 + nx * T / 2, y - this.u / 2, z0 + nz * T / 2, nx * T / 2, this.u / 2, nz * T / 2);
     if (reg) for (let k = 0; k < Math.ceil(nx * nz / 3); k++) this.goo(reg, x0 + rand(0.1, 0.9) * nx * T, y + 0.04, z0 + rand(0.1, 0.9) * nz * T, rand(1.6, 3.4));
     return { x0, z0, x1: x0 + nx * T, z1: z0 + nz * T, y };
@@ -1025,7 +1029,7 @@ CHAPTERS[2] = {
     { id: 'boss', hidden: true, show() { return this.bossOpen; }, name: S('The heart of the forest', 'قلب الغابة'), desc: S('The forest king waits for you in the north.', 'ملك الغابة مستنيك في الشمال.'), where() { return this.throne; } },
   ],
   build(L) {
-    const T = 6 * this.u; this.T = T;
+    const T = 6 * this.u; this.T = T; this.skin = 'grass';
     // the old grove (start)
     this.island(-3 * T, -3 * T, 6, 6, 0, { region: 'grove', colors: ['green', 'green'] });
     this.island(-T, 3 * T, 2, 1, 0, { colors: ['green', 'yellow'] }); // where you arrive (clean)
@@ -1141,7 +1145,7 @@ function themed(cfg) {
     spawn() { return { x: 0, y: 0, z: 3 * 9.6, facing: PI }; },
     missions: cfg.missions,
     build(L) {
-      const T = 6 * this.u; this.T = T; this.cfg = cfg; const C = cfg.colors;
+      const T = 6 * this.u; this.T = T; this.cfg = cfg; const C = cfg.colors; this.skin = cfg.floor || null;
       if (cfg.sky) { TIMES['sky' + cfg.n] = { ...TIMES.storyNight, ...cfg.sky }; applyTime('sky' + cfg.n); }
       this.island(-3.5 * T, -3.5 * T, 7, 7, 0, { region: 'hub', colors: C });
       this.island(-T, 3.5 * T, 2, 1, 0, { colors: C });
@@ -1149,7 +1153,7 @@ function themed(cfg) {
       this.places = {};
       cfg.regions.forEach((rg) => {
         const a = rg.a, R = rg.r * T, cx = Math.sin(a) * R, cz = -Math.cos(a) * R, nw = rg.w || 6, nd = rg.d || 6, w = nw * T, d = nd * T, y = rg.y || 0;
-        this.island(cx - w / 2, cz - d / 2, nw, nd, y, { region: rg.id, colors: rg.colors || C });
+        this.island(cx - w / 2, cz - d / 2, nw, nd, y, { region: rg.id, colors: rg.colors || C, skin: rg.floor });
         const hx = Math.sin(a) * 3.5 * T, hz = -Math.cos(a) * 3.5 * T, ex = cx - Math.sin(a) * Math.min(w, d) / 2, ez = cz + Math.cos(a) * Math.min(w, d) / 2;
         this.bridge(hx, hz, ex, ez, Math.min(y, 0), { region: rg.id });
         // cracking ice: pieces of this bridge sink for a moment when you step on them
@@ -1235,7 +1239,7 @@ function fakeKing(name, gift, thanks) {
 const MINI = (model, name, lines, thanks, hp = 6) => ({ model, name, lines, thanks, hp });
 // Ice Land
 CHAPTERS[3] = themed({
-  n: 3, title: S('Chapter 3: Ice Land', 'الفصل 3: أرض الجليد'), colors: ['blue', 'blue'], bossR: 15, blobs: ['k/pet-Birb', 'k/pet-Pigeon', 'k/pet-Dog', 'k/pet-GreenBlob'],
+  n: 3, title: S('Chapter 3: Ice Land', 'الفصل 3: أرض الجليد'), colors: ['blue', 'blue'], floor: 'snow', bossR: 15, blobs: ['k/pet-Birb', 'k/pet-Pigeon', 'k/pet-Dog', 'k/pet-GreenBlob'],
   sky: { top: 0x020a1a, mid: 0x0a2a4a, hor: 0x2a8ab0, low: 0x082040, fog: 0x0c2a40, rc: 0x7af0ff, aur: 2.4 }, props: ['Tree', 'Tree', 'Rock_1', 'Rock_2', 'Bush', 'k/block-snow-low-hexagon'],
   regions: [{ id: 'caves', a: -1.0, r: 13, crystals: 5, blobs: 6 }, { id: 'peak', a: 1.0, r: 13, tower: 18, blobs: 3 }, { id: 'lake', a: 1.95, r: 13, lost: 4, blobs: 4, crack: true }, { id: 'den', a: -1.95, r: 13, blobs: 3, mini: MINI('Bunny', S('Snow Bunny', 'أرنب التلج'), [[S('Snow Bunny', 'أرنب التلج'), S('Hop hop! My snow, my rules!', 'هوب هوب! تلجي، قواعدي!')]], S('Hop... I feel warm again. Thank you!', 'هوب... حاسس بالدفا تاني. شكرًا!')) },
     { id: 'village', a: 2.75, r: 13, blobs: 8 }, { id: 'slide', a: -2.75, r: 13, hoops: 8, blobs: 2 }],
@@ -1255,7 +1259,7 @@ CHAPTERS[3] = themed({
 });
 // The Castle
 CHAPTERS[4] = themed({
-  n: 4, title: S('Chapter 4: The Castle', 'الفصل 4: القلعة'), colors: ['red', 'yellow'], bossR: 15, blobs: ['k/pet-Cat', 'k/pet-Dog', 'k/pet-Cactoro', 'k/pet-PinkBlob'],
+  n: 4, title: S('Chapter 4: The Castle', 'الفصل 4: القلعة'), colors: ['red', 'yellow'], floor: 'stone', bossR: 15, blobs: ['k/pet-Cat', 'k/pet-Dog', 'k/pet-Cactoro', 'k/pet-PinkBlob'],
   sky: { top: 0x12030e, mid: 0x3a0a30, hor: 0xb04a6a, low: 0x2a0820, fog: 0x2a0a22, rc: 0xffc04a, aur: 1.8 }, props: ['k/bannerTowerRed', 'k/bannerTowerGreen', 'Rock_1', 'Tree', 'kk/pillar_2x2x4', 'kk/barrier_2x1x2_red'],
   regions: [{ id: 'walls', a: -1.0, r: 13, crystals: 5, blobs: 6 }, { id: 'keep', a: 1.0, r: 13, tower: 20, blobs: 3 }, { id: 'yard', a: 1.95, r: 13, blobs: 9, extra(L, P) { for (let k = 0; k < 3; k++) L.cannon(P.x - P.w / 2 + 4, P.z - P.d / 3 + k * P.d / 3, P.y, 1, 0, 2.6, k * 0.8, 15); } },
     { id: 'dungeon', a: -1.95, r: 13, blobs: 3, mini: MINI('Ninja', S('Shadow Knight', 'فارس الظل'), [[S('Shadow Knight', 'فارس الظل'), S('...You shall not pass.', '...مش هتعدّي.')]], S('...I was lost in the dark. Thank you.', '...كنت تايه في الظلام. شكرًا.')) },
@@ -1273,10 +1277,10 @@ CHAPTERS[4] = themed({
 });
 // Pirate Island
 CHAPTERS[5] = themed({
-  n: 5, title: S('Chapter 5: Pirate Island', 'الفصل 5: جزيرة القراصنة'), colors: ['yellow', 'green'], bossR: 15, blobs: ['k/pet-Fish', 'k/pet-Glub', 'k/pet-Chicken', 'k/pet-Birb'],
+  n: 5, title: S('Chapter 5: Pirate Island', 'الفصل 5: جزيرة القراصنة'), colors: ['yellow', 'green'], floor: 'sand', bossR: 15, blobs: ['k/pet-Fish', 'k/pet-Glub', 'k/pet-Chicken', 'k/pet-Birb'],
   sky: { top: 0x020e12, mid: 0x063a40, hor: 0x2ab0a0, low: 0x082a2a, fog: 0x0a2a2a, rc: 0xffd27a, aur: 1.6 }, props: ['Tree_Fruit', 'Tree_Fruit', 'Bush', 'Rock_1', 'kk/floor_wood_2x2', 'k/crate'],
-  regions: [{ id: 'docks', a: -1.0, r: 13, crystals: 5, blobs: 5 }, { id: 'mast', a: 1.0, r: 13, tower: 18, blobs: 3 }, { id: 'cove', a: 1.95, r: 13, lost: 5, blobs: 4 },
-    { id: 'ship', a: -1.95, r: 13, blobs: 3, mini: MINI('Monkroose', S('Monkey Mate', 'القرد البحّار'), [[S('Monkey Mate', 'القرد البحّار'), S('Ooh ooh! Captain says nobody comes aboard!', 'أوو أوو! القبطان قال محدش يطلع السفينة!')]], S('Ooh... thank you! Bananas for everyone!', 'أوو... شكرًا! موز للكل!')),
+  regions: [{ id: 'docks', a: -1.0, r: 13, crystals: 5, blobs: 5, floor: 'deck' }, { id: 'mast', a: 1.0, r: 13, tower: 18, blobs: 3 }, { id: 'cove', a: 1.95, r: 13, lost: 5, blobs: 4 },
+    { id: 'ship', a: -1.95, r: 13, blobs: 3, floor: 'deck', mini: MINI('Monkroose', S('Monkey Mate', 'القرد البحّار'), [[S('Monkey Mate', 'القرد البحّار'), S('Ooh ooh! Captain says nobody comes aboard!', 'أوو أوو! القبطان قال محدش يطلع السفينة!')]], S('Ooh... thank you! Bananas for everyone!', 'أوو... شكرًا! موز للكل!')),
       extra(L, P) { for (let k = 0; k < 4; k++) this.kk('pillar_1x1x8', P.x + (k - 1.5) * 8, P.y, P.z, 0, { region: 'ship' }); for (let k = 0; k < 4; k++) { const f = this.kk('flag_C_yellow', P.x + (k - 1.5) * 8, P.y + 12, P.z, 0, { solid: false, region: 'ship' }); f.scale.multiplyScalar(2.2); } for (let k = 0; k < 2; k++) L.cannon(P.x - P.w / 2 + 3, P.z + (k ? 8 : -8), P.y, 1, 0, 3, k, 14); } },
     { id: 'beach', a: 2.75, r: 13, blobs: 8 }, { id: 'reef', a: -2.75, r: 13, hoops: 8, blobs: 2 }],
   missions: [RM('docks', 'crystals', S('The dark docks', 'الميناء المظلم'), S('Break the dark crystals on the docks.', 'اكسر بلّورات الظلام في الميناء.')),
@@ -1292,7 +1296,7 @@ CHAPTERS[5] = themed({
 });
 // Space Station
 CHAPTERS[6] = themed({
-  n: 6, title: S('Chapter 6: Space Station', 'الفصل 6: محطة الفضاء'), colors: ['blue', 'yellow'], bossR: 15, blobs: ['k/pet-Glub', 'k/pet-Armabee', 'k/pet-GreenBlob', 'k/pet-PinkBlob'],
+  n: 6, title: S('Chapter 6: Space Station', 'الفصل 6: محطة الفضاء'), colors: ['blue', 'yellow'], floor: 'metal', bossR: 15, blobs: ['k/pet-Glub', 'k/pet-Armabee', 'k/pet-GreenBlob', 'k/pet-PinkBlob'],
   sky: { top: 0x000005, mid: 0x0a0630, hor: 0x5a2aa0, low: 0x050220, fog: 0x080420, rc: 0x7ab0ff, aur: 3, stars: 5 }, props: ['kk/pillar_2x2x8', 'kk/pillar_1x1x4', 'kk/structure_A', 'kk/barrier_2x1x2_blue', 'Rock_2'],
   regions: [{ id: 'labs', a: -1.0, r: 13, crystals: 5, blobs: 6 }, { id: 'antenna', a: 1.0, r: 13, tower: 20, blobs: 3 }, { id: 'pods', a: 1.95, r: 13, lost: 5, blobs: 4 },
     { id: 'reactor', a: -1.95, r: 13, blobs: 3, mini: MINI('Dino', S('Space Dino', 'ديناصور الفضاء'), [[S('Space Dino', 'ديناصور الفضاء'), S('RAWR! The reactor is mine!', 'رااور! المفاعل بتاعي!')]], S('Rawr... thanks, tiny astronaut!', 'رااور... شكرًا يا رائد الفضاء الصغير!')) },
