@@ -64,6 +64,26 @@ export function ramp(L, w, d, h, color, x, frontY, z, ry = 0) {
   const k = rot(0, 0, -d * U / 4), yLo = oy + lip * U, yHi = oy + (lip + h) / 2 * U;
   L.box(x + k.x, (yLo + yHi) / 2, z + k.z, ...hb(w * U / 2, (yHi - yLo) / 2, d * U / 4));
 }
+// an island of Kenney's big grass blocks (one 6.4 m tile each); the lower layers get smaller, so it looks like a lump
+// of earth floating in the sky, with rocks hanging underneath. One collider box for the top.
+const GB = 6.4, GKS = 3.2 * 6.4 / 6.66;
+export function grassIsland(L, x0, x1, z0, z1, top, rows = 3) {
+  const nx = Math.round((x1 - x0) / GB), nz = Math.round((z0 - z1) / GB), list = [];
+  for (let layer = 0; layer < rows; layer++) {
+    for (let i = layer; i < nx - layer; i++) for (let j = layer; j < nz - layer; j++) list.push({ x: x0 + (i + 0.5) * GB, y: top - (layer + 1) * GKS, z: z0 - (j + 0.5) * GB, s: GKS, ry: ((i * 7 + j * 3) % 4) * PI / 2 });
+    if (nx - 2 * (layer + 1) <= 0 || nz - 2 * (layer + 1) <= 0) break;
+  }
+  L.inst('kn/pf-block-grass-large', list);
+  const b = L.box((x0 + x1) / 2, top - 1.5, (z0 + z1) / 2, (x1 - x0) / 2, 1.5, (z0 - z1) / 2);
+  for (let n = 0; n < 3; n++) kn(L, 'pf-rocks', rand(x0 + 4, x1 - 4), top - rows * 3.1 - 1.6, rand(z1 + 4, z0 - 4), rand(0, 6), 3).rotation.x = PI;
+  return b;
+}
+// flowers, tall grass and mushrooms scattered over an area (decoration only)
+export function flowerBed(L, x0, x1, z0, z1, y, n) {
+  const list = { 'kn/pf-flowers': [], 'kn/pf-flowers-tall': [], 'kn/pf-grass': [], 'kn/pf-mushrooms': [] };
+  for (let k = 0; k < n * 2; k++) { const nm = pick(Object.keys(list)); list[nm].push({ x: rand(x0, x1), y, z: rand(z1, z0), s: rand(1.4, 2.1), ry: rand(0, 6) }); }
+  for (const nm in list) if (list[nm].length && M[nm]) L.inst(nm, list[nm], false);
+}
 // padded railings along a line (x0,z0)-(x1,z1); they are solid walls about 1.9 m high
 export function railing(L, x0, z0, x1, z1, y, color = 'blue', kind = 'padded') {
   const len = Math.hypot(x1 - x0, z1 - z0), n = Math.max(1, Math.round(len / (2 * U))), ry = Math.atan2(-(z1 - z0), x1 - x0);

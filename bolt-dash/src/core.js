@@ -271,6 +271,8 @@ export const TIMES = {
   sunset:    P({ top: 0x3a2a8a, mid: 0xc4578c, hor: 0xffa24a, low: 0xe9876a, fog: 0xf0a77c, fn: 90, ff: 340, hs: 0xffc190, hg: 0x8a9a7a, hi: 1.05, sc: 0xff8a3a, si: 2.2, rc: 0xff6fa0, ri: 0.9, ex: 1.1, stars: 0.35, aur: 0.5, glow: 2.2, dir: [-0.85, 0.12, -0.5] }),
   night:     P({ top: 0x050a28, mid: 0x0d1a52, hor: 0x2c3a86, low: 0x0a1238, fog: 0x0e1a44, fn: 60, ff: 300, hs: 0x6f86d8, hg: 0x1a2a4a, hi: 0.75, sc: 0xaac4ff, si: 1.0, rc: 0x8a6bff, ri: 0.9, ex: 1.0, stars: 3.0, aur: 1.6, glow: 0.35, dir: [-0.4, 0.7, 0.55] }),
 };
+// the fantasy maps' sky: the sunset colours, a little brighter, with the sun behind you and a big rainbow ahead
+TIMES.fantasy = { ...TIMES.sunset, hi: 1.2, si: 2.45, ex: 1.14, fn: 120, ff: 420, bow: 0.85, stars: 0.3, glow: 2.0, dir: [0.42, 0.2, 0.88] };
 TIMES.dawn = { from: 'night', to: 'morning', secs: 70 };
 TIMES.dusk = { from: 'noon', to: 'night', secs: 70 };
 export const TIME_IDS = ['day', 'morning', 'noon', 'asr', 'sunset', 'night', 'dawn', 'dusk'];

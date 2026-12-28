@@ -1231,3 +1231,7 @@ The Big Slide
 Slide
 Things roll down the giant slide at you! Dodge the balls, jump over the logs and stay on the floor
 Push
+Tangled Pipes
+Lots of tangled pipes and only one goes on. Follow them with your eyes and pick the right one!
+Wrong pipe! Try another one
+Right pipe!

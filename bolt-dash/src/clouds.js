@@ -5,9 +5,8 @@ import { THREE, CANNON, M, G, V, PI, rand, pick, clamp, fx, sfx, toast, place, p
 import { t } from './i18n.js';
 import { Level } from './level.js';
 import { MODES, MODE_LIST } from './modes.js';
-import { U, fantasyReady, fantasyLoad, piece, solid, slab, arch, star, kn, knSolid, springPad, hoop, rideTick, rideCleanup, Nav, cloudsAround, seaAt, isLocal } from './fantasy.js';
+import { U, fantasyReady, fantasyLoad, piece, solid, slab, arch, star, kn, knSolid, springPad, hoop, rideTick, rideCleanup, Nav, cloudsAround, seaAt, isLocal, grassIsland, flowerBed } from './fantasy.js';
 
-const B = 6.4, KS = 3.2 * 6.4 / 6.66; // Kenney's big grass block, sized to one 6.4 m tile
 // the clouds you play on are bright white with a soft glow (blue = springy, yellow = floats up and down), so they stand out
 function whiten(o, glow, k) { o.traverse((m) => { if (m.isMesh) { m.material = m.material.clone(); m.material.color?.set(0xffffff); if (m.material.emissive) { m.material.emissive.set(glow); m.material.emissiveIntensity = k; } m.material.roughness = 0.9; m.material.metalness = 0; } }); }
 const SEA = -60;
@@ -136,23 +135,8 @@ const clouds = {
     this.fly = [[0, 44, -372, 0, 8, -320], [36, 26, -250, 0, 6, -250], [-38, 22, -150, 0, 4, -140], [30, 16, -70, 0, 0, -60], [0, 9, 26, 0, 1, 8]];
     return L;
   },
-  // an island of big grass blocks; the lower layers get smaller, so it looks like a lump of earth floating in the sky
-  island(L, x0, x1, z0, z1, top, rows = 3) {
-    const nx = Math.round((x1 - x0) / B), nz = Math.round((z0 - z1) / B), list = [];
-    for (let layer = 0; layer < rows; layer++) {
-      for (let i = layer; i < nx - layer; i++) for (let j = layer; j < nz - layer; j++) list.push({ x: x0 + (i + 0.5) * B, y: top - (layer + 1) * 3.2 * KS / 3.2, z: z0 - (j + 0.5) * B, s: KS, ry: ((i * 7 + j * 3) % 4) * PI / 2 });
-      if (nx - 2 * (layer + 1) <= 0 || nz - 2 * (layer + 1) <= 0) break;
-    }
-    L.inst('kn/pf-block-grass-large', list);
-    L.box((x0 + x1) / 2, top - 1.5, (z0 + z1) / 2, (x1 - x0) / 2, 1.5, (z0 - z1) / 2);
-    // rocks hanging under the island
-    for (let n = 0; n < 3; n++) kn(L, 'pf-rocks', rand(x0 + 4, x1 - 4), top - rows * 3.1 - 1.6, rand(z1 + 4, z0 - 4), rand(0, 6), 3).rotation.x = PI;
-  },
-  flowers(L, x0, x1, z0, z1, y, n) {
-    const list = { 'kn/pf-flowers': [], 'kn/pf-flowers-tall': [], 'kn/pf-grass': [], 'kn/pf-mushrooms': [] };
-    for (let k = 0; k < n * 2; k++) { const nm = pick(Object.keys(list)); list[nm].push({ x: rand(x0, x1), y, z: rand(z1, z0), s: rand(1.4, 2.1), ry: rand(0, 6) }); }
-    for (const nm in list) if (list[nm].length && M[nm]) L.inst(nm, list[nm], false);
-  },
+  island(L, x0, x1, z0, z1, top, rows = 3) { grassIsland(L, x0, x1, z0, z1, top, rows); },
+  flowers(L, x0, x1, z0, z1, y, n) { flowerBed(L, x0, x1, z0, z1, y, n); },
   // a springy cloud: land on it and it throws you forward to the next one
   bounceCloud(L, x, top, z) {
     const s = 1.7, o = place('Cloud_2', x, top - 2.0 * s, z, s, rand(-0.3, 0.3), L.root); whiten(o, 0x9fd8ff, 0.45);
