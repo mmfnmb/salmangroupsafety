@@ -135,6 +135,7 @@ class DarkBlob {
   }
   update(dt) {
     if (this.dead) return false;
+    if (this.frozenT > 0) { this.frozenT -= dt; this.o.traverse((m) => { if (m.isMesh && m.material.userData.poss) m.material.emissive?.setHex?.(this.frozenT > 0 ? 0x2a6cff : 0); }); return true; }
     this.hitT -= dt; this.hopT -= dt;
     let best = null, bd = 13;
     for (const r of G.runners) { if (r.out) continue; const d = Math.hypot(r.pos.x - this.pos.x, r.pos.z - this.pos.z); if (d < bd && Math.abs(r.pos.y - this.pos.y) < 4) { bd = d; best = r; } }
@@ -321,7 +322,7 @@ export const story = {
     $('ov').hidden = false;
   },
   refreshTrack() {
-    const el = trackUI(); if (!this.ch) return;
+    const el = trackUI(); if (!this.ch || this.under) return;
     const m = this.missionId && this.mission(this.missionId);
     const left = this.ch.missions.filter((x) => x.main && !this.isDone(x.id)).length;
     const html = m ? `<b>${m.name}</b><span>${m.prog ? m.prog.call(this) : m.desc}</span>` : `<b>${this.ch.title}</b><span>${left ? S('{n} main missions left · tap to choose', 'فاضل {n} مهمات أساسية · اضغط تختار').replace('{n}', left) : S('The boss gate is open!', 'بوابة الزعيم اتفتحت!')}</span>`;
@@ -337,7 +338,8 @@ export const story = {
   meleeHit(r, reach, n) {
     const f = { x: Math.sin(r.facing), z: Math.cos(r.facing) };
     const front = (p, rr) => { const dx = p.x - r.pos.x, dz = p.z - r.pos.z, d = Math.hypot(dx, dz); return d < rr && (dx * f.x + dz * f.z) / (d || 1) > 0.2 && Math.abs(p.y - r.pos.y) < 2.2; };
-    for (const b of this.blobs) if (!b.dead && front(b.pos, reach)) b.hurt(n * (r.storm > 0 ? 2 : 1), f);
+    if (this.hasGift('sword')) { reach += 1; n += 1; }
+    for (const b of this.blobs) if (!b.dead && front(b.pos, reach)) { b.hurt(n * (r.storm > 0 ? 2 : 1), f); if (this.hasGift('ice') && !b.dead) b.frozenT = 5; }
     for (const c of this.crystals) if (!c.dead && front(V(c.x, c.y, c.z), reach + 1)) this.hitCrystal(c, r.storm > 0 ? 2 : 1);
     if (this.boss && !this.boss.dead && front(this.boss.pos, reach + 1.6)) this.boss.hurt(n, f);
   },
@@ -433,7 +435,8 @@ export const story = {
     if (this.over) return; this.over = true; const s = st();
     if (!s.cleared.includes(this.chapter)) s.cleared.push(this.chapter); s.ch = Math.max(s.ch, this.chapter + 1); persist();
     const el = document.createElement('div'); el.id = 'stDone'; el.className = 'stDone';
-    el.innerHTML = `<div class="card"><h2>${S('Chapter complete!', 'الفصل خلص!')}</h2><p>${this.ch.title}</p><div class="pc">🔷 ${s.pieces} / 7</div><button class="btn primary" id="stNext">${S('Next chapter', 'الفصل اللي بعده')}</button><button class="btn" id="stStay">${S('Keep exploring', 'كمّل استكشاف')}</button><button class="btn" id="stMenu">${S('Menu', 'القايمة')}</button></div>`;
+    const last = this.chapter >= 7;
+    el.innerHTML = `<div class="card"><h2>${last ? S('THE END!', 'النهاية!') : S('Chapter complete!', 'الفصل خلص!')}</h2>${last ? `<p>${S('The Lightning Crystal is whole again. Bolt, his friends and his ship are free. But... a tiny bit of darkness flew away. (Part 2?)', 'بلّورة البرق رجعت كاملة. بولت وأصحابه وسفينته اتحرروا. بس... حتة صغيرة من الظلام هربت. (الجزء التاني؟)')}</p>` : ''}<p>${this.ch.title}</p><div class="pc">🔷 ${s.pieces} / 7</div><button class="btn primary" id="stNext">${S('Next chapter', 'الفصل اللي بعده')}</button><button class="btn" id="stStay">${S('Keep exploring', 'كمّل استكشاف')}</button><button class="btn" id="stMenu">${S('Menu', 'القايمة')}</button></div>`;
     document.body.appendChild(el); sfx.win();
     el.querySelector('#stStay').onclick = () => { sfx.click(); el.remove(); this.over = false; };
     el.querySelector('#stMenu').onclick = () => { sfx.click(); el.remove(); G.toMenu?.(); };
@@ -446,16 +449,18 @@ export const story = {
 // ---------------------------------------------------------------- the boss: a big frog taken over by the darkness
 class FrogBoss {
   constructor(m, x, y, z, opts = {}) {
-    this.opts = opts; const mdl = M['mon/' + (opts.model || 'Frog')];
+    this.opts = opts; const mdl = opts.model === 'shadow' ? M.Character : M['mon/' + (opts.model || 'Frog')];
     this.m = m; this.o = SkeletonUtils.clone(mdl.scene); this.o.scale.setScalar(opts.s || 1.9); this.o.position.set(x, y, z); m.L.root.add(this.o);
-    this.mats = possess(this.o); this.mixer = new THREE.AnimationMixer(this.o); this.anims = mdl.animations;
+    if (opts.model === 'shadow') { dress(this.o, { skin: 'skin-shadow' }); this.o.traverse((m) => { if (m.isMesh && /Eye/i.test(m.material?.name || '')) { m.material = m.material.clone(); m.material.color.set(0xff1020); m.material.emissive = new THREE.Color(0xff1020); m.material.emissiveIntensity = 3; } }); this.mats = []; }
+    else this.mats = possess(this.o);
+    this.mixer = new THREE.AnimationMixer(this.o); this.anims = mdl.animations;
     this.hp = opts.hp || 6; this.max = this.hp; this.state = 'wait'; this.t = 0; this.y0 = y; this.home = V(x, y, z); this.dead = false; this.vy = 0; this.hits = 0; this.spawned = false;
     this.play('Idle');
     this.ring = new THREE.Mesh(new THREE.RingGeometry(0.9, 1.0, 40), new THREE.MeshBasicMaterial({ color: 0xff2244, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide })); this.ring.rotation.x = -PI / 2; m.L.root.add(this.ring);
     this.stars = new THREE.Group(); for (let k = 0; k < 3; k++) { const s = place('kk/star_yellow', Math.cos(k * 2.1) * 0.9, 0, Math.sin(k * 2.1) * 0.9, KS() * 0.8, 0, this.stars); s.userData.k = k; } this.stars.visible = false; m.L.root.add(this.stars);
   }
   get pos() { return this.o.position; }
-  play(n, once) { const c = this.anims.find((a) => a.name === n); if (!c) return; const a = this.mixer.clipAction(c); if (this.cur === a && !once) return; if (once) { a.reset(); a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; } a.reset().play(); if (this.cur && this.cur !== a) this.cur.fadeOut(0.15); a.fadeIn(0.15); this.cur = a; }
+  play(n, once) { const c = this.anims.find((a) => a.name === n || a.name.endsWith('|' + n)); if (!c) return; const a = this.mixer.clipAction(c); if (this.cur === a && !once) return; if (once) { a.reset(); a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; } a.reset().play(); if (this.cur && this.cur !== a) this.cur.fadeOut(0.15); a.fadeIn(0.15); this.cur = a; }
   hurt(n, dir) {
     if (this.dead || this.state !== 'dizzy' || this.hitCd > 0) { if (!this.dead && this.state !== 'dizzy') { toast(S('Wait until it is dizzy!', 'استنى لما يدوخ!'), 1.2); } return; }
     this.hitCd = 0.45; this.hp -= n; this.hits++; this.play('HitReact', true); fx.burst(V(this.pos.x, this.pos.y + 2, this.pos.z), 0x220011, 14, 6); sfx.bat(); G.shake = 0.4;
@@ -720,7 +725,7 @@ story.bossDown = function (b) {
 story.dropPiece = function (pos) {
   const g = new THREE.Mesh(new THREE.TetrahedronGeometry(0.9, 0), new THREE.MeshStandardMaterial({ color: 0x5ab8ff, emissive: 0x2a7cff, emissiveIntensity: 1.4, roughness: 0.1, metalness: 0.2, transparent: true, opacity: 0.92 }));
   g.position.set(pos.x + 3, pos.y + 2, pos.z); this.L.root.add(g); this.piece = g;
-  this.triggers.push({ x: g.position.x, z: g.position.z, r: 2.6, fn() { g.visible = false; st().pieces = Math.max(st().pieces, this.chapter); persist(); sfx.win(); fx.confetti(g.position.clone(), 220); G.banner?.(S('Crystal piece!', 'قطعة من البلّورة!'), true); this.complete('boss'); this.later(1.5, () => this.chapterDone()); } });
+  this.triggers.push({ x: g.position.x, z: g.position.z, r: 2.6, fn() { g.visible = false; st().pieces = Math.max(st().pieces, this.chapter); if (this.chapter >= 7) { const s = st(); for (const id of ['skin-zero']) if (!save.owned.includes(id)) save.owned.push(id); } persist(); sfx.win(); fx.confetti(g.position.clone(), 220); G.banner?.(S('Crystal piece!', 'قطعة من البلّورة!'), true); this.complete('boss'); this.later(1.5, () => this.chapterDone()); } });
   toast(S('Grab the crystal piece!', 'خد قطعة البلّورة!'), 2.5);
 };
 
@@ -856,6 +861,311 @@ function tribalScene() {
       this.dropPiece(V(th.x - 3, 0, th.z + 6)); this.scene = null; }
   };
 }
+
+// ---------------------------------------------------------------- chapters 3 to 6: themed open worlds built from one plan
+// gifts from the kings (they all look kind... but only the forest king was real)
+story.playerSpeed = function () { const s = st(); let k = 1; if (this.dizzyT > 0) k *= 0.98; if (this.giftsFaded) k *= 1 - 0.03 * (s.gifts?.length || 0); return k; };
+const GIFT = { ice: S('Frost fists: your hits freeze monsters', 'قبضة التلج: ضرباتك بتجمّد الوحوش'), sword: S('Toy sword: longer, stronger hits', 'سيف اللعب: ضربات أطول وأقوى'), ship: S('Flying ship: it can take you to space', 'السفينة الطايرة: بتوصلك للفضاء'), suit: S('Space suit: you can breathe in the Dark Country', 'لبس الفضاء: تقدر تتنفس في دولة الظلام') };
+story.hasGift = (g) => !st().giftsGone && (st().gifts || []).includes(g);
+function themed(cfg) {
+  return {
+    title: cfg.title, darkAmt: 0.85,
+    spawn() { return { x: 0, y: 0, z: 3 * 9.6, facing: PI }; },
+    missions: cfg.missions,
+    build(L) {
+      const T = 6 * this.u; this.T = T; this.cfg = cfg;
+      const C = cfg.colors;
+      this.island(-3.5 * T, -3.5 * T, 7, 7, 0, { region: 'hub', colors: C });                 // the hub
+      this.island(-T, 3.5 * T, 2, 1, 0, { colors: C });
+      cfg.decor?.call(this, L, 0, 0, 3.5 * T, 'hub');
+      // regions around the hub, each joined by a bridge
+      this.places = {};
+      cfg.regions.forEach((rg, i) => {
+        const a = rg.a, R = rg.r * T, cx = Math.sin(a) * R, cz = -Math.cos(a) * R, w = (rg.w || 6) * T, d = (rg.d || 6) * T, y = rg.y || 0;
+        this.island(cx - w / 2, cz - d / 2, rg.w || 6, rg.d || 6, y, { region: rg.id, colors: rg.colors || C });
+        const hx = Math.sin(a) * 3.5 * T, hz = -Math.cos(a) * 3.5 * T, ex = cx - Math.sin(a) * Math.min(w, d) / 2, ez = cz + Math.cos(a) * Math.min(w, d) / 2;
+        if (!rg.noBridge) this.bridge(hx, hz, ex, ez, Math.min(y, 0), { region: rg.id });
+        this.places[rg.id] = { x: cx, y, z: cz, w, d };
+        cfg.decor?.call(this, L, cx, cz, Math.min(w, d) / 2, rg.id, y);
+        const P = this.places[rg.id];
+        if (rg.crystals) for (let k = 0; k < rg.crystals; k++) { const aa = k / rg.crystals * PI * 2; this.crystal(cx + Math.cos(aa) * w * 0.3, y, cz + Math.sin(aa) * d * 0.3, rg.id); }
+        if (rg.blobs) for (let k = 0; k < rg.blobs; k++) this.blobs.push(new DarkBlob(L, pick(cfg.blobs || BLOBS), cx + rand(-0.4, 0.4) * w, y, cz + rand(-0.4, 0.4) * d, { region: rg.id }));
+        if (rg.lost) { P.lost = []; for (let k = 0; k < rg.lost; k++) { this.spawnSpirit(pick(BLOBS), cx + rand(-0.42, 0.42) * w, y + 0.6, cz + rand(-0.42, 0.42) * d); const sp = this.spirits[this.spirits.length - 1]; sp.lost = rg.id; sp.o.scale.setScalar(0.5); P.lost.push(sp); } }
+        if (rg.tower) { let last; for (let k = 0; k < rg.tower; k++) { const aa = k * 0.72, x = cx + Math.cos(aa) * 8, z = cz + Math.sin(aa) * 8, yy = y + 1.9 * (k + 1); this.kk(k % 2 ? 'platform_4x4x1_' + C[0] : 'platform_4x4x1_' + C[1], x, yy - this.u, z, -aa, { region: rg.id }); last = { x, y: yy, z, aa }; }
+          const ox = cx + Math.cos(last.aa + 0.72) * 8, oz = cz + Math.sin(last.aa + 0.72) * 8, ty = last.y + 1.9; this.island(ox - 0.5 * T, oz - 0.5 * T, 1, 1, ty, { region: rg.id, colors: C });
+          P.star = { x: ox, y: ty, z: oz }; P.starO = place('kk/star_yellow', ox, ty + 1.6, oz, KS() * 3, 0, L.root);
+          this.triggers.push({ x: ox, z: oz, y: ty, r: 2.6, fn() { P.starO.visible = false; fx.confetti(V(ox, ty + 2, oz), 140); this.complete(rg.id); } }); }
+        if (rg.hoops) { P.hoops = []; for (let k = 0; k < rg.hoops; k++) { const aa = k / rg.hoops * PI * 2, x = cx + Math.cos(aa) * w * 0.33, z = cz + Math.sin(aa) * d * 0.33, hy = y + 3 + (k % 3) * 2; const o = place('kk/hoop_' + C[0], x, hy - 1.5, z, KS() * 2.2, aa + PI / 2, L.root); P.hoops.push({ o, x, y: hy, z }); if (k % 2 === 0) L.spring(x - Math.sin(aa) * 6, z + Math.cos(aa) * 6, y, 22); } P.hoopN = 0; }
+        for (let k = 0; k < 6; k++) L.coin(cx + rand(-0.4, 0.4) * w, y + 1, cz + rand(-0.4, 0.4) * d);
+        if (k0(i)) this.flag(cx + w * 0.38, y, cz + d * 0.38, C[0]);
+      });
+      function k0(i) { return true; }
+      // the boss arena (north), locked
+      const az = -cfg.bossR * T; this.bridge(0, -3.5 * T, 0, az + 3 * T, 0, { region: 'arena' });
+      this.island(-3 * T, az - 3 * T, 6, 6, 0, { region: 'arena', colors: C }); cfg.decor?.call(this, L, 0, az, 3 * T, 'arena');
+      { this.bossGate = this.kk('barrier_4x1x4_red', 0, 0, az + 3.1 * T, 0, { solid: false }); const bb = bbox(this.bossGate).getSize(V()); this.bossGate.scale.x *= 2 * T / bb.x; this.bossGate.userData.body = L.box(0, 3, az + 3.1 * T, T, 3, 0.6); }
+      this.arch('arch_tall_' + C[0], 0, 0, az + 3.15 * T, 0, 'arena');
+      this.bossHome = { x: 0, y: 0, z: az };
+      for (let k = 0; k < 4; k++) this.blobs.push(new DarkBlob(L, pick(cfg.blobs || BLOBS), rand(-2.5, 2.5) * T, 0, rand(-2.5, 2.5) * T, { region: 'hub' }));
+      for (let k = 0; k < 10; k++) L.coin(rand(-3, 3) * T, 1, rand(-3, 3) * T);
+      this.onCrystal = (c) => { const rg = cfg.regions.find((r) => r.id === c.region); if (rg?.crystals && this.crystals.filter((x) => x.region === c.region).every((x) => x.dead)) this.complete(c.region); };
+      this.onSpirit = (sp) => { if (sp.lost) { const P = this.places[sp.lost]; P.found = (P.found || 0) + 1; toast(S('Found one!', 'لقيت واحد!'), 1.4); if (P.found >= P.lost.length) this.complete(sp.lost); return; } this.freed = (this.freed || 0) + 1; if (this.freed >= 10) this.complete('spirits'); };
+      cfg.build?.call(this, L);
+      this.say(cfg.intro);
+    },
+    openBoss() {
+      if (this.bossOpen) return; this.bossOpen = true; const g = this.bossGate; g.visible = false; g.userData.body.collisionResponse = false; g.userData.body.position.y = -60;
+      this.missionId = 'boss'; this.refreshTrack(); toast(S('The boss gate is open!', 'بوابة الزعيم اتفتحت!'), 3); sfx.win();
+      const h = this.bossHome, B = cfg.boss; this.boss = new FrogBoss(this, h.x, 0, h.z, { model: B.model, hp: B.hp || 8, s: B.s || 1.9, onDown: B.onDown }); this.boss.state = 'sleep';
+      this.triggers.push({ x: h.x, z: h.z, r: 22, fn() { this.say(B.lines); this.boss.state = 'wait'; this.boss.t = 0; } });
+    },
+    hint() { const m = this.ch.missions.find((x) => x.main && !this.isDone(x.id)) || (this.bossOpen && !this.isDone('boss') && this.mission('boss')); return m?.where?.call(this) || null; },
+    update(dt) {
+      for (const [id, P] of Object.entries(this.places || {})) if (P.hoops && !this.isDone(id)) { const h = P.hoops[P.hoopN]; if (this.locals().some((r) => r.pos.distanceTo(V(h.x, h.y, h.z)) < 2.6)) { h.o.visible = false; sfx.coin(); fx.burst(V(h.x, h.y, h.z), 0x6fb0ff, 16, 6); P.hoopN++; if (P.hoopN >= P.hoops.length) this.complete(id); } }
+      cfg.update?.call(this, dt);
+    },
+  };
+}
+// a region mission in the plan: what it asks, where it points
+const RM = (id, kind, name, desc, extra = {}) => ({ id, main: !extra.side, region: id, reward: extra.reward || 180, name, desc, ...(kind === 'crystals' ? { prog() { return S('Crystals: ', 'البلّورات: ') + this.crystals.filter((c) => c.region === id && c.dead).length + ' / ' + this.crystals.filter((c) => c.region === id).length; }, where() { return this.crystals.find((c) => c.region === id && !c.dead); } }
+  : kind === 'lost' ? { prog() { const P = this.places[id]; return S('Found: ', 'لقيت: ') + (P.found || 0) + ' / ' + P.lost.length; }, where() { const P = this.places[id]; const l = P.lost.find((x) => !x.taken); return l ? l.o.position : P; } }
+  : kind === 'star' ? { where() { return this.places[id].star; } }
+  : kind === 'hoops' ? { prog() { const P = this.places[id]; return S('Hoops: ', 'الحلقات: ') + P.hoopN + ' / ' + P.hoops.length; }, where() { const P = this.places[id]; return P.hoops[P.hoopN] || P; } }
+  : kind === 'clear' ? { clearAll: true, prog() { const r = this.L.regions[id]; return S('Darkness left: ', 'الظلام الباقي: ') + (r ? r.left : 0); }, where() { const b = this.blobs.find((x) => x.region === id && !x.dead); return b ? b.pos : this.places[id]; } } : {}) });
+const SPIRITS10 = { id: 'spirits', reward: 120, name: S('Spirit friends', 'أصحاب الأرواح'), desc: S('Free 10 spirits from monsters.', 'حرّر 10 أرواح من الوحوش.'), prog() { return S('Spirits: ', 'الأرواح: ') + Math.min(10, this.freed || 0) + ' / 10'; }, where() { const b = this.blobs.find((x) => !x.dead); return b ? b.pos : null; } };
+const BOSSM = (name, desc) => ({ id: 'boss', hidden: true, show() { return this.bossOpen; }, name, desc, where() { return this.bossHome; } });
+// the fake kings: they say thank you and give a gift (but it is a trick of the Dark King)
+function fakeKing(name, gift, thanks) {
+  return function (b) {
+    this.later(1.6, () => {
+      for (const r of Object.keys(this.L.regions)) this.cleanse(r);
+      this.talkQ.length = 0; this.talking = null;
+      this.say([[name, thanks], [name, S('Take this gift: ', 'خد الهدية دي: ') + GIFT[gift]]]);
+      const s = st(); s.gifts ||= []; if (!s.gifts.includes(gift)) s.gifts.push(gift); persist();
+      this.later(3, () => { G.banner?.(S('New power!', 'قوة جديدة!'), true); sfx.win(); this.dropPiece(b.pos); });
+    });
+  };
+}
+// Ice Land
+CHAPTERS[3] = themed({
+  title: S('Chapter 3: Ice Land', 'الفصل 3: أرض الجليد'), colors: ['blue', 'blue'], bossR: 14, blobs: ['k/pet-Birb', 'k/pet-Pigeon', 'k/pet-Dog', 'k/pet-GreenBlob'],
+  regions: [{ id: 'caves', a: -1.3, r: 13, crystals: 5, blobs: 6 }, { id: 'peak', a: 1.2, r: 13, tower: 16, blobs: 3 }, { id: 'lake', a: 2.4, r: 12, lost: 4, blobs: 4 }, { id: 'slide', a: -2.4, r: 12, hoops: 8, blobs: 2 }],
+  missions: [RM('caves', 'crystals', S('The frozen caves', 'الكهوف المتجمدة'), S('Break the dark crystals in the caves (west).', 'اكسر بلّورات الظلام في الكهوف (غرب).')),
+    RM('peak', 'star', S('Snow Peak', 'قمة التلج'), S('Climb the icy blocks (east) to the star.', 'اطلع المكعبات المتلّجة (شرق) لحد النجمة.')),
+    RM('lake', 'lost', S('Lost on the lake', 'تايهين على البحيرة'), S('The ice lake is slippery! Find the 4 lost spirits (south-east).', 'البحيرة بتزحلق! لاقي الأرواح الأربعة التايهة (جنوب شرق).')),
+    RM('slide', 'hoops', S('Snowball slide', 'زحليقة كورة التلج'), S('Slide and fly through all the hoops (south-west).', 'اتزحلق وعدّي من كل الحلقات (جنوب غرب).'), { side: true, reward: 150 }), SPIRITS10,
+    BOSSM(S('The Yeti King', 'ملك اليتي'), S('Free the Yeti in the north.', 'حرّر اليتي في الشمال.'))],
+  intro: [[MIRA() + ' 📻', S('Brrr! Ice Land. Careful: the ice is slippery and the darkness froze everything.', 'بررر! أرض الجليد. خلي بالك: الجليد بيزحلق والظلام جمّد كل حاجة.')], [MIRA() + ' 📻', S('Remember what the forest king said... be careful with the other kings.', 'افتكر ملك الغابة قال إيه... خلي بالك من الملوك التانيين.')]],
+  decor(L, cx, cz, r, region, y = 0) { for (let k = 0; k < 7; k++) { const a = rand(0, PI * 2), d = rand(0.55, 0.95) * r; this.tree(pick(['Tree', 'Rock_1', 'Rock_2', 'Bush']), cx + Math.cos(a) * d, y, cz + Math.sin(a) * d, rand(0.6, 1.1), region); } },
+  build() { this.snowT = 0; },
+  update(dt) {
+    // snow, and slippery ice on the lake and the slide
+    if (Math.random() < dt * 30 && G.player) { const p = G.player.pos; puffs.emit({ pos: V(p.x + rand(-16, 16), p.y + rand(6, 12), p.z + rand(-16, 16)), vel: V(rand(-0.5, 0.5), -rand(1, 2), rand(-0.5, 0.5)), life: 4, size: 0.12, drag: 0.2, color: 0xffffff }); }
+    for (const r of this.locals()) for (const id of ['lake', 'slide']) { const P = this.places[id]; if (Math.abs(r.pos.x - P.x) < P.w / 2 && Math.abs(r.pos.z - P.z) < P.d / 2 && r.grounded) r.slipT = Math.max(r.slipT || 0, 0.3); }
+  },
+  boss: { model: 'Yeti', hp: 8, s: 2, lines: [[S('Yeti King', 'ملك اليتي'), S('ROAAAR! Who dares climb my mountain?', 'رووووار! مين اللي يجرؤ يطلع جبلي؟')]], onDown: fakeKing(S('Yeti King', 'ملك اليتي'), 'ice', S('Oh... thank you, little hero. The darkness is gone from my heart.', 'آه... شكرًا يا بطل يا صغير. الظلام خرج من قلبي.')) },
+});
+// The Castle
+CHAPTERS[4] = themed({
+  title: S('Chapter 4: The Castle', 'الفصل 4: القلعة'), colors: ['red', 'yellow'], bossR: 15, blobs: ['k/pet-Cat', 'k/pet-Dog', 'k/pet-Cactoro', 'k/pet-PinkBlob'],
+  regions: [{ id: 'walls', a: -1.25, r: 13, crystals: 5, blobs: 6 }, { id: 'keep', a: 1.25, r: 13, tower: 18, blobs: 3 }, { id: 'yard', a: 2.5, r: 12, clear: true, blobs: 8 }, { id: 'moat', a: -2.5, r: 12, lost: 4, blobs: 3 }],
+  missions: [RM('walls', 'crystals', S('Dark walls', 'الأسوار المظلمة'), S('Break the dark crystals on the walls (west).', 'اكسر بلّورات الظلام على الأسوار (غرب).')),
+    RM('keep', 'star', S('The high keep', 'البرج العالي'), S('Climb the keep (east) to the star at the top.', 'اطلع البرج (شرق) لحد النجمة اللي فوق.')),
+    RM('yard', 'clear', S('The training yard', 'ساحة التدريب'), S('Free every monster in the yard (south-east).', 'حرّر كل الوحوش في الساحة (جنوب شرق).')),
+    RM('moat', 'lost', S('Spirits in the moat', 'أرواح في الخندق'), S('Find the 4 lost spirits around the moat (south-west).', 'لاقي الأرواح الأربعة التايهة حوالين الخندق (جنوب غرب).'), { side: true, reward: 150 }), SPIRITS10,
+    BOSSM(S('The Orc King', 'ملك الأورك'), S('Free the Orc in the throne yard (north).', 'حرّر الأورك في ساحة العرش (شمال).'))],
+  intro: [[MIRA() + ' 📻', S('A big castle! Banners, towers... and a lot of darkness.', 'قلعة كبيرة! رايات وأبراج... وظلام كتير.')]],
+  decor(L, cx, cz, r, region, y = 0) { for (let k = 0; k < 4; k++) { const a = k / 4 * PI * 2 + 0.6, d = r * 0.85; this.L.model(k % 2 ? 'k/bannerTowerRed' : 'k/bannerTowerGreen', cx + Math.cos(a) * d, y, cz + Math.sin(a) * d, 3.2, -a); } if (region === 'arena') this.L.model('k/castle', 0, 0, cz - r - 14, 9); },
+  boss: { model: 'Orc', hp: 9, s: 2, lines: [[S('Orc King', 'ملك الأورك'), S('Hrrm! A tiny knight! Show me what you can do!', 'هررم! فارس صغنن! وريني هتعمل إيه!')]], onDown: fakeKing(S('Orc King', 'ملك الأورك'), 'sword', S('Ha... you are strong for a little one. Thank you.', 'ها... إنت قوي بالنسبة لواحد صغير. شكرًا.')) },
+});
+// Pirate Island
+CHAPTERS[5] = themed({
+  title: S('Chapter 5: Pirate Island', 'الفصل 5: جزيرة القراصنة'), colors: ['yellow', 'green'], bossR: 15, blobs: ['k/pet-Fish', 'k/pet-Glub', 'k/pet-Chicken', 'k/pet-Birb'],
+  regions: [{ id: 'docks', a: -1.3, r: 13, crystals: 5, blobs: 5 }, { id: 'mast', a: 1.3, r: 13, tower: 16, blobs: 3 }, { id: 'reef', a: 2.4, r: 13, hoops: 8, blobs: 3 }, { id: 'cove', a: -2.4, r: 12, lost: 5, blobs: 4 }],
+  missions: [RM('docks', 'crystals', S('The dark docks', 'الميناء المظلم'), S('Break the dark crystals on the docks (west).', 'اكسر بلّورات الظلام في الميناء (غرب).')),
+    RM('mast', 'star', S('Up the big mast', 'فوق الصاري الكبير'), S('Climb up to the crow\'s nest (east) and grab the star.', 'اطلع لحد عش المراقبة (شرق) وخد النجمة.')),
+    RM('cove', 'lost', S('The hidden cove', 'الخليج المستخبي'), S('Find the 5 lost spirits in the cove (south-west).', 'لاقي الأرواح الخمسة التايهة في الخليج (جنوب غرب).')),
+    RM('reef', 'hoops', S('Wave jumper', 'نطّاط الموج'), S('Jump through every hoop over the reef (south-east).', 'انط من كل الحلقات فوق الشعاب (جنوب شرق).'), { side: true, reward: 150 }), SPIRITS10,
+    BOSSM(S('Captain Fin', 'القبطان زعنفة'), S('Free the captain on his ship (north).', 'حرّر القبطان على سفينته (شمال).'))],
+  intro: [[MIRA() + ' 📻', S('Ahoy! Pirate Island. Watch out for the waves, the floors go up and down!', 'أهلًا! جزيرة القراصنة. خلي بالك من الموج، الأرض بتطلع وتنزل!')]],
+  decor(L, cx, cz, r, region, y = 0) { for (let k = 0; k < 5; k++) { const a = rand(0, PI * 2), d = rand(0.5, 0.9) * r; this.tree(pick(['Tree_Fruit', 'Bush', 'Rock_1']), cx + Math.cos(a) * d, y, cz + Math.sin(a) * d, rand(0.6, 1), region); } for (let k = 0; k < 3; k++) this.kk(pick(['floor_wood_2x6', 'platform_wood_1x1x1']), cx + rand(-r, r) * 0.6, y, cz + rand(-r, r) * 0.6, rand(0, PI), { region }); },
+  build(L) { const T = this.T; for (let k = 0; k < 6; k++) L.mover(rand(-1, 1) * 6 * T, 0.2, rand(-1, 1) * 6 * T + (k % 2 ? 6 : -6) * T, { axis: 'y', amp: 1.4, sp: 0.9 + k * 0.1 }); },
+  boss: { model: 'Fish', hp: 9, s: 2, lines: [[S('Captain Fin', 'القبطان زعنفة'), S('Arrr! No one boards my ship without a fight!', 'أررر! محدش يطلع سفينتي من غير خناقة!')]], onDown: fakeKing(S('Captain Fin', 'القبطان زعنفة'), 'ship', S('Arrr... thank ye, matey. Ye freed old Fin.', 'أررر... شكرًا يا صاحبي. إنت حرّرت زعنفة العجوز.')) },
+});
+// Space Station
+CHAPTERS[6] = themed({
+  title: S('Chapter 6: Space Station', 'الفصل 6: محطة الفضاء'), colors: ['blue', 'yellow'], bossR: 15, blobs: ['k/pet-Glub', 'k/pet-Armabee', 'k/pet-GreenBlob', 'k/pet-PinkBlob'],
+  regions: [{ id: 'labs', a: -1.3, r: 13, crystals: 5, blobs: 6 }, { id: 'antenna', a: 1.3, r: 13, tower: 18, blobs: 3 }, { id: 'pods', a: 2.4, r: 13, lost: 5, blobs: 4 }, { id: 'rings', a: -2.4, r: 13, hoops: 8, blobs: 2 }],
+  missions: [RM('labs', 'crystals', S('Dark labs', 'المعامل المظلمة'), S('Break the dark crystals in the labs (west).', 'اكسر بلّورات الظلام في المعامل (غرب).')),
+    RM('antenna', 'star', S('The big antenna', 'الهوائي الكبير'), S('Float up the antenna (east). Jumps are long in space!', 'اطلع على الهوائي (شرق). القفز طويل في الفضاء!')),
+    RM('pods', 'lost', S('Lost in the pods', 'تايهين في الكبسولات'), S('Find the 5 lost spirits in the sleep pods (south-east).', 'لاقي الأرواح الخمسة التايهة في كبسولات النوم (جنوب شرق).')),
+    RM('rings', 'hoops', S('Star rings', 'حلقات النجوم'), S('Fly through every ring (south-west).', 'طير من كل الحلقات (جنوب غرب).'), { side: true, reward: 150 }), SPIRITS10,
+    BOSSM(S('The Alien King', 'ملك الفضائيين'), S('Free the alien in the control room (north).', 'حرّر الفضائي في غرفة التحكم (شمال).'))],
+  intro: [[MIRA() + ' 📻', S('You flew the ship to space! Jumps are longer here: the gravity is low.', 'طيّرت السفينة للفضاء! القفز هنا أطول: الجاذبية خفيفة.')]],
+  decor(L, cx, cz, r, region, y = 0) { for (let k = 0; k < 4; k++) { const a = k / 4 * PI * 2 + 0.4, d = r * 0.8; this.kk('pillar_2x2x8', cx + Math.cos(a) * d, y, cz + Math.sin(a) * d, 0, { region }); } },
+  build() { this.oldG = world.gravity.y; world.gravity.y = -16; },
+  update() {},
+  boss: { model: 'Alien', hp: 10, s: 2, lines: [[S('Alien King', 'ملك الفضائيين'), S('Bleep bloop! Intruder! Intruder!', 'بليب بلوب! دخيل! دخيل!')]], onDown: fakeKing(S('Alien King', 'ملك الفضائيين'), 'suit', S('Bloop... thank you, Earth friend.', 'بلوب... شكرًا يا صاحبي الأرضي.')) },
+});
+{ const c = story.cleanup; story.cleanup = function () { if (this.cfg && CHAPTERS[6].missions === this.ch?.missions && this.oldG) world.gravity.y = this.oldG; c.call(this); }; }
+
+// ---------------------------------------------------------------- chapter 7: the Dark Country (the end)
+const FRIENDS = () => [[S('Spark', 'سبارك'), { skin: 'skin-shadow', head: 'h-knight' }], [S('Nona', 'نونا'), { skin: 'skin-candy' }], [S('Bomba', 'بومبا'), { skin: 'skin-orange' }]];
+function choice(title, text, a, b, onA, onB) {
+  $('ovTitle').textContent = title; $('ovBody').innerHTML = `<p class="stHint">${text}</p><div style="display:grid;gap:10px"><button class="btn primary" id="chA">${a}</button><button class="btn" id="chB">${b}</button></div>`;
+  $('ovClose').hidden = true; $('ov').hidden = false;
+  $('chA').onclick = () => { sfx.click(); $('ov').hidden = true; $('ovClose').hidden = false; onA(); }; $('chB').onclick = () => { sfx.click(); $('ov').hidden = true; $('ovClose').hidden = false; onB(); };
+}
+CHAPTERS[7] = {
+  title: S('Chapter 7: The Dark Country', 'الفصل 7: دولة الظلام'), darkAmt: 1,
+  spawn() { return { x: 0, y: 0, z: 0.8 * 9.6, facing: PI }; },
+  missions: [
+    { id: 'road', main: true, name: S('The Dark Road', 'طريق الظلام'), desc: S('Get through the hardest road of all to the Dark King\'s abyss.', 'عدّي أصعب طريق لحد هاوية ملك الظلام.'), where() { return this.roadEnd; } },
+    { id: 'abyss', main: true, name: S('The Edge of the Abyss', 'حافة الهاوية'), desc: S('You cannot beat him alone. Knock him down, then run to the beacon to call your friends!', 'مش هتقدر عليه لوحدك. وقّعه، وبعدين اجري على المنارة تنادي أصحابك!'), where() { return this.phase === 'abyss' && this.dkBoss?.state === 'dizzy' ? this.beacon : this.abyssC; } },
+    { id: 'boss', hidden: true, show() { return this.phase === 'final'; }, name: S('The Dark King', 'ملك الظلام'), desc: S('End it. Get the last crystal piece.', 'خلّصها. خد آخر قطعة من البلّورة.'), where() { return this.abyssC; } },
+  ],
+  build(L) {
+    const T = 6 * this.u; this.T = T; this.phase = 'road'; st().giftsGone = false;
+    // the dark road: north, long and hard
+    this.island(-T, -T, 2, 3, 0, { region: 'road', colors: ['red', 'red'] });
+    let z = -T; const seg = [];
+    for (let i = 0; i < 6; i++) { const z0 = z - 3 * T; this.island(-T, z0, 2, 3, i % 2 ? 1.5 : 0, { region: 'road', colors: ['red', 'blue'] }); seg.push({ z: z0 + 1.5 * T, y: i % 2 ? 1.5 : 0 }); z = z0 - (i % 2 ? 0.25 * T : 0.12 * T); }
+    seg.forEach((g, i) => {
+      if (i % 3 === 0) L.sweeper(0, g.z, g.y, 8, 1.6 + i * 0.1); else if (i % 3 === 1) L.pendulum(0, g.z, g.y, 'z/Obstacle_Hammer'); else L.roller(0, g.z, g.y, 'x', 14, 2.6);
+      this.crystal(i % 2 ? -6 : 6, g.y, g.z + 6, 'road', 2); this.blobs.push(new DarkBlob(L, pick(BLOBS), rand(-6, 6), g.y, g.z - 5, { region: 'road' }));
+      if (i % 2) this.flag(-7, g.y, g.z + 8, 'red');
+    });
+    this.roadEnd = { x: 0, y: 0, z: z - 1 * T };
+    this.triggers.push({ x: 0, z: z - 0.5 * T, r: 8, fn() { if (this.isDone('road')) return; this.complete('road'); this.startAbyss(); } });
+    // the abyss: a ring of floor around a black hole that has no bottom (or so they say)
+    const ac = { x: 0, y: 0, z: z - 5 * T }; this.abyssC = ac; this.bridge(0, z, 0, ac.z + 3.5 * T, 0, { region: 'abyss' });
+    for (let i = -3; i < 3; i++) for (let j = -3; j < 3; j++) { const cx = (i + 0.5) * T, cz = (j + 0.5) * T; if (Math.hypot(cx, cz) < 1.5 * T) continue; this.island(ac.x + i * T, ac.z + j * T, 1, 1, 0, { region: 'abyss', colors: ['red', 'red'] }); }
+    { const hole = new THREE.Mesh(new THREE.CircleGeometry(1.45 * T, 40), new THREE.MeshBasicMaterial({ color: 0x000000 })); hole.rotation.x = -PI / 2; hole.position.set(ac.x, -2, ac.z); L.root.add(hole); }
+    this.beacon = { x: ac.x + 2.4 * T, y: 0, z: ac.z + 2.2 * T }; this.kk('pillar_2x2x4', this.beacon.x, 0, this.beacon.z - 2.5, 0); this.beaconO = this.kk('button_base_blue', this.beacon.x, 0, this.beacon.z, 0, { solid: false });
+    this.beaconLight = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 30, 12, 1, true), new THREE.MeshBasicMaterial({ color: 0x6fb0ff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })); this.beaconLight.position.set(this.beacon.x, 15, this.beacon.z); L.root.add(this.beaconLight);
+    // the underworld, far below
+    const uy = -70; this.uw = { x: ac.x, y: uy, z: ac.z };
+    this.island(ac.x - 4 * T, ac.z - 4 * T, 8, 8, uy, { region: 'under', colors: ['blue', 'blue'] });
+    for (let k = 0; k < 16; k++) { const o = place('Character', ac.x + rand(-3.5, 3.5) * T, uy, ac.z + rand(-3.5, 3.5) * T, 0.42, rand(0, PI * 2), L.root); dress(o, { skin: 'mon-skel' }); o.rotation.x = -PI / 2; o.position.y = uy + 0.3; }
+    this.azmoun = SkeletonUtils.clone(M['mon/Orc_Skull'].scene); this.azmoun.scale.setScalar(2.1); this.azmoun.position.set(ac.x, uy + 1.6, ac.z - 3 * T); L.root.add(this.azmoun);
+    this.kk('platform_4x4x1_blue', ac.x, uy, ac.z - 3 * T, 0); this.azMix = new THREE.AnimationMixer(this.azmoun); { const c = M['mon/Orc_Skull'].animations.find((a) => a.name === 'Idle'); if (c) this.azMix.clipAction(c).play(); }
+    // the climb out (if you refuse the challenge): springs and blocks all the way up
+    this.climb = []; for (let k = 0; k < 26; k++) { const a = k * 0.6, x = ac.x + Math.cos(a) * 9, zz = ac.z + 2 * T + Math.sin(a) * 9, y = uy + 2.7 * (k + 1); this.kk(k % 2 ? 'platform_4x4x1_blue' : 'platform_4x4x1_yellow', x, y - this.u, zz, -a, { region: 'under' }); if (k % 4 === 3) L.spring(x, zz, y, 21); this.climb.push({ x, y, z: zz }); }
+    this.say([[MIRA() + ' 📻', S('The Dark Country... Bolt, this is it. The Dark King has the biggest crystal piece.', 'دولة الظلام... بولت، دي النهاية. ملك الظلام معاه أكبر قطعة من البلّورة.')], [MIRA() + ' 📻', S('Your space suit lets you breathe here. Go!', 'لبس الفضاء بيخليك تتنفس هنا. يلا!')]]);
+    this.dizzyT = 0; this.cp = null; st().giftsFaded = false;
+  },
+  hint() { return (this.ch.missions.find((x) => x.main && !this.isDone(x.id)) || this.mission('boss'))?.where?.call(this) || null; },
+  update(dt) {
+    this.azMix?.update(dt); this.dizzyT = Math.max(0, (this.dizzyT || 0) - dt);
+    if (this.dizzyT > 0 && Math.floor(this.dizzyT) % 30 === 0 && Math.floor(this.dizzyT + dt) !== Math.floor(this.dizzyT)) toast(S('Abyss dizziness: ', 'دوار الهاوية: ') + Math.ceil(this.dizzyT) + 's (-2%)', 2);
+    if (this.phase === 'abyss') abyssUpdate.call(this, dt);
+    if (this.phase === 'under') underUpdate.call(this, dt);
+    if (this.phase === 'final') finalUpdate.call(this, dt);
+  },
+};
+story.startAbyss = function () {
+  this.phase = 'abyss'; this.called = false; this.abyssT = 0; this.delay = 0; st().giftsFaded = true;
+  this.say([[S('Bolt', 'بولت'), S('My gifts... they feel weaker?', 'هداياي... حاسس إنها بتضعف؟')], [DK(), S('Welcome, little courier. This is my abyss. Nobody comes back from it!', 'أهلًا يا موصّل يا صغير. دي هاويتي. محدش بيرجع منها!')], [MIRA() + ' 📻', S('You can\'t win alone! When he falls down dizzy, run to the blue beacon and call your friends!', 'مش هتقدر لوحدك! لما يقع دايخ، اجري على المنارة الزرقا ونادي أصحابك!')]]);
+  const c = this.abyssC; this.dkBoss = new FrogBoss(this, c.x, 0, c.z - 2.2 * this.T, { model: 'Demon', hp: 999, s: 2.3 }); this.boss = this.dkBoss; this.boss.state = 'wait';
+  this.cp = { x: c.x, y: 0, z: c.z + 2.8 * this.T };
+};
+function abyssUpdate(dt) {
+  this.abyssT += dt; const b = this.dkBoss, c = this.abyssC;
+  // every hit while he is dizzy holds him back a little longer
+  if (b.hits !== this.lastHits) { this.lastHits = b.hits; this.delay += 2; }
+  b.hp = 999;
+  // the beacon: stand on it for 3 seconds while he is down
+  const on = this.locals().find((r) => Math.hypot(r.pos.x - this.beacon.x, r.pos.z - this.beacon.z) < 1.6);
+  if (!this.called) { if (on && b.state === 'dizzy') { this.beaconT = (this.beaconT || 0) + dt; this.beaconLight.material.opacity = this.beaconT / 3 * 0.7; if (this.beaconT >= 3) { this.called = true; sfx.win(); toast(S('Your friends heard you! Hold on!', 'أصحابك سمعوك! استحمل!'), 3); } } else if (this.beaconT) { this.beaconT = Math.max(0, this.beaconT - dt * 0.5); this.beaconLight.material.opacity = this.beaconT / 3 * 0.7; } }
+  else this.beaconLight.material.opacity = 0.7;
+  // whatever you do, he wins in the end and pushes you to the edge
+  if (this.abyssT > 50 + this.delay && !this.pushed) {
+    this.pushed = true; b.state = 'sleep'; this.talkQ.length = 0; this.talking = null; const p = G.player;
+    this.say([[DK(), S('Enough! Into the abyss with you!', 'كفاية! انزل الهاوية!')]]); G.shake = 1.2;
+    for (const r of this.locals()) { r.reset(c.x + 1.3 * this.T, 0.5, c.z, -PI / 2); r.body.velocity.set(-8, 6, 0); }
+    this.shot(V(c.x + 2.2 * this.T, 6, c.z + 6), V(c.x + 0.8 * this.T, -1, c.z));
+    this.later(1.1, () => {
+      if (this.called) { // a hand catches yours
+        for (const r of this.locals()) { r.reset(c.x + 1.55 * this.T, 0.6, c.z, PI / 2); r.body.velocity.set(0, 0, 0); }
+        this.friends = FRIENDS().map(([n, eq], i) => { const o = place('Character', c.x + 1.75 * this.T + i * 1.4, 0, c.z + (i - 1) * 1.6, 0.44, -PI / 2, this.L.root); dress(o, eq); o.userData.name = n; return o; });
+        this.say([[S('Spark', 'سبارك'), S('Got you, Bolt! We are here!', 'مسكتك يا بولت! إحنا هنا!')], [S('Nona', 'نونا'), S('Together we can do it!', 'مع بعض نقدر!')], [S('Bomba', 'بومبا'), S('Let\'s show him!', 'يلا نوريه!')]]);
+        this.later(5, () => { this.shot(null); this.complete('abyss'); startFinal.call(this); });
+      } else { // nobody comes
+        this.say([[S('Bolt', 'بولت'), S('Nooooo...!', 'لاااااا...!')]]);
+        for (const r of this.locals()) { r.reset(c.x, -10, c.z, PI); r.body.velocity.set(0, -5, 0); }
+        this.later(2.2, () => this.enterUnder());
+      }
+    });
+  }
+}
+story.onFall = (function (orig) { return function (r) { if (this.chapter === 7 && this.phase === 'under') { const u = this.uw; r.reset(u.x, u.y + 1.5, u.z + 2 * this.T, PI); r.body.velocity.set(0, 0, 0); return; } if (this.chapter === 7 && this.phase === 'abyss' && this.pushed && !this.called) return; orig.call(this, r); }; })(story.onFall);
+story.enterUnder = function () {
+  this.phase = 'under'; this.shot(null); const u = this.uw; G.level.killY = u.y - 14;
+  for (const r of this.locals()) { r.reset(u.x, u.y + 2, u.z + 2 * this.T, PI); r.body.velocity.set(0, 0, 0); }
+  this.cp = { x: u.x, y: u.y, z: u.z + 2 * this.T }; this.underT = 0;
+  this.say([[S('Bolt', 'بولت'), S('I... I landed? The "endless" abyss has a floor!', 'أنا... وقعت على أرض؟ الهاوية "اللانهائية" ليها أرض!')], [S('Bolt', 'بولت'), S('So many skeletons... everyone he threw here. My magic saved me.', 'هياكل كتير... كل اللي رماهم هنا. السحر بتاعي هو اللي حماني.')], [S('King Azmoun', 'الملك عظمون'), S('Heh heh. A living one! I am Azmoun, king of the deep. I can take you up... if you beat me at a game!', 'هه هه. واحد عايش! أنا عظمون، ملك القاع. أقدر أطلّعك فوق... لو كسبتني في لعبة!'), () => this.azChoice()]]);
+};
+story.azChoice = function () {
+  choice(S('King Azmoun\'s deal', 'عرض الملك عظمون'), S('Grab 10 stars before Azmoun does. Win: he takes you up. Lose: he takes ALL your magic. Or refuse and climb out by yourself (hard!).', 'اجمع 10 نجوم قبل عظمون. لو كسبت: يطلّعك فوق. لو خسرت: ياخد كل قوتك السحرية. أو ارفض واطلع بنفسك (صعب!).'),
+    S('Accept the game', 'أقبل اللعبة'), S('Refuse: I will climb', 'أرفض: هطلع بنفسي'),
+    () => { this.under = { mode: 'game', mine: 0, his: 0, t: 0, stars: [] }; const u = this.uw; for (let k = 0; k < 19; k++) { const o = place('kk/star_yellow', u.x + rand(-3.2, 3.2) * this.T, u.y + 1.2, u.z + rand(-3.2, 3.2) * this.T, KS() * 1.6, 0, this.L.root); this.under.stars.push(o); } toast(S('GO! 10 stars!', 'يلا! 10 نجوم!'), 2); },
+    () => { this.under = { mode: 'climb', t: 0 }; this.say([[S('King Azmoun', 'الملك عظمون'), S('Brave! Jump up the blocks and the springs. Two minutes, or you start again.', 'شجاع! انط على المكعبات والسوست. دقيقتين، أو تبدأ من الأول.')]]); });
+};
+function underUpdate(dt) {
+  const U = this.under; if (!U) return; U.t += dt; const u = this.uw;
+  const escape = () => { this.under = null; this.phase = 'abyss2'; this.dizzyT = 240; G.level.killY = -14;
+    const c = this.abyssC; for (const r of this.locals()) { r.reset(c.x, 1, c.z + 2.6 * this.T, PI); r.body.velocity.set(0, 0, 0); }
+    this.say([[S('Bolt', 'بولت'), S('I made it out! My head is spinning...', 'طلعت! راسي بتلف...')], [MIRA() + ' 📻', S('Abyss dizziness! You are 2% weaker for 4 minutes. Now finish him!', 'دوار الهاوية! إنت أضعف 2% لمدة 4 دقايق. يلا خلّص عليه!')]]);
+    this.complete('abyss'); startFinal.call(this); };
+  if (U.mode === 'game') {
+    for (const o of U.stars) if (o.visible && this.locals().some((r) => Math.hypot(r.pos.x - o.position.x, r.pos.z - o.position.z) < 1.8)) { o.visible = false; U.mine++; sfx.coin(); }
+    if (U.t > 3 && Math.floor(U.t / 3.6) !== Math.floor((U.t - dt) / 3.6)) { const o = U.stars.find((x) => x.visible); if (o) { o.visible = false; U.his++; fx.burst(o.position.clone(), 0x9a9080, 10, 4); } }
+    this.ui.last = ''; trackUI().innerHTML = `<b>${S('Stars', 'النجوم')}</b><span>${S('You', 'إنت')}: ${U.mine} · ${S('Azmoun', 'عظمون')}: ${U.his}</span><i>⭐</i>`;
+    if (U.mine >= 10) { this.say([[S('King Azmoun', 'الملك عظمون'), S('You won! A deal is a deal. Up you go!', 'كسبت! الوعد وعد. اطلع فوق!')]]); escape(); }
+    else if (U.his >= 10) { this.under = null; this.say([[S('King Azmoun', 'الملك عظمون'), S('I win! Your magic is mine now...', 'أنا كسبت! قوتك السحرية بقت بتاعتي...')]]);
+      const p = G.player; p?.play?.('Death', 0.1); this.shot(V(p.pos.x + 3, p.pos.y + 2, p.pos.z + 3), V(p.pos.x, p.pos.y + 0.6, p.pos.z));
+      G.banner?.(S('No magic left...', 'مفيش سحر خلاص...'), false);
+      this.later(5, () => { this.shot(null); for (const o of U.stars) o.removeFromParent(); this.phase = 'abyss'; this.pushed = false; this.abyssT = 0; this.delay = 0; this.called = false; this.beaconT = 0; G.level.killY = -14; const c = this.abyssC; for (const r of this.locals()) { r.reset(c.x, 1, c.z + 2.8 * this.T, PI); r.play?.('Idle'); } this.dkBoss.state = 'wait'; this.dkBoss.t = 0; toast(S('Back to the checkpoint. Try again!', 'رجعت لنقطة الحفظ. جرّب تاني!'), 3); }); }
+  } else if (U.mode === 'climb') {
+    trackUI().innerHTML = `<b>${S('Climb!', 'اطلع!')}</b><span>${Math.max(0, Math.ceil(120 - U.t))}s</span><i>⏱️</i>`; this.ui.last = '';
+    if (this.locals().some((r) => r.pos.y > -2)) escape();
+    else if (U.t > 120) { U.t = 0; for (const r of this.locals()) { r.reset(u.x, u.y + 2, u.z + 2 * this.T, PI); } toast(S('Too slow! Start the climb again', 'اتأخرت! ابدأ الطلوع من الأول'), 2.5); }
+  }
+}
+// the final battle: he becomes every king you met, then shows his real face
+function startFinal() {
+  this.phase = 'final'; const c = this.abyssC; this.dkBoss?.o.removeFromParent(); this.boss = null; this.finalI = 0;
+  this.kings = [['Yeti', S('Yeti King', 'ملك اليتي')], ['Orc', S('Orc King', 'ملك الأورك')], ['Fish', S('Captain Fin', 'القبطان زعنفة')], ['Alien', S('Alien King', 'ملك الفضائيين')]];
+  this.say([[DK(), S('You think you can beat me? Then meet... some old friends!', 'فاكر إنك هتغلبني؟ يبقى قابل... شوية أصحاب قدام!')]]);
+  this.later(2.5, () => nextKing.call(this));
+}
+function nextKing() {
+  const c = this.abyssC;
+  if (this.finalI < this.kings.length) {
+    const [m, n] = this.kings[this.finalI++]; this.boss = new FrogBoss(this, c.x, 0, c.z - 2 * this.T, { model: m, hp: 3, s: 2, onDown: () => { fx.burst(V(this.boss.pos.x, 3, this.boss.pos.z), 0x111111, 50, 9); this.boss.o.removeFromParent(); this.later(1.2, () => nextKing.call(this)); } });
+    fx.burst(V(c.x, 3, c.z - 2 * this.T), 0x220011, 60, 10); G.shake = 0.8; this.say([[n + ' ⚫', S('Remember me, little hero?', 'فاكرني يا بطل يا صغير؟')]]); return;
+  }
+  // the real face: a giant shadow of Bolt
+  this.talkQ.length = 0; this.talking = null;
+  this.boss = new FrogBoss(this, c.x, 0, c.z - 2 * this.T, { model: 'shadow', hp: 10, s: 1.25, onDown: () => this.theEnd() }); this.boss.state = 'sleep';
+  const crown = place('acc/Crown', 0, 0, 0, 1, 0, this.boss.o); crown.traverse((m) => { if (m.isMesh) { m.material = m.material.clone(); m.material.color.set(0x111111); m.material.emissive = new THREE.Color(0x550010); } }); crown.position.set(0, 3.3, 0);
+  this.shot(V(c.x + 7, 6, c.z + 2), V(c.x, 3, c.z - 2 * this.T));
+  const s = st(); const n = (s.gifts || []).length;
+  this.say([[DK(), S('Surprised? This is my real face.', 'اتفاجئت؟ ده وشي الحقيقي.')], [DK(), S('The Yeti, the Orc, the Captain, the Alien... they were all ME. I only changed my colours!', 'اليتي، والأورك، والقبطان، والفضائي... كلهم كانوا أنا. أنا بس غيّرت ألواني!')],
+    [DK(), S('And their gifts? Mine too. Watch them disappear... and take your strength with them!', 'وهداياهم؟ بتاعتي برضه. اتفرج عليها وهي بتختفي... وبتاخد قوتك معاها!'), () => { st().giftsGone = true; persist(); G.banner?.(S('The gifts are gone!', 'الهدايا اختفت!'), false); toast(S('You are ', 'إنت أضعف ') + 3 * n + S('% weaker', '%'), 3); }],
+    [S('Bolt', 'بولت'), S('But Tribal was real. His light is still in me!', 'بس تريبال كان حقيقي. نوره لسه جوايا!'), () => { this.shot(null); this.boss.state = 'wait'; this.boss.t = 0; for (const r of this.locals()) { r.anger = 1; } toast(S('Bolt Zero still works! Press the lightning (T)!', 'بولت زيرو لسه شغال! دوس الكهربا (T)!'), 3); }]]);
+}
+function finalUpdate(dt) { if (this.friends) for (const [i, o] of this.friends.entries()) { const p = G.player; if (!p) break; const a = (i - 1) * 1.1 + p.facing + PI, w = V(p.pos.x + Math.sin(a) * 2.6, p.pos.y, p.pos.z + Math.cos(a) * 2.6); o.position.lerp(w, 1 - Math.exp(-3 * dt)); o.rotation.y = p.facing; } }
+story.theEnd = function () {
+  this.later(1.5, () => {
+    for (const r of Object.keys(this.L.regions)) this.cleanse(r); applyTime('day');
+    this.talkQ.length = 0; this.talking = null;
+    this.say([[DK(), S('No... my darkness... it is all leaving...', 'لأ... الظلام بتاعي... كله بيخرج...')], [MIRA() + ' 📻', S('Bolt!! You did it! The sky is blue again!', 'بولت!! عملتها! السما رجعت زرقا!')],
+      [S('Director Burhan', 'المدير برهان'), S('Bolt... I am so sorry. He threatened me with the abyss. Can you forgive me?', 'بولت... أنا آسف جدًا. هددني بالهاوية. تقدر تسامحني؟')], [S('Bolt', 'بولت'), S('Of course. You were scared too. Let\'s fix the ship together!', 'أكيد. إنت كنت خايف برضه. يلا نصلّح السفينة مع بعض!')],
+      [TRIBAL() + ' ✨', S('(up in the sky, the forest king smiles)', '(فوق في السما، ملك الغابة بيبتسم)')]]);
+    this.later(9, () => { this.dropPiece(V(this.abyssC.x + 2.2 * this.T - 3, 0, this.abyssC.z)); });
+  });
+};
 
 MODES.story = story; MODE_LIST.push(story);
 export const STORY_CHAPTERS = [
