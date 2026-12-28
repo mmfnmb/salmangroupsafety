@@ -2,7 +2,7 @@
 import { THREE, CANNON, M, G, V, PI, rand, pick, clamp, scene, world, addBox, place, instanced, fx, puffs, sfx, matGround, matBall, G_STATIC, G_RUNNER, G_HAZARD, G_BALL, G_PROJ } from './core.js';
 
 const CAT = { mask: G_RUNNER | G_BALL | G_PROJ };
-const SOLID_MODELS = new Set(['k/bannerTowerRed', 'k/bannerTowerGreen', 'k/flag-large-red', 'k/flag-large-blue', 'k/flagCheckers', 'k/castle', 'k/windmill', 'k/trophy', 'k/detail-parasol-a', 'k/detail-parasol-b', 'z/Barrier_01', 'k/gy-gravestone-cross', 'Rock_1', 'Rock_2', 'Bush']);
+const SOLID_MODELS = new Set(['k/flag', 'Plant_Large', 'Tree', 'Tree_Fruit', 'k/bannerTowerRed', 'k/bannerTowerGreen', 'k/flag-large-red', 'k/flag-large-blue', 'k/flagCheckers', 'k/castle', 'k/windmill', 'k/trophy', 'k/detail-parasol-a', 'k/detail-parasol-b', 'z/Barrier_01', 'k/gy-gravestone-cross', 'Rock_1', 'Rock_2', 'Bush']);
 // all moving obstacles run a bit faster than they were first tuned (players found the maps too easy)
 const HARD = 1.2;
 export class Level {
@@ -16,8 +16,20 @@ export class Level {
   // tall decorations standing in the arena (banner towers, flag poles, castle, windmill, parasols, barriers, rocks) are solid: you bump into them
   model(name, x, y, z, s = 1, ry = 0) {
     const o = place(name, x, y, z, s, ry, this.root);
-    if (SOLID_MODELS.has(name) && y > -5) this.solidFor(o);
+    if (SOLID_MODELS.has(name) && y > -5) { if (/^Tree/.test(name)) this.treeSolid(o); else this.solidFor(o); }
+    if (name === 'k/structure-gate-wide' && y > -5) this.postsFor(o);
     return o;
+  }
+  // a tree: its trunk, and its leaves up top (you can land on them)
+  treeSolid(o) {
+    const bb = new THREE.Box3().setFromObject(o), sz = bb.getSize(new THREE.Vector3()), c = bb.getCenter(new THREE.Vector3());
+    this.box(c.x, bb.min.y + sz.y * 0.3, c.z, Math.max(0.4, sz.x * 0.12), sz.y * 0.3, Math.max(0.4, sz.z * 0.12));
+    this.box(c.x, bb.min.y + sz.y * 0.74, c.z, sz.x * 0.36, sz.y * 0.24, sz.z * 0.36);
+  }
+  // an arch over the track: only its two posts are solid
+  postsFor(o) {
+    const bb = new THREE.Box3().setFromObject(o), sz = bb.getSize(new THREE.Vector3()), c = bb.getCenter(new THREE.Vector3()), alongX = sz.x >= sz.z, w = (alongX ? sz.x : sz.z) / 2 - 0.4;
+    for (const k of [-1, 1]) this.box(c.x + (alongX ? k * w : 0), c.y, c.z + (alongX ? 0 : k * w), alongX ? 0.4 : sz.x / 2, sz.y / 2, alongX ? sz.z / 2 : 0.4);
   }
   solidFor(o) {
     const bb = new THREE.Box3().setFromObject(o), sz = bb.getSize(new THREE.Vector3()), c = bb.getCenter(new THREE.Vector3());

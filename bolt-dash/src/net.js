@@ -7,7 +7,7 @@ import { S, storyState, storyHas, STORY_CHAPTERS } from './story.js';
 
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // modes that work with only players (no bots) and the same level on every page
-export const ONLINE_MODES = [['race', S('Obstacle race', 'سباق العقبات')], ['sprint', S('Sprint', 'سباق سريع')], ['maze', S('Moving maze', 'المتاهة المتحركة')], ['treasure', S('Treasure island', 'جزيرة الكنز')], ['climb', S('Climb', 'التسلق')], ['lava', S('Lava rising', 'الحمم')], ['fall', S('Falling tiles', 'البلاط اللي بيقع')]];
+export const ONLINE_MODES = [['race', S('Obstacle race', 'سباق العقبات')], ['sprint', S('Sprint', 'سباق سريع')], ['maze', S('Moving maze', 'المتاهة المتحركة')], ['treasure', S('Treasure island', 'جزيرة الكنز')], ['hill', S('Crown hill', 'تلّة التاج')], ['sumo', S('Sumo ring', 'حلبة السومو')], ['climb', S('Climb', 'التسلق')], ['lava', S('Lava rising', 'الحمم')], ['fall', S('Falling tiles', 'البلاط اللي بيقع')]];
 
 // ---------------------------------------------------------------- a stand-in room for tests (#netmock)
 function mockNS() {

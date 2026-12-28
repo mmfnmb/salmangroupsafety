@@ -11,6 +11,7 @@ import { MODES, MODE_LIST } from './modes.js';
 import { cardOvr, cardTier } from './sports.js';
 import './party.js';
 import './party2.js';
+import './party3.js';
 import './slasher.js';
 import { net, openOnline, nameOf, equipOf, stateOf, sendMe, mulberry, backToRoom, seekMatch, joinMatch, leaveRoom } from './net.js';
 import { story, loadStoryPacks, storyState, storyHas, STORY_CHAPTERS, S as SS } from './story.js';
@@ -804,14 +805,14 @@ const flow = { nLocal: 1, state: 'loading', choice: store.get('choice', 'show'),
 const camPos = V(0, 6, 16), camLook = V(), camRay = new CANNON.RaycastResult();
 function newShow(choice) {
   if (flow.local2 && (choice === 'show' || choice.startsWith('cm:') || ['slasher', 'world', 'training', 'custom'].includes(choice))) choice = pick(['race', 'sprint', 'maze', 'treasure', 'fall', 'chairs', 'arena', 'flag', 'stars', 'lava']); // split screen plays one round of a normal mode
-  const n = choice === 'show' ? 16 : choice === 'football' ? 14 : choice === 'training' ? 2 : choice === 'slasher' ? 4 : choice === 'paint' ? 12 : 8;
+  const n = choice === 'show' ? 16 : choice === 'football' ? 14 : choice === 'training' ? 2 : choice === 'slasher' ? 4 : choice === 'paint' ? 12 : choice === 'hide' ? 10 : 8;
   const players = [{ name: save.name, equip: { ...save.equip }, isPlayer: true }];
   const names = [...NAMES].sort(() => Math.random() - 0.5);
   for (let i = 1; i < n; i++) players.push({ name: names[i % names.length], equip: randomEquip(), isPlayer: false });
   if (flow.local2) for (let k = 1; k < flow.nLocal; k++) players[k] = { name: t('Player ' + (k + 1)), equip: randomEquip(false), isPlayer: false, isPlayer2: true, localIdx: k };
   let rounds;
   // the Show: 7 rounds, 16 players -> 12 -> 6 (teams) -> 5 -> 4 -> 3 -> 2 -> 1 crown
-  if (choice === 'show') { const surv = ['cannons', 'arena', 'lava', 'bomb', 'rising', 'chairs'], s1 = pick(surv), s2 = pick(surv.filter((x) => x !== s1)), r2 = pick(['climb', 'sprint', 'golf', 'maze']);
+  if (choice === 'show') { const surv = ['cannons', 'arena', 'lava', 'bomb', 'rising', 'chairs', 'sumo'], s1 = pick(surv), s2 = pick(surv.filter((x) => x !== s1)), r2 = pick(['climb', 'sprint', 'golf', 'maze', 'hill']);
     rounds = [{ m: pick(['race', 'race', 'sprint', 'maze', 'treasure']), q: 12 }, { m: pick(['stars', 'ball', 'volley', 'football', 'puck', 'flag']) }, { m: s1, q: 5 }, { m: r2, q: 4 }, { m: s2, q: 3 }, { m: pick(['race', 'climb', 'treasure'].filter((x) => x !== r2)), q: 2 }, { m: 'fall', q: 1 }]; }
   else if (choice === 'custom') rounds = [{ m: 'custom', q: 3 }];
   else if (choice === 'slasher') rounds = [{ m: 'slasher', q: 0 }];
@@ -984,6 +985,7 @@ G.endRound = () => {
   let qualified;
   if (md.team) { const w = md.winners(); qualified = G.runners.filter((r) => r.team === w); flow.winTeam = w; }
   else if (md.kind === 'race') qualified = G.runners.filter((r) => r.finished).sort((a, b) => a.place - b.place).slice(0, flow.q);
+  else if (md.survivors) qualified = md.survivors();
   else { const al = G.runners.filter((r) => !r.out); qualified = al.length ? al : []; }
   if (flow.show.online) { let w = null;
     if (md.kind === 'race') { for (const r of G.runners) if (r.finished && (w == null || (r.ft ?? 1e9) < (w.ft ?? 1e9))) w = r; }
@@ -1181,6 +1183,7 @@ function updateCeremony(dt) {
   if (cer.t > 4.2) { scene.remove(g); cer.g = null; if (G.level) G.level.root.visible = true; for (const r of G.runners) r.root.visible = !r.out; flow.state = 'result'; const d = cer.done; cer.done = null; d?.(); }
 }
 function showResult(won, last, qualified, earned) {
+  if (!G.modeObj) return;
   flow.state = 'result';
   const md = G.modeObj;
   const crown = won && last && flow.show.rounds.length > 1;

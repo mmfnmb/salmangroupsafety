@@ -988,3 +988,34 @@ Player 4
 {n} Players
 {n} players on one screen: P3 uses IJKL, P4 the number pad (or game controllers)
 P1: WASD + Space · P2: arrows + Enter · P3: IJKL + U · P4: numpad 8456 + 0 (or game controllers)
+Crown Hill
+Crown
+Stand in the golden circle to fill your crown. The circle moves! Push the others out. The first to fill the crown wins
+The crown moved!
+Crown {n}%
+Hide & Seek
+Hide
+Hiders: stand still to turn into a bush, a rock or a crate! Seekers: bonk props with the hammer (push button) to find them. A real prop makes you dizzy
+Cartoon hammer
+a bush
+a rock
+a plant
+a crate
+You are a SEEKER! Wait, then bonk props with the hammer (push button)
+You are {p}! Run and hide, then stand still to turn into it
+Counting…
+Found you!
+Found one!
+{p} was found!
+Ready or not, here we come!
+Oops! That was a real one
+Hide! Seekers come out in
+Hiders left · time
+Sumo Ring
+Sumo
+Push everyone off the round island! Its edge falls away every few seconds, so the ring gets smaller and smaller
+Super push + Grab
+The edge is falling!
+Left · stay on the island!
+Free every monster here to bring the colours back!
+Monsters left here: 
