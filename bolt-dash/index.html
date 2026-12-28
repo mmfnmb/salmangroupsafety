@@ -264,6 +264,20 @@ html[dir=rtl] svg:has(use[href="#i-back"]){transform:scaleX(-1)}
 #annCap.in{animation:capIn .3s both}@keyframes capIn{from{opacity:0;translate:-50% 10px}}
 #banner{position:fixed;left:50%;top:30%;translate:-50% -50%;font-family:var(--display);font-size:clamp(46px,11vw,96px);color:var(--paper);pointer-events:none;white-space:nowrap;animation:pop .45s both}
 #banner.good{text-shadow:0 5px 0 var(--mint-d),0 10px 0 var(--ink)} #banner.bad{text-shadow:0 5px 0 var(--pink-d),0 10px 0 var(--ink)}
+/* "Qualified!" / "Eliminated!" land like a big rubber stamp */
+#banner.good,#banner.bad{padding:.1em .45em .02em;border:.085em solid var(--paper);border-radius:.32em;rotate:-6deg;animation:stamp .55s cubic-bezier(.18,1.5,.4,1) both;text-shadow:0 .05em 0 rgba(0,0,0,.25)}
+#banner.good{background:var(--mint);box-shadow:0 .07em 0 var(--mint-d),0 .15em 0 var(--ink)}
+#banner.bad{background:var(--pink);box-shadow:0 .07em 0 var(--pink-d),0 .15em 0 var(--ink)}
+@keyframes stamp{0%{transform:scale(3.2);opacity:0}55%{transform:scale(.9);opacity:1}78%{transform:scale(1.04)}100%{transform:scale(1)}}
+/* how many have qualified so far, under your place */
+.qc{margin-top:7px;display:flex;align-items:center;justify-content:center;gap:6px;background:var(--mint);color:var(--ink);font-family:var(--display);font-size:20px;padding:2px 12px 0;border-radius:14px;box-shadow:0 3px 0 var(--mint-d);font-variant-numeric:tabular-nums}
+.qc small{font-family:var(--body);font-weight:900;font-size:11px}
+.qc.hot{background:var(--pink);color:var(--paper);box-shadow:0 3px 0 var(--pink-d);animation:pulse .8s ease-in-out infinite}
+/* watching the others once you are through */
+#spec{position:fixed;left:50%;bottom:max(20px,env(safe-area-inset-bottom,0px));translate:-50% 0;display:flex;align-items:center;gap:10px;background:rgba(33,18,74,.82);color:var(--paper);border-radius:20px;padding:6px;box-shadow:0 5px 0 rgba(0,0,0,.25);backdrop-filter:blur(6px);animation:slideIn .35s both}
+#spec button{width:46px;height:46px;border-radius:14px;background:var(--paper);color:var(--ink);font-size:20px;font-weight:900;display:grid;place-items:center;box-shadow:0 3px 0 rgba(0,0,0,.25)}
+#spec span{display:grid;text-align:center;min-width:130px;max-width:46vw;font-family:var(--display);font-size:22px;line-height:1.1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#spec small{font-family:var(--body);font-weight:900;font-size:11px;color:var(--sun)}
 #toast{position:fixed;left:50%;top:21%;transform:translateX(-50%);font-family:var(--display);font-size:24px;color:var(--ink);background:var(--sun);padding:4px 18px 2px;border-radius:14px;box-shadow:0 4px 0 var(--sun-d);pointer-events:none;max-width:92vw;text-align:center;z-index:15}
 #bStormT1,#bStormT2,#bStormT3,#bStormT4{right:max(214px,calc(env(safe-area-inset-right,0px) + 188px));bottom:max(104px,calc(env(safe-area-inset-bottom,0px) + 82px));width:58px;height:58px;background:#c9a6ff;font-size:26px}
 /* split screen on a touch device: both players get their own full set of controls, each in their own half */
@@ -732,6 +746,7 @@ body.split2 .abilsplit{display:flex}
   <div class="row">
     <div>
       <div class="place" id="hPlaceBox"><small id="hPlaceLbl">Place</small><span id="hPlace">1/8</span></div>
+      <div class="qc" id="hQual" hidden></div>
       <div class="team" id="hTeam" hidden><b class="r" id="hRed">0</b><span class="t" id="hTime">0</span><b class="b" id="hBlue">0</b></div>
     </div>
     <div style="flex:1;min-width:0"><div class="progress" id="prog"><b></b></div></div>
@@ -742,6 +757,7 @@ body.split2 .abilsplit{display:flex}
     </div>
   </div>
   <div id="xhair" hidden><i></i></div>
+  <div id="spec" hidden><button id="specPrev" aria-label="Previous player">◀</button><span><small id="specLbl">Watching</small><b id="specName"></b></span><button id="specNext" aria-label="Next player">▶</button></div>
   <div class="wchip" id="wChip" hidden><span id="wName"></span><em id="wAmmo"></em></div>
   <div class="touch" id="touch" hidden>
     <div id="stick"><div id="knob"></div></div>

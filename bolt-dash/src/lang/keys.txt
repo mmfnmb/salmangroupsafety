@@ -1243,3 +1243,7 @@ No powers in this round
 Bounce Arena
 Floating islands in the sky, and only the big springs take you from one to the next! Bounce off the bumpers, hop up the mushrooms and fly to the finish
 Walls slide left and right and pop up from the floor. Wait for a gap, slip through, and climb to the finish line
+Watching
+Previous player
+Next player
+Qualified so far

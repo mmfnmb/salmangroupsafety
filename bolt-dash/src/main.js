@@ -1045,7 +1045,7 @@ G.endRound = () => {
   persist2();
   if (!(crown)) setTimeout(() => ann.say(won ? 'win' : 'lose', { p: save.name }, 3), 500);
   else setTimeout(() => ann.say('crown', { p: save.name }, 3), 1500);
-  if (isShow) setTimeout(() => ceremony(qualified, () => showResult(won, last, qualified, earned)), 900);
+  if (isShow) setTimeout(() => ceremony(qualified, () => showResult(won, last, qualified, earned), last), 900);
   else setTimeout(() => showResult(won, last, qualified, earned), 700);
   if (flow.show.online) setTimeout(() => { if (flow.show?.online && (flow.state === 'result' || flow.done)) afterOnline(); }, 6500);
 };
@@ -1179,10 +1179,11 @@ function worldClothes() {
 // between Show rounds: everyone stands on one big box split into squares (one per player).
 // The qualified ones celebrate; behind each loser a crate slides out and shoves them into the sea.
 const cer = { g: null, t: 0, list: [], done: null };
-function ceremony(qualified, done) {
+// After the final round the winner stays alone on the box and a golden crown floats down onto their head.
+function ceremony(qualified, done, final) {
   const keep = new Set(qualified), rs = G.runners.filter((r) => !r.out || keep.has(r));
   const all = rs.length ? rs : G.runners, n = all.length, cols = Math.min(6, n), rows = Math.ceil(n / cols);
-  const g = new THREE.Group(); g.position.set(0, -34, -320); scene.add(g); cer.g = g; cer.t = 0; cer.done = done; cer.list = [];
+  const g = new THREE.Group(); g.position.set(0, -34, -320); scene.add(g); cer.g = g; cer.t = 0; cer.done = done; cer.list = []; cer.final = !!final && keep.size > 0; cer.end = cer.final ? 7 : 4.2; cer.boom = 0;
   if (G.level) G.level.root.visible = false; for (const r of G.runners) { r.root.visible = false; if (r.pet) r.pet.o.visible = false; }
   const cells = []; for (let i = 0; i < n; i++) { const c = i % cols, w = Math.floor(i / cols); cells.push({ x: (c - (cols - 1) / 2) * 2.2, z: (w - (rows - 1) / 2) * 2.4 }); }
   const { meshes } = instanced('Cube_Grass_Single', cells.map((c) => ({ x: c.x, y: -1, z: c.z, s: 1.05 })), g);
@@ -1192,7 +1193,20 @@ function ceremony(qualified, done) {
     const bd = makeBody(r.equip || {}), o = bd.model; o.position.set(cells[i].x, 0, cells[i].z); g.add(o);
     dress(o, r.equip || {}, { bat: false }); const rg = rig(o, bd.clips); playOn(rg, 'Idle');
     const win = keep.has(r), crate = win ? null : place('Cube_Crate', cells[i].x, 0.6, cells[i].z - 2.4, 1.1, 0, g);
-    cer.list.push({ o, rg, win, crate, x: cells[i].x, z: cells[i].z, vy: 0, fell: false, me: r.isPlayer, delay: 1.1 + Math.random() * 0.6 });
+    const e = { o, rg, win, crate, x: cells[i].x, z: cells[i].z, vy: 0, fell: false, me: r.isPlayer, delay: 1.1 + Math.random() * 0.6, equip: r.equip || {} };
+    if (cer.final && win) {
+      // the top of the head: from the head bone (a skinned model's box is not reliable), a little above it
+      o.updateMatrixWorld(true); let hb = null; o.traverse((b) => { if (!hb && b.isBone && /head/i.test(b.name)) hb = b; });
+      e.top = hb ? clamp(hb.getWorldPosition(V()).y - g.position.y + 0.42, 1.2, 3) : 1.9;
+      e.crown = M['acc/Crown'] ? place('acc/Crown', e.x, e.top + 6, e.z, 1, 0, g) : (() => { // a simple gold crown if the model is missing
+        const c = new THREE.Group(), gold = new THREE.MeshStandardMaterial({ color: 0xffc83d, metalness: 0.6, roughness: 0.3, emissive: 0x6a4500 });
+        c.add(new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.27, 0.22, 20, 1, true), gold));
+        for (let k = 0; k < 5; k++) { const sp = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.2, 8), gold), a = (k / 5) * PI * 2; sp.position.set(Math.cos(a) * 0.28, 0.2, Math.sin(a) * 0.28); c.add(sp); }
+        c.position.set(e.x, e.top + 6, e.z); g.add(c); return c; })();
+      const bb = new THREE.Box3().setFromObject(e.crown), w = Math.max(0.01, bb.max.x - bb.min.x); e.crown.scale.multiplyScalar(0.62 / w);
+      e.crown.traverse((m) => { if (m.isMesh) { m.material = m.material.clone(); m.material.emissive?.set(0x8a5a00); m.material.emissiveIntensity = 0.8; } });
+    }
+    cer.list.push(e);
   });
   for (const id of ['hud', 'big', 'banner', 'keys', 'touch', 'touch2', 'touch3', 'touch4', 'xhair']) show(id, false);
   flow.state = 'ceremony';
@@ -1201,6 +1215,19 @@ function updateCeremony(dt) {
   cer.t += dt; const g = cer.g;
   for (const c of cer.list) {
     c.rg.mixer.update(dt);
+    if (c.win && c.crown) { // the final: the crown floats down, spinning, and lands on the winner's head
+      const k = clamp((cer.t - 2.2) / 1.5, 0, 1), e = 1 - Math.pow(1 - k, 3);
+      if (!c.crowned) { c.crown.position.y = c.top + 6 - e * 5.95; c.crown.rotation.y += dt * (6 - e * 4.5); if (cer.t > 1.0 && !c.look) { c.look = true; playOn(c.rg, 'Idle'); } }
+      if (k >= 1 && !c.crowned) {
+        c.crowned = true; c.crown.parent?.remove(c.crown); dress(c.o, { ...c.equip, head: 'h-crown' }, { bat: false });
+        playOn(c.rg, 'Dance'); sfx.win(); G.shake = 0.35;
+        fx.confetti(V(g.position.x + c.x, g.position.y + c.top + 1.5, g.position.z + c.z), 220);
+        fx.burst(V(g.position.x + c.x, g.position.y + c.top, g.position.z + c.z), 0xffd23f, 40, 9, 1.4);
+      }
+      // fireworks round the box once the crown is on
+      if (c.crowned && cer.t < cer.end - 0.8) { cer.boom -= dt; if (cer.boom <= 0) { cer.boom = rand(0.22, 0.45); fx.burst(V(g.position.x + c.x + rand(-5, 5), g.position.y + rand(3, 7), g.position.z + c.z + rand(-4, -1)), pick([0xffd23f, 0xff4f9a, 0x36e0a8, 0x7fb8ff, 0xb07cff]), 26, 7, 1.2); if (Math.random() < 0.5) sfx.star(); } }
+      continue;
+    }
     if (c.win) { if (cer.t > 1.6 && !c.cheer) { c.cheer = true; playOn(c.rg, pick(['Wave', 'Yes', 'Dance'])); } continue; }
     const k = cer.t - c.delay;
     if (k > 0 && c.crate) { c.crate.position.z = Math.min(c.z - 0.6, c.crate.position.z + dt * 9); }
@@ -1212,7 +1239,14 @@ function updateCeremony(dt) {
     }
   }
   const span = Math.max(6, cer.list.length * 0.9); camera.position.set(g.position.x, g.position.y + span * 0.75, g.position.z + span * 1.05); camera.lookAt(g.position.x, g.position.y - 0.5, g.position.z + 0.6);
-  if (cer.t > 4.2) { scene.remove(g); cer.g = null; if (G.level) G.level.root.visible = true; for (const r of G.runners) r.root.visible = !r.out; flow.state = 'result'; const d = cer.done; cer.done = null; d?.(); }
+  // the final: the camera slides in close to the winner as the crown comes down
+  const king = cer.final && cer.list.find((c) => c.crown);
+  if (king) {
+    const k = clamp((cer.t - 1.7) / 1.4, 0, 1), e = k * k * (3 - 2 * k), x = g.position.x + king.x, z = g.position.z + king.z, y = g.position.y + king.top;
+    camera.position.lerp(V(x + Math.sin(cer.t * 0.4) * 0.8, y + 0.4, z + 3.6), e);
+    const lk = V(g.position.x, g.position.y - 0.5, g.position.z + 0.6).lerp(V(x, y - 0.35 + (king.crowned ? 0 : Math.max(0, king.crown.position.y - king.top) * 0.25), z), e); camera.lookAt(lk);
+  }
+  if (cer.t > cer.end) { scene.remove(g); cer.g = null; if (G.level) G.level.root.visible = true; for (const r of G.runners) r.root.visible = !r.out; flow.state = 'result'; const d = cer.done; cer.done = null; d?.(); }
 }
 function showResult(won, last, qualified, earned) {
   if (!G.modeObj) return;
@@ -1252,7 +1286,7 @@ $('pResume').addEventListener('click', () => togglePause(false));
 $('pQuit').addEventListener('click', () => { G.paused = false; sfx.click(); toMenu(); });
 $('playBtn').addEventListener('click', () => startMatchmaking(flow.choice));
 document.addEventListener('visibilitychange', () => { if (document.hidden && flow.state === 'play') togglePause(true); });
-function banner(text, good) { const b = $('banner'); b.textContent = text; b.className = good ? 'good' : 'bad'; b.hidden = false; flow.bannerT = 2; }
+function banner(text, good) { const b = $('banner'); b.textContent = text; b.className = ''; void b.offsetWidth; b.className = good ? 'good' : 'bad'; b.hidden = false; flow.bannerT = 2.2; G.shake = Math.max(G.shake || 0, 0.22); }
 G.banner = banner;
 G.faceCam = (f) => { ctl.yaw = f + PI; };
 
@@ -1312,7 +1346,10 @@ function updateHud() {
     const order = [...G.runners].filter((r) => !r.out).sort((a, b) => (a.finished && b.finished ? a.place - b.place : a.finished ? -1 : b.finished ? 1 : (md.progress(b) - md.progress(a))));
     $('hPlace').textContent = `${order.indexOf(p) + 1}/${order.length}`; $('hPlaceLbl').textContent = md.laps ? t('Place · lap {n}/{m}', { n: Math.min(md.laps, (p.lap || 0) + 1), m: md.laps }) : t('Place · top {n} qualify', { n: flow.q });
     for (const r of G.runners) if (r.dot) r.dot.style.right = (md.progress(r) * 100) + '%';
+    const qe = $('hQual'); qe.hidden = !flow.q;
+    if (flow.q) { const n = Math.min(flow.finishedCount, flow.q), html = `<small>${t('Qualified so far')}</small>${n}/${flow.q}`; if (qe.dataset.h !== html) { qe.dataset.h = html; qe.innerHTML = html; } qe.classList.toggle('hot', !p.finished && flow.q - n <= 2); }
   } else {
+    $('hQual').hidden = true;
     if (md.hudInfo) { const h = md.hudInfo(); $('hPlace').textContent = h.value; $('hPlaceLbl').textContent = h.label; } else {
     const left = G.runners.filter((r) => !r.out).length;
     $('hPlace').textContent = left; $('hPlaceLbl').textContent = md.time != null ? t('Left · {n}s', { n: Math.max(0, Math.ceil(md.time)) }) : t('Left'); }
@@ -1324,13 +1361,39 @@ function updateHud() {
   if (!w && lockMark) lockMark.visible = false;
 }
 
+// ---------------------------------------------------------------- watching the others
+// once you have finished a race (and wait for the rest to qualify), the camera follows someone still running.
+// ◀ ▶ (or the arrow keys, A D) switch who you watch
+const spec = { on: false, r: null, t: 0 };
+function specPick(d) {
+  const l = G.runners.filter((r) => !r.out && !r.finished && r !== G.player);
+  if (!l.length) { spec.r = null; return; }
+  const i = l.indexOf(spec.r);
+  if (i < 0 || !d) { const md = G.modeObj; if (md?.progress) l.sort((a, b) => md.progress(b) - md.progress(a)); spec.r = i < 0 ? l[0] : spec.r; }
+  else spec.r = l[(i + d + l.length) % l.length];
+  $('specName').textContent = spec.r.name;
+}
+function updateSpec(dt) {
+  const p = G.player, want = flow.state === 'play' && !flow.local2 && !!p && p.finished && !p.out && !flow.done && !flow.cine;
+  if (!want) { if (spec.on) { spec.on = false; spec.r = null; show('spec', false); } spec.t = 0; return; }
+  spec.t += dt; if (spec.t < 2.4) return; // first a moment to see yourself cross the line
+  if (!spec.on) { spec.on = true; spec.r = null; $('specLbl').textContent = t('Watching'); show('touch', false); show('keys', false); }
+  if (!spec.r || spec.r.out || spec.r.finished) specPick(0);
+  show('spec', !!spec.r);
+}
+$('specPrev').addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); sfx.click(); specPick(-1); });
+$('specNext').addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); sfx.click(); specPick(1); });
+addEventListener('keydown', (e) => { if (!spec.on || e.repeat) return; if (['ArrowLeft', 'KeyA', 'KeyQ'].includes(e.code)) specPick(-1); else if (['ArrowRight', 'KeyD', 'KeyE'].includes(e.code)) specPick(1); });
+
 // ---------------------------------------------------------------- camera during play
 function playCam(dt) {
   const narrow = innerWidth < innerHeight;
   if (G.camShot) { camPos.lerp(G.camShot.pos, 1 - Math.exp(-3 * dt)); camLook.lerp(G.camShot.look, 1 - Math.exp(-4 * dt)); camera.position.copy(camPos); camera.lookAt(camLook); return; }
-  let tgt = G.player;
+  let tgt = spec.on && spec.r ? spec.r : G.player;
   if (!tgt || tgt.out) tgt = G.runners.find((r) => !r.out) || tgt;
   if (!tgt) return;
+  // watching someone: the camera swings round behind them by itself
+  if (spec.on && tgt === spec.r) { let d = (tgt.facing + PI) - ctl.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); ctl.yaw += d * (1 - Math.exp(-2.2 * dt)); }
   const p = tgt.pos, dist = G.modeObj?.camDist ? G.modeObj.camDist * (narrow ? 1.15 : 1) : narrow ? 4.6 : 3.9;
   G.camFwd = { x: -Math.sin(ctl.yaw), z: -Math.cos(ctl.yaw) };
   const py = Math.max(p.y, (G.level?.killY ?? -20) + 4);
@@ -1571,7 +1634,7 @@ function frame(now = performance.now()) {
   else if (flow.state === 'mm') updateMatchmaking(dt);
   else if (flow.state === 'fly') flyCam(dt);
   else if (flow.cine && !G.paused) updateCine(dt);
-  else if ((flow.state === 'count' || flow.state === 'play' || flow.state === 'result') && !G.paused && G.modeObj) { stepRound(dt); playCam(rdt); }
+  else if ((flow.state === 'count' || flow.state === 'play' || flow.state === 'result') && !G.paused && G.modeObj) { stepRound(dt); updateSpec(dt); playCam(rdt); }
   else if (flow.state === 'build') { editor.updateCamera(dt); }
   if (!G.paused) { puffs.update(dt); confetti.update(dt); vfxUpdate(dt); }
   ann.update(dt, flow.state === 'play' && !G.paused && !flow.cine);
