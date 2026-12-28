@@ -997,6 +997,8 @@ G.finish = (r) => {
 };
 G.eliminate = (r) => {
   if (r.out) return;
+  // the round is already over (someone falls during the end screen): out quietly, no "Eliminated!" for a winner
+  if (flow.done) { r.eliminate(); return; }
   if (!r.isRemote && r.ot == null) r.ot = flow.roundT;
   r.eliminate(); fx.dust(V(r.pos.x, r.pos.y, r.pos.z), 6, 0xffffff, 3);
   if (r.isPlayer) { banner(t('Eliminated!'), false); sfx.lose(); }

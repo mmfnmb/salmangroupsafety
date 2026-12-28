@@ -255,14 +255,14 @@ const hide = {
 
 // ======================================================================= SUMO RING
 // A round island of tiles. Every few seconds its outer ring falls into the sea. Push everyone off, stay on!
-const SUMO_RINGS = [12, 10, 8, 6, 4.2];
+const SUMO_RINGS = [15, 12.5, 10, 8, 6, 4.2];
 const sumo = {
   id: 'sumo', name: t('Sumo Ring'), short: t('Sumo'), kind: 'survival', icon: 'hex',
   desc: t('Push everyone off the round island! Its edge falls away every few seconds, so the ring gets smaller and smaller'), weapons: t('Super push + Grab'),
   build() {
     const L = new Level({ killY: -12, pickupPool: [{ id: 'push', w: 3 }, { id: 'freeze', w: 1 }] }); G.level = L;
-    const cells = [], N = 12;
-    for (let x = -N; x <= N; x++) for (let z = -N; z <= N; z++) { const d = Math.hypot(x, z) * 1; if (d < N + 0.3) cells.push({ x: x * 1, z: z * 1, color: [0xffe0a3, 0xffc6d9, 0xc8f0ff, 0xd8ffc2][Math.min(3, Math.floor(d / 3.2))] }); }
+    const cells = [], N = 15;
+    for (let x = -N; x <= N; x++) for (let z = -N; z <= N; z++) { const d = Math.hypot(x, z) * 1; if (d < N + 0.3) cells.push({ x: x * 1, z: z * 1, color: [0xffe0a3, 0xffc6d9, 0xc8f0ff, 0xd8ffc2][Math.min(3, Math.floor(d / 4))] }); }
     this.g = tileGrid(L, 'Cube_Grass_Single', cells, 0.5, 0);
     for (const tl of this.g.tiles) tl.d = Math.hypot(tl.x, tl.z);
     // a rope ring on the floor and spinning bumpers in the middle
@@ -274,7 +274,7 @@ const sumo = {
     this.t = 0; this.stage = 0; this.nextT = 18; this.warnT = 0;
     this.fly = [[0, 26, 24, 0, 0, 0], [16, 8, 6, 0, 1, 0], [0, 8, 13, 0, 1, 0]];
   },
-  spawn(i, n) { const a = (i / n) * PI * 2; return { x: Math.cos(a) * 8, y: 0.3, z: Math.sin(a) * 8, facing: Math.atan2(-Math.cos(a), -Math.sin(a)) }; },
+  spawn(i, n) { const a = (i / n) * PI * 2; return { x: Math.cos(a) * 10, y: 0.3, z: Math.sin(a) * 10, facing: Math.atan2(-Math.cos(a), -Math.sin(a)) }; },
   update(dt) {
     this.t += dt; this.nextT -= dt;
     const edge = SUMO_RINGS[this.stage + 1];
