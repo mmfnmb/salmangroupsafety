@@ -116,11 +116,28 @@ function trackUI() {
   return el;
 }
 
+// how hard this chapter is: 0 in chapter 1 ... 1 in chapter 7 (monsters get a bit stronger every chapter)
+const DIFF = () => clamp(((story.chapter || 1) - 1) / 6, 0, 1);
+// a runner hit by a monster: a little hurt animation, stars and a shake (never real damage)
+function ouch(r, dir, force) {
+  r.knock(V(dir.x * force, 4 + force * 0.25, dir.z * force), false); r.stun?.(0.22 + DIFF() * 0.25);
+  r.play?.('HitReact', 0.05, 1.3); fx.burst(V(r.pos.x, r.pos.y + 1.6, r.pos.z), 0xffe066, 10, 4); fx.burst(V(r.pos.x, r.pos.y + 1, r.pos.z), 0xff4466, 6, 3);
+  sfx.hit?.(); if (r.isPlayer) G.shake = Math.max(G.shake, 0.3);
+}
+// solid things that are not physics bodies (monsters, bosses, people): push runners out of them
+function pushOut(x, y, z, R, h = 1.4) {
+  for (const r of G.runners) {
+    if (r.out) continue; const dx = r.pos.x - x, dz = r.pos.z - z, d = Math.hypot(dx, dz), lim = R + 0.42;
+    if (d >= lim || Math.abs(r.pos.y + 0.8 - (y + h * 0.5)) > h * 0.5 + 0.9 || d < 1e-4) continue;
+    const nx = dx / d, nz = dz / d, k = lim - d; r.body.position.x += nx * k; r.body.position.z += nz * k;
+    const v = r.body.velocity, vin = v.x * nx + v.z * nz; if (vin < 0) { v.x -= vin * nx; v.z -= vin * nz; }
+  }
+}
 // ---------------------------------------------------------------- monsters taken over by the darkness (they hop)
 const BLOBS = ['k/pet-GreenBlob', 'k/pet-PinkBlob', 'k/pet-Mushnub', 'k/pet-Cactoro', 'k/pet-Cat', 'k/pet-Dog', 'k/pet-Chicken', 'k/pet-Birb'];
 class DarkBlob {
   constructor(L, kind, x, y, z, opts = {}) {
-    this.kind = kind; this.hp = opts.hp ?? 2; this.home = V(x, y, z); this.y0 = y; this.vy = 0; this.hopT = rand(0.3, 1.2); this.dead = false; this.hitT = 0; this.region = opts.region;
+    this.kind = kind; this.hp = opts.hp ?? (1 + Math.round(DIFF() * 3)); this.atkCd = rand(0.6, 1.4); this.lungeT = 0; this.home = V(x, y, z); this.y0 = y; this.vy = 0; this.hopT = rand(0.3, 1.2); this.dead = false; this.hitT = 0; this.region = opts.region;
     this.L = L; if (this.region) { const rg = regionMats(L, this.region); rg.total++; rg.left++; }
     this.s = opts.s ?? 0.9; this.o = place(kind, x, y, z, this.s, rand(0, PI * 2), L.root); this.mats = possess(this.o); this.r = opts.r ?? 0.8;
     this.aura = new THREE.Mesh(new THREE.RingGeometry(0.55, 0.85, 24), new THREE.MeshBasicMaterial({ color: 0xff2244, transparent: true, opacity: 0.45, depthWrite: false, side: THREE.DoubleSide }));
@@ -151,28 +168,36 @@ class DarkBlob {
     for (const r of G.runners) { if (r.out) continue; const d = Math.hypot(r.pos.x - this.pos.x, r.pos.z - this.pos.z); if (d < bd && Math.abs(r.pos.y - this.pos.y) < 4) { bd = d; best = r; } }
     // hop: towards you when you are close, around home otherwise
     if (this.hopT <= 0 && this.pos.y <= this.y0 + 0.01) {
-      this.hopT = best ? rand(0.5, 0.9) : rand(1, 2.2); this.vy = best ? 6.5 : 4.5;
+      this.hopT = best ? rand(0.55, 0.95) - DIFF() * 0.3 : rand(1, 2.2); this.vy = best ? 6.5 : 4.5;
       const tx = best ? best.pos.x : this.home.x + rand(-3, 3), tz = best ? best.pos.z : this.home.z + rand(-3, 3);
       const dx = tx - this.pos.x, dz = tz - this.pos.z, d = Math.hypot(dx, dz) || 1; this.dir = { x: dx / d, z: dz / d }; this.o.rotation.y = Math.atan2(dx, dz);
     }
     if (this.pos.y > this.y0 || this.vy > 0) {
       this.vy -= 20 * dt; this.pos.y = Math.max(this.y0, this.pos.y + this.vy * dt);
-      if (this.dir) { const sp = (best ? 4.2 : 2) * dt; this.pos.x += this.dir.x * sp; this.pos.z += this.dir.z * sp; }
+      if (this.dir) { const sp = (best ? 3.4 + DIFF() * 2.4 : 2) * dt; this.pos.x += this.dir.x * sp; this.pos.z += this.dir.z * sp; }
       if (this.pos.y <= this.y0) { this.vy = 0; this.o.scale.set(this.s * 1.25, this.s * 0.7, this.s * 1.25); }
     }
     // keep near home so they don't wander off the island
     const hx = this.pos.x - this.home.x, hz = this.pos.z - this.home.z, hd = Math.hypot(hx, hz); if (hd > 9) { this.pos.x = this.home.x + hx / hd * 9; this.pos.z = this.home.z + hz / hd * 9; }
     this.o.scale.x = damp(this.o.scale.x, this.s, 10, dt); this.o.scale.y = damp(this.o.scale.y, this.s, 10, dt); this.o.scale.z = damp(this.o.scale.z, this.s, 10, dt);
     this.aura.position.set(this.pos.x, this.y0 + 0.05, this.pos.z); this.aura.material.opacity = 0.3 + Math.sin(G.t * 6) * 0.15;
-    // touching it knocks you back (it never hurts you for real); landing on top of it is a stomp
+    // the attack: a quick lunge at you, glowing red
+    this.atkCd -= dt;
+    if (best && this.atkCd <= 0 && this.lungeT <= 0 && Math.hypot(best.pos.x - this.pos.x, best.pos.z - this.pos.z) < 3.2) { this.lungeT = 0.28; this.atkCd = rand(2.2, 3.2) - DIFF() * 1.2; const dx = best.pos.x - this.pos.x, dz = best.pos.z - this.pos.z, d = Math.hypot(dx, dz) || 1; this.dir = { x: dx / d, z: dz / d }; this.o.rotation.y = Math.atan2(dx, dz); this.vy = Math.max(this.vy, 3.5); for (const m of this.mats) m.emissive?.setHex?.(0x661020); }
+    if (this.lungeT > 0 && best && Math.hypot(best.pos.x - this.pos.x, best.pos.z - this.pos.z) < this.r + 0.55) { /* it reached you: the hit below */ }
+    else if (this.lungeT > 0) { this.lungeT -= dt; this.pos.x += this.dir.x * 11 * dt; this.pos.z += this.dir.z * 11 * dt; if (this.lungeT <= 0) for (const m of this.mats) m.emissive?.setHex?.(0); }
+    // landing on top of it is a stomp; diving into it hits it; its lunge pushes you back
     for (const r of G.runners) {
       if (r.out) continue; const dx = r.pos.x - this.pos.x, dz = r.pos.z - this.pos.z, d = Math.hypot(dx, dz), dy = r.pos.y - this.pos.y;
-      if (d < this.r + 0.35 && dy > 0.45 && dy < 1.6 && r.body.velocity.y < 0) { this.hurt(2, null); r.body.velocity.y = 11; sfx.boing?.(); continue; }
-      if (d < this.r + 0.4 && Math.abs(dy) < 1.1 && this.hitT <= 0 && r.state !== 'tumble') {
+      if (d < this.r + 0.45 && dy > 0.6 && dy < 1.7 && r.body.velocity.y < -2 && !(r.stunT > 0) && this.lungeT <= 0) { this.hurt(2, null); r.body.velocity.y = 11; sfx.boing?.(); continue; }
+      if (d < this.r + 0.5 && Math.abs(dy) < 1.2 && this.hitT <= 0 && r.state !== 'tumble') {
         if (r.state === 'dive') { this.hurt(1, { x: -dx / (d || 1), z: -dz / (d || 1) }); continue; }
-        r.knock(V(dx / (d || 1) * 9, 5, dz / (d || 1) * 9), false); r.stun?.(0.25); this.hitT = 0.6;
+        if (this.lungeT > 0 || Math.random() < dt * 2 * DIFF()) { ouch(r, { x: dx / (d || 1), z: dz / (d || 1) }, 6 + DIFF() * 6); this.hitT = 0.7; this.lungeT = 0; for (const m of this.mats) m.emissive?.setHex?.(0); }
       }
     }
+    // it is solid: you can't walk through it
+    pushOut(this.pos.x, this.pos.y, this.pos.z, this.r * 0.85, 1.3);
+    for (const o of story.blobs) { if (o === this || o.dead) continue; const ax = this.pos.x - o.pos.x, az = this.pos.z - o.pos.z, ad = Math.hypot(ax, az); if (ad < 1.5 && ad > 1e-3) { this.pos.x += ax / ad * (1.5 - ad) * 0.5; this.pos.z += az / ad * (1.5 - ad) * 0.5; } }
     return true;
   }
 }
@@ -501,6 +526,7 @@ export const story = {
     if (Math.floor(this.t * 4) !== Math.floor((this.t - dt) * 4)) this.refreshTrack();
     this.ch.update?.call(this, dt);
     if (this.boss) this.boss.update(dt);
+    for (const o of [this.mira, this.tribal, this.azmoun, ...(this.friends || [])]) if (o?.parent && o.visible !== false) pushOut(o.position.x, o.position.y, o.position.z, o === this.mira || this.friends?.includes(o) ? 0.45 : 1.4, 2);
   },
   // ---------------- chapter end
   chapterDone() {
@@ -527,7 +553,7 @@ class FrogBoss {
     if (opts.model === 'shadow') { dress(this.o, { skin: 'skin-shadow' }); this.o.traverse((m) => { if (m.isMesh && /Eye/i.test(m.material?.name || '')) { m.material = m.material.clone(); m.material.color.set(0xff1020); m.material.emissive = new THREE.Color(0xff1020); m.material.emissiveIntensity = 3; } }); this.mats = []; }
     else this.mats = possess(this.o);
     this.mixer = new THREE.AnimationMixer(this.o); this.anims = mdl.animations;
-    this.hp = opts.hp || 6; this.max = this.hp; this.state = 'wait'; this.t = 0; this.y0 = y; this.home = V(x, y, z); this.dead = false; this.vy = 0; this.hits = 0; this.spawned = false;
+    this.hp = opts.hp || Math.round(5 + DIFF() * 3); this.max = this.hp; this.state = 'wait'; this.t = 0; this.y0 = y; this.home = V(x, y, z); this.dead = false; this.vy = 0; this.hits = 0; this.spawned = false;
     this.play('Idle');
     this.ring = new THREE.Mesh(new THREE.RingGeometry(0.9, 1.0, 40), new THREE.MeshBasicMaterial({ color: 0xff2244, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide })); this.ring.rotation.x = -PI / 2; m.L.root.add(this.ring);
     this.stars = new THREE.Group(); for (let k = 0; k < 3; k++) { const s = place('kk/star_yellow', Math.cos(k * 2.1) * 0.9, 0, Math.sin(k * 2.1) * 0.9, KS() * 0.8, 0, this.stars); s.userData.k = k; } this.stars.visible = false; m.L.root.add(this.stars);
@@ -553,13 +579,14 @@ class FrogBoss {
     const ps = this.m.locals(); const tgt = ps.reduce((b, r) => (!b || r.pos.distanceTo(this.pos) < b.pos.distanceTo(this.pos) ? r : b), null);
     if (this.state === 'free') { if (this.t > 1.1 && !this.clean) { this.clean = true; unpossess(this.mats); fx.burst(V(this.pos.x, this.pos.y + 2.5, this.pos.z), 0xfff3b0, 40, 8); sfx.win(); } if (this.t > 0.3 && !this.waved) { this.waved = true; this.play('Wave'); } return; }
     if (this.state === 'sleep') return;
-    if (this.state === 'wait') { if (tgt) this.o.rotation.y = Math.atan2(tgt.pos.x - this.pos.x, tgt.pos.z - this.pos.z); if (this.t > 1.4 && tgt) { this.state = 'leap'; this.t = 0; this.play('Jump', true); this.from = this.pos.clone(); const dd = V(tgt.pos.x - this.pos.x, 0, tgt.pos.z - this.pos.z), L0 = dd.length(); this.to = V(this.pos.x + dd.x * Math.max(0, (L0 - 4.5) / (L0 || 1)), this.y0, this.pos.z + dd.z * Math.max(0, (L0 - 4.5) / (L0 || 1))); const d = this.to.clone().sub(this.home); if (d.length() > 16) this.to = this.home.clone().add(d.setLength(16)); } return; }
+    if (this.state !== 'leap' && this.state !== 'free') pushOut(this.pos.x, this.pos.y, this.pos.z, 0.95 * (this.opts.s || 1.9), 3.5);
+    if (this.state === 'wait') { if (tgt) this.o.rotation.y = Math.atan2(tgt.pos.x - this.pos.x, tgt.pos.z - this.pos.z); if (tgt && this.t > 0.6 && this.t < 0.7 && tgt.pos.distanceTo(this.pos) < 4) { this.play('Punch', true); ouch(tgt, V(tgt.pos.x - this.pos.x, 0, tgt.pos.z - this.pos.z).normalize(), 9 + DIFF() * 5); } if (this.t > 1.8 - DIFF() * 0.8 && tgt) { this.state = 'leap'; this.t = 0; this.play('Jump', true); this.from = this.pos.clone(); const dd = V(tgt.pos.x - this.pos.x, 0, tgt.pos.z - this.pos.z), L0 = dd.length(); this.to = V(this.pos.x + dd.x * Math.max(0, (L0 - 4.5) / (L0 || 1)), this.y0, this.pos.z + dd.z * Math.max(0, (L0 - 4.5) / (L0 || 1))); const d = this.to.clone().sub(this.home); if (d.length() > 16) this.to = this.home.clone().add(d.setLength(16)); } return; }
     if (this.state === 'leap') {
       const k = Math.min(1, this.t / 1.3); this.pos.lerpVectors(this.from, this.to, k); this.pos.y = this.y0 + Math.sin(k * PI) * 9;
       if (k >= 1) {
         this.state = 'dizzy'; this.t = 0; this.play('Jump_Land', true); G.shake = 1; sfx.boom?.();
         this.ring.position.set(this.pos.x, this.y0 + 0.08, this.pos.z); this.ring.scale.setScalar(1); this.ring.material.opacity = 0.9; this.ringT = 0;
-        for (const r of ps) { const dx = r.pos.x - this.pos.x, dz = r.pos.z - this.pos.z, d = Math.hypot(dx, dz); if (d < 7 && r.grounded) r.knock(V(dx / (d || 1) * 12, 7, dz / (d || 1) * 12)); }
+        for (const r of ps) { const dx = r.pos.x - this.pos.x, dz = r.pos.z - this.pos.z, d = Math.hypot(dx, dz), f = 10 + DIFF() * 5; if (d < 6 + DIFF() * 2 && r.grounded) { r.knock(V(dx / (d || 1) * f, 7, dz / (d || 1) * f)); r.play?.('HitReact', 0.05); } }
         fx.dust(V(this.pos.x, this.y0 + 0.1, this.pos.z), 22, 0x553344, 6);
         setTimeout(() => { if (this.state === 'dizzy') { this.play('Idle'); this.stars.visible = true; } }, 500);
       }
@@ -567,7 +594,7 @@ class FrogBoss {
     }
     if (this.state === 'dizzy') {
       this.stars.position.set(this.pos.x, this.pos.y + 4.2, this.pos.z); this.stars.rotation.y += dt * 4;
-      if (this.t > 3.6) { this.state = 'wait'; this.t = 0; this.stars.visible = false; this.hits = 0; }
+      if (this.t > 4.4 - DIFF() * 1.6) { this.state = 'wait'; this.t = 0; this.stars.visible = false; this.hits = 0; }
     }
     if (this.ring.material.opacity > 0) { this.ringT += dt; this.ring.scale.setScalar(1 + this.ringT * 14); this.ring.material.opacity = Math.max(0, 0.9 - this.ringT * 1.6); }
   }
@@ -807,7 +834,7 @@ const TRIBAL = () => S('Tribal', 'تريبال'), DK = () => S('Dark King', 'م�
 // a tree that is solid: you bump into its trunk
 story.tree = function (name, x, y, z, s, region) {
   const o = place(name, x, y, z, s, rand(0, PI * 2), this.L.root); o.userData.static = true; if (region) darken(regionMats(this.L, region), o);
-  const sz = bbox(o).getSize(V()); this.L.box(x, y + sz.y * 0.3, z, Math.max(0.35, sz.x * 0.09), sz.y * 0.3, Math.max(0.35, sz.z * 0.09)); return o;
+  const sz = bbox(o).getSize(V()), k = /Tree/.test(name) ? 0.13 : 0.4; this.L.box(x, y + sz.y * (k > 0.2 ? 0.45 : 0.3), z, Math.max(0.45, sz.x * k), sz.y * (k > 0.2 ? 0.45 : 0.3), Math.max(0.45, sz.z * k)); return o;
 };
 story.forestRing = function (cx, cz, w, d, y, n, region) {
   for (let k = 0; k < n; k++) {
@@ -1013,7 +1040,7 @@ story.ring = function (cx, cz, w, d, y, n, region) {
   for (let k = 0; k < n; k++) {
     const side = k % 4, f = rand(0.05, 0.95), x = side < 2 ? cx - w / 2 + f * w : cx + (side === 2 ? -1 : 1) * (w / 2 - rand(1, 4)), z = side < 2 ? cz + (side ? 1 : -1) * (d / 2 - rand(1, 4)) : cz - d / 2 + f * d;
     const name = pick(list);
-    if (name.startsWith('kk/')) this.kk(name.slice(3), x, y, z, rand(0, PI * 2), { region }); else if (name.startsWith('k/')) { const o = this.L.model(name, x, y, z, rand(2.2, 3.2), rand(0, PI * 2)); o.userData.static = true; if (region) darken(regionMats(this.L, region), o); } else this.tree(name, x, y, z, rand(0.7, 1.2), region);
+    if (name.startsWith('kk/')) this.kk(name.slice(3), x, y, z, rand(0, PI * 2), { region }); else if (name.startsWith('k/')) { const n0 = this.L.bodies.length, o = this.L.model(name, x, y, z, rand(2.2, 3.2), rand(0, PI * 2)); if (this.L.bodies.length === n0) this.L.solidFor(o); o.userData.static = true; if (region) darken(regionMats(this.L, region), o); } else this.tree(name, x, y, z, rand(0.7, 1.2), region);
   }
 };
 // a region mission in the plan: what it asks, where it points
