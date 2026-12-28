@@ -7,6 +7,7 @@ import { makeBody, loadChars, charsReady, kkBoneFix, TIER, CHAR } from './chars.
 import { t, LANG, LANGS, setLang, translateDom } from './i18n.js';
 import { ITEMS, ITEM, CATS, SKINS, BATS, THUMB, computeBoneFix, dress, randomEquip, makeThumbs, holdItem, skinFx, updateGold, makePet , SET_ITEMS, owns, wears } from './cosmetics.js';
 import { Runner, think } from './runner.js';
+import { finishLevel } from './level.js';
 import { MODES, MODE_LIST } from './modes.js';
 import { cardOvr, cardTier } from './sports.js';
 import './party.js';
@@ -602,7 +603,7 @@ function modeThumb(id) {
   if (THUMB['mode:' + id]) return;
   try {
     const md = MODES[id], wasVis = lobby.root.visible; lobby.root.visible = false;
-    md.build(); const f = (md.fly || [[0, 20, 20, 0, 0, 0]])[0];
+    md.build(); finishLevel(G.level); const f = (md.fly || [[0, 20, 20, 0, 0, 0]])[0];
     const w = 384, h = 216, rt = new THREE.WebGLRenderTarget(w, h, { samples: 4 }); rt.texture.colorSpace = THREE.SRGBColorSpace;
     const cam = new THREE.PerspectiveCamera(55, w / h, 0.1, 900); cam.position.set(f[0], f[1], f[2]); cam.lookAt(f[3], f[4], f[5]);
     sky.position.copy(cam.position); sun.position.set(f[3] + 12, 40, f[5] + 14); sun.target.position.set(f[3], 0, f[5]);
@@ -887,7 +888,7 @@ function startRound() {
   show('mm', false); show('result', false); show('menu', false); dive.root.visible = false;
   cleanupRound();
   lobby.root.visible = false;
-  G.modeObj = md; G.playerRole = null; flow.rolePicking = false; md.build();
+  G.modeObj = md; G.playerRole = null; flow.rolePicking = false; md.build(); finishLevel(G.level);
   const parts = flow.show.players.filter((p) => !p.out);
   G.runners = parts.map((p, i) => {
     const team = md.team ? md.teamOf(i) : null;

@@ -273,6 +273,7 @@ export const TIMES = {
 };
 // the fantasy maps' sky: the sunset colours, a little brighter, with the sun behind you and a big rainbow ahead
 TIMES.fantasy = { ...TIMES.sunset, hi: 1.2, si: 2.45, ex: 1.14, fn: 120, ff: 420, bow: 0.85, stars: 0.3, glow: 2.0, dir: [0.42, 0.2, 0.88] };
+for (const [k, b] of [['day', 0.5], ['morning', 0.45], ['noon', 0.35], ['asr', 0.5]]) TIMES[k].bow = b;
 TIMES.dawn = { from: 'night', to: 'morning', secs: 70 };
 TIMES.dusk = { from: 'noon', to: 'night', secs: 70 };
 export const TIME_IDS = ['day', 'morning', 'noon', 'asr', 'sunset', 'night', 'dawn', 'dusk'];
@@ -304,7 +305,7 @@ export const currentTime = () => tod.id;
 export function randomTime() {
   const r = Math.random();
   if (r < 0.04) return 'dawn'; if (r < 0.08) return 'dusk';
-  return ['day', 'day', 'morning', 'noon', 'asr', 'sunset', 'night'][Math.floor(Math.random() * 7)];
+  return ['day', 'day', 'morning', 'noon', 'asr', 'sunset', 'fantasy', 'fantasy', 'night'][Math.floor(Math.random() * 9)];
 }
 function stepTime(dt) { if (tod.p < 1 && !G.paused) { tod.p = Math.min(1, tod.p + dt / tod.secs); setPreset(tod.a, tod.b, tod.p * tod.p * (3 - 2 * tod.p)); } }
 

@@ -1,5 +1,6 @@
 // Level building blocks (every visible piece is a model) plus their physics and per-frame logic.
 import { THREE, CANNON, M, G, V, PI, rand, pick, clamp, scene, world, addBox, place, instanced, fx, puffs, sfx, matGround, matBall, G_STATIC, G_RUNNER, G_HAZARD, G_BALL, G_PROJ } from './core.js';
+import { skyland, skylandReady } from './skyland.js';
 
 const CAT = { mask: G_RUNNER | G_BALL | G_PROJ };
 const SOLID_MODELS = new Set(['k/flag', 'Plant_Large', 'Tree', 'Tree_Fruit', 'k/bannerTowerRed', 'k/bannerTowerGreen', 'k/flag-large-red', 'k/flag-large-blue', 'k/flagCheckers', 'k/castle', 'k/windmill', 'k/trophy', 'k/detail-parasol-a', 'k/detail-parasol-b', 'z/Barrier_01', 'k/gy-gravestone-cross', 'Rock_1', 'Rock_2', 'Bush']);
@@ -168,7 +169,10 @@ export class Level {
     this.inst('Cube_Question', [...Array(Math.round(w / 2)).keys()].map((i) => ({ x: -w / 2 + 1 + i * 2, y: y + 5.8, z, s: 0.9 })));
     this.finishZ = z;
   }
+  // the sky round the map: floating islands, clouds, balloons (skyland.js). It is put up once the whole map is built
+  // (finishLevel), so it can hang earth under every floor. Without the Kenney pieces: the old trees, clouds and towers.
   scenery(z0, z1, spread = 26, opts = {}) {
+    if (skylandReady() && !opts.old) { this.skyArgs = [z0, z1, spread, opts]; return; }
     const trees = [], fruit = [], clouds = [];
     for (let z = z0; z > z1; z -= 10) for (const side of [-1, 1]) (Math.random() < 0.3 ? fruit : trees).push({ x: side * rand(spread, spread + 12), y: opts.treeY ?? -40, z: z + rand(-3, 3), s: rand(1.2, 1.8), sy: rand(4.2, 5.2), ry: rand(0, 6) });
     this.inst('Tree', trees, false); this.inst('Tree_Fruit', fruit, false);
@@ -447,3 +451,5 @@ export class Level {
     this.root.traverse((o) => { if (o.isInstancedMesh) o.dispose(); });
   }
 }
+// called after a mode has built its map
+export function finishLevel(L) { if (L?.skyArgs && !L.skyDone) { L.skyDone = true; skyland(L, ...L.skyArgs); } }
