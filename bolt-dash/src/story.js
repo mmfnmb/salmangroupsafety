@@ -165,13 +165,13 @@ class DarkBlob {
   }
   get pos() { return this.o.position; }
   hurt(n, dir) {
-    if (this.dead || this.hitT > 0) return; this.hp -= n; this.hitT = 0.35;
-    this.pos.x += (dir?.x || 0) * 1.2; this.pos.z += (dir?.z || 0) * 1.2; this.vy = 5;
+    if (this.dead || this.hitT > 0) return; this.hp -= n; this.hitT = 0.15;
+    this.pos.x += (dir?.x || 0) * 0.7; this.pos.z += (dir?.z || 0) * 0.7; this.vy = 5;
     fx.burst(V(this.pos.x, this.pos.y + 0.6, this.pos.z), 0x220011, 8, 4); sfx.bat();
     if (this.hp <= 0) this.die();
   }
   die() {
-    this.dead = true; this.aura.removeFromParent(); story.send('b', { i: this.id });
+    this.dead = true; this.aura.removeFromParent(); this.beam?.removeFromParent(); this.beam = null; story.send('b', { i: this.id });
     // the darkness leaves in a black puff, then the happy spirit floats out
     for (let k = 0; k < 18; k++) puffs.emit({ pos: V(this.pos.x, this.pos.y + 0.5, this.pos.z), vel: V(rand(-3, 3), rand(2, 6), rand(-3, 3)), life: 0.9, size: 0.3, drag: 2, color: pick([0x111111, 0x2a0a18, 0xff2244]) });
     fx.burst(V(this.pos.x, this.pos.y + 0.6, this.pos.z), 0xffd23f, 16, 6); sfx.pop?.(); sfx.coin();
@@ -388,6 +388,20 @@ export const story = {
     o.traverse((m) => { if (m.isMesh && m !== halo) { m.material = m.material.clone(); m.material.emissive = new THREE.Color(0xfff0c0); m.material.emissiveIntensity = 0.12; } });
     this.spirits.push({ id: this.nid++, o, kind, y0: y, t: 0, taken: false });
   },
+  // the region of the closest dark thing near you, and how many are left in it
+  darkHere() {
+    const p = G.player?.pos; if (!p) return 0; let best = null, bd = 45;
+    for (const b of this.blobs) if (!b.dead && b.region) { const d = Math.hypot(b.pos.x - p.x, b.pos.z - p.z); if (d < bd) { bd = d; best = b.region; } }
+    for (const c of this.crystals) if (!c.dead && c.region) { const d = Math.hypot(c.x - p.x, c.z - p.z); if (d < bd) { bd = d; best = c.region; } }
+    if (!best) return 0; return this.blobs.filter((b) => !b.dead && b.region === best).length + this.crystals.filter((c) => !c.dead && c.region === best).length;
+  },
+  lastBeams() {
+    for (const reg of Object.values(this.L.regions || {})) {
+      if (!reg.total || !reg.left || reg.left >= reg.total || reg.left > Math.max(2, Math.round(reg.total * 0.35))) continue; const alive = this.blobs.filter((b) => !b.dead && b.region === reg.id); if (this.crystals.some((c) => !c.dead && c.region === reg.id)) continue;
+      for (const b of alive) if (!b.beam) { b.beam = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.45, 22, 8, 1, true), new THREE.MeshBasicMaterial({ color: 0xc040ff, transparent: true, opacity: 0.25, depthWrite: false, side: THREE.DoubleSide })); this.L.root.add(b.beam); }
+    }
+    for (const b of this.blobs) if (b.beam) { if (b.dead) { b.beam.removeFromParent(); b.beam = null; } else b.beam.position.set(b.pos.x, b.pos.y + 11.5, b.pos.z); }
+  },
   // the closest one to you (the arrow points at it)
   closest(list, ok) { const p = G.player?.pos; let best = null, bd = 1e9; for (const x of list) { if (!ok(x)) continue; const q = x.pos || x, d = p ? Math.hypot(q.x - p.x, q.z - p.z) : 0; if (d < bd) { bd = d; best = x; } } return best || undefined; },
   combo(p) {
@@ -436,9 +450,11 @@ export const story = {
     const m = this.mission(id); if (!m) return;
     sfx.win(); G.banner?.(S('Mission complete!', 'المهمة خلصت!'), true); fx.confetti(V(G.player.pos.x, G.player.pos.y + 2, G.player.pos.z), 120);
     if (m.reward) { save.coins += m.reward; persist(); setTimeout(() => toast('+' + m.reward + ' 🪙', 2), 900); }
-    if (m.region) { const rg = this.L.regions?.[m.region]; if (rg && !rg.left) this.cleanse(m.region); else if (rg) toast(S('Free every monster here to bring the colours back!', 'حرّر كل الوحوش هنا عشان الألوان ترجع!'), 2.6); }
+    let wait = false; if (m.region) { const rg = this.L.regions?.[m.region]; if (rg && !rg.left) this.cleanse(m.region); else if (rg) { wait = true; (this.waitAdv ||= {})[m.region] = id; } }
     if (this.missionId === id) this.missionId = null;
-    m.onDone?.call(this); this.advice(id);
+    m.onDone?.call(this);
+    if (wait) { const n = this.L.regions[m.region].left, k = this.blobs.filter((b) => !b.dead && b.region === m.region).length; this.say([[this.chapter === 1 && this.mira ? MIRA() : MIRA() + ' 📻', S('Almost! {n} monsters are still dark here. Free them all and the colours come back!', 'قرّبت! لسه فيه {n} وحوش مظلمة هنا. حرّرهم كلهم والألوان هترجع!').replace('{n}', Math.max(1, k || n))]]); }
+    else this.advice(id);
     this.refreshTrack();
     // the boss gate opens when every main mission is done
     if (this.ch.missions.filter((x) => x.main).every((x) => this.isDone(x.id))) this.ch.openBoss?.call(this);
@@ -446,7 +462,7 @@ export const story = {
   evilDown(region, n = 1) {
     const reg = region && this.L.regions?.[region]; if (!reg || !reg.total) return; reg.left = Math.max(0, reg.left - n);
     if (reg.left && reg.left <= 3 && !this.fromNet) toast(S('Monsters left here: ', 'الوحوش الباقية هنا: ') + reg.left, 1.4);
-    if (!reg.left) { this.cleanse(region, this.lastKill); const m = this.ch.missions.find((x) => x.region === region && x.clearAll); if (m) this.complete(m.id); }
+    if (!reg.left) { this.cleanse(region, this.lastKill); if (this.waitAdv?.[region] && !this.fromNet) { const id = this.waitAdv[region]; delete this.waitAdv[region]; this.later(4.4, () => this.advice(id)); } const m = this.ch.missions.find((x) => x.region === region && x.clearAll); if (m) this.complete(m.id); }
     // the goo near freed things dries up too
   },
   darkSum() { const regs = Object.values(this.L.regions); this.darkWant = regs.reduce((a, r) => a + (r.R ? Math.min(1, r.gU.r.value / r.R) : r.want), 0) / regs.length; },
@@ -483,17 +499,36 @@ export const story = {
     const left = this.ch.missions.filter((x) => x.main && !this.isDone(x.id)).length;
     const far = this.goalD != null && this.goalD > 4 ? ' · ' + Math.round(this.goalD) + S(' m', ' م') : '';
     if (this.chapter === 1 && this.tut < 99) { const tip = LESSON_TIPS[Math.min(this.tut, 10)]; const html = `<b>👉 ${tip}</b><span>${S('Lesson', 'الدرس')} ${Math.min(this.tut, 10) + 1} / 11 · ${S('follow the yellow arrow', 'امشي ورا السهم الأصفر')}${far}</span>`; if (html !== this.ui.last) { this.ui.last = html; el.innerHTML = html + '<i>📜</i>'; } return; }
-    const auto = !m && (this.ch.missions.find((x) => x.main && !this.isDone(x.id)) || (this.bossOpen && !this.isDone('boss') && this.mission('boss')));
+    const auto = !m && this.chapter === 7 && (this.ch.missions.find((x) => x.main && !this.isDone(x.id)) || this.mission('boss'));
+    const dk = this.darkHere(); const dark = dk ? ' · 🖤 ' + S('dark things here: ', 'حاجات مظلمة هنا: ') + dk : '';
+    if (!m && !auto) { const html = `<b>${this.ch.title}</b><span>${left ? S('Free play! Do what you like · 📜 {n} main missions', 'لعب حر! اعمل اللي يعجبك · 📜 {n} مهمات أساسية').replace('{n}', left) : S('The boss gate is open!', 'بوابة الزعيم مفتوحة!')}${dark}</span>`; if (html !== this.ui.last) { this.ui.last = html; el.innerHTML = html + '<i>📜</i>'; } return; }
     if (auto) { const html = `<b>👉 ${auto.name}</b><span>${auto.prog ? auto.prog.call(this) : auto.desc}${far} · ${S('📜 tap to pick another', '📜 اضغط تختار غيرها')}</span>`; if (html !== this.ui.last) { this.ui.last = html; el.innerHTML = html + '<i>📜</i>'; } return; }
-    const html = m ? `<b>👉 ${m.name}</b><span>${m.prog ? m.prog.call(this) : m.desc}${far}</span>` : `<b>${this.ch.title}</b><span>${left ? S('{n} main missions left · tap to choose', 'فاضل {n} مهمات أساسية · اضغط تختار').replace('{n}', left) : S('The boss gate is open!', 'بوابة الزعيم اتفتحت!')}</span>`;
+    const html = m ? `<b>👉 ${m.name}</b><span>${m.prog ? m.prog.call(this) : m.desc}${far}${dark}</span>` : `<b>${this.ch.title}</b><span>${left ? S('{n} main missions left · tap to choose', 'فاضل {n} مهمات أساسية · اضغط تختار').replace('{n}', left) : S('The boss gate is open!', 'بوابة الزعيم اتفتحت!')}</span>`;
     if (html !== this.ui.last) { this.ui.last = html; el.innerHTML = html + '<i>📜</i>'; }
   },
   // ---------------- input from the runners
   onFire(r) {
     if (r.busy) return;
     if (r.storm > 0 && this.zeroOK) return this.energyBall(r);
-    r.swing(); this.meleeHit(r, 2.0, 1);
+    if (!r.slam && r.state !== 'tumble' && r.body.velocity.y < 7 && r.pos.y > (r.lastGroundY ?? 99) + 0.9) { // in the air: SLAM down
+      r.slam = true; const v = r.body.velocity; v.y = -24; v.x *= 0.3; v.z *= 0.3; r.play('JumpChop', 0.05, 1.7); sfx.swing(); this.moveTip(); return;
+    }
+    r.hitN = this.t - (r.hitT ?? -9) < 0.8 ? (r.hitN || 0) + 1 : 1; r.hitT = this.t;
+    if (r.hitN >= 3) { r.hitN = 0; r.swingT = 0.32; r.play('Spin', 0.05, 1.6); sfx.swing(); this.spinHit(r, 2.9, 2, false); this.moveTip(); }
+    else if (r.hitN === 2) { r.swingT = 0.32; r.play('Kick', 0.05, 1.7); sfx.swing(); this.meleeHit(r, 2.7, 1); }
+    else { r.swing(); this.meleeHit(r, 2.0, 1); }
   },
+  // a hit all around you (the spin attack and the slam's shockwave)
+  spinHit(r, R, n, slam) {
+    const p = r.pos; if (this.hasGift('sword')) { R += 0.6; n += 1; }
+    for (const b of this.blobs) { if (b.dead) continue; const dx = b.pos.x - p.x, dz = b.pos.z - p.z, d = Math.hypot(dx, dz); if (d < R && Math.abs(b.pos.y - p.y) < 2.4) { b.hurt(n * (r.storm > 0 ? 2 : 1), { x: dx / (d || 1), z: dz / (d || 1) }); if (this.hasGift('ice') && !b.dead) b.frozenT = 5; } }
+    for (const c of this.crystals) if (!c.dead && Math.hypot(c.x - p.x, c.z - p.z) < R + 0.8 && Math.abs(c.y - p.y) < 2.6) this.hitCrystal(c, slam ? 2 : 1);
+    if (this.boss && !this.boss.dead && Math.hypot(this.boss.pos.x - p.x, this.boss.pos.z - p.z) < R + 1.6) this.boss.hurt(1, { x: 0, z: 0 });
+    for (let k = 0; k < 18; k++) { const a = (k / 18) * PI * 2; puffs.emit({ pos: V(p.x + Math.cos(a) * 0.6, p.y + (slam ? 0.2 : 0.9), p.z + Math.sin(a) * 0.6), vel: V(Math.cos(a) * R * 2.4, slam ? 1.5 : 0.4, Math.sin(a) * R * 2.4), life: 0.4, size: 0.3, drag: 3, color: slam ? 0xffd23f : 0x9fe8ff }); }
+    if (slam) { G.shake = 0.45; sfx.boom?.(); fx.burst(V(p.x, p.y + 0.3, p.z), 0xffd23f, 16, 6); }
+  },
+  moveTip() { if (this.tipShown) return; this.tipShown = true; },
+  moveHelp() { if (st().movesTip >= 2) return; st().movesTip = (st().movesTip || 0) + 1; persist(); toast(S('New moves! Hit 3 times fast = SPIN ATTACK · Jump, then hit = GROUND SLAM', 'حركات جديدة! اضرب 3 مرات بسرعة = ضربة لفّة · اقفز وبعدين اضرب = ضربة أرضية'), 5); },
   onPush(r) { this.meleeHit(r, 2.2, 1); },
   meleeHit(r, reach, n) {
     const f = { x: Math.sin(r.facing), z: Math.cos(r.facing) };
@@ -536,6 +571,10 @@ export const story = {
     this.talkUpdate(dt); this.ballsUpdate(dt);
     { const me = G.player, v = me?.body.velocity; if (me && !me.out && v && Math.hypot(v.x, v.z) > 5.5 && Math.random() < dt * 22) puffs.emit({ pos: V(me.pos.x + rand(-0.3, 0.3), me.pos.y + rand(0.1, 0.6), me.pos.z + rand(-0.3, 0.3)), vel: V(rand(-0.4, 0.4), rand(0.6, 1.6), rand(-0.4, 0.4)), life: 0.9, size: 0.16, color: pick([0xff7ac0, 0xffd23f, 0x7ae8ff, 0xa78bfa, 0x8dffb0]) }); }
     if (this.comboT > 0) { this.comboT -= dt; if (this.comboT <= 0) this.comboN = 0; }
+    this.lastBeams();
+    for (const r of this.locals()) if (r.grounded && Math.abs(r.body.velocity.y) < 1) r.lastGroundY = r.pos.y;
+    // landing from a ground slam: a shockwave all around
+    for (const r of this.locals()) if (r.slam) { if (r.out) r.slam = false; else if (r.grounded) { r.slam = false; this.spinHit(r, 3.6, 2, true); } }
     // darkness fades as regions get cleaned
     const regs = Object.values(this.L.regions || {});
     GOO_T.value += dt;
@@ -593,7 +632,7 @@ export const story = {
     // area triggers
     for (const tr of this.triggers) if (!tr.done) for (const r of me) if (Math.hypot(r.pos.x - tr.x, r.pos.z - tr.z) < tr.r && (tr.y == null || Math.abs(r.pos.y - tr.y) < (tr.h || 3))) { tr.done = !tr.repeat; tr.fn.call(this, r); break; }
     // the tracking arrow over your head points at what you are doing
-    const p = G.player; const tgt = p && (this.missionId ? this.mission(this.missionId)?.where?.call(this) : this.ch.hint?.call(this));
+    const p = G.player; const guided = (this.chapter === 1 && this.tut < 99) || this.chapter === 7; const tgt = p && (this.missionId ? this.mission(this.missionId)?.where?.call(this) : guided ? this.ch.hint?.call(this) : null);
     if (p && tgt) {
       const ang = Math.atan2(tgt.x - p.pos.x, tgt.z - p.pos.z), push = 2.8 + Math.sin(this.t * 5) * 0.3;
       this.arrow.visible = true; this.arrow.position.set(p.pos.x + Math.sin(ang) * push, p.pos.y + 0.22, p.pos.z + Math.cos(ang) * push);
@@ -902,10 +941,12 @@ function tutorialStep(dt) {
     const g = this.gate; g.visible = false; g.userData.body.collisionResponse = false; g.userData.body.position.y = -60;
     this.say([[MIRA(), S('You did it! You are ready.', 'عملتها! إنت جاهز.')], [MIRA(), S('Down there the world is dark. Pick any mission you like (tap the 📜 box). The ⭐ ones open the boss gate.', 'تحت العالم مظلم. اختار أي مهمة على مزاجك (اضغط على مربع 📜). اللي عليها ⭐ بتفتح بوابة الزعيم.')], [MIRA(), S('Every place you clean gets its colours back. Good luck, Bolt!', 'كل مكان تنضّفه بيرجع لونه. بالتوفيق يا بولت!')]]);
     G.banner?.(S('Lessons done!', 'خلّصت التعليم!'), true);
+    this.later(9, () => this.moveHelp());
   }
 }
 story.chapterIntro = function () {
-  if (this.chapter === 1 && st().tut) this.say([[MIRA(), S('Welcome back! Pick a mission from the 📜 box.', 'أهلًا تاني! اختار مهمة من مربع 📜.')]]);
+  if (st().tut || this.chapter > 1) this.later(4, () => this.moveHelp());
+  if (this.chapter === 1 && st().tut) this.say([[MIRA(), S('Welcome back! Free play: go anywhere, free any monster first. Missions are in the 📜 box.', 'أهلًا تاني! لعب حر: روح أي مكان وحرّر أي وحش الأول. المهمات في مربع 📜.')]]);
 };
 story.bossDown = function (b) {
   this.later(1.8, () => {
