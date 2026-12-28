@@ -1303,7 +1303,7 @@ function buildHud() {
 $('bStorm').addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); ctl.storm = true; });
 // Storm Bolt button: the ring fills as you get angry; it glows when you can transform
 function updateStorm() {
-  const p = G.player, b = $('bStorm'), on = flow.state === 'play' && !!p && !p.out && G.modeObj && !['training', 'slasher', 'world'].includes(G.modeObj.id) && !(G.modeObj.id === 'story' && !G.modeObj.zeroOK) && !(G.modeObj.noAbilities && G.modeObj.id !== 'story');
+  const p = G.player, b = $('bStorm'), on = flow.state === 'play' && !!p && !p.out && !spec.on && G.modeObj && !['training', 'slasher', 'world'].includes(G.modeObj.id) && !(G.modeObj.id === 'story' && !G.modeObj.zeroOK) && !(G.modeObj.noAbilities && G.modeObj.id !== 'story');
   b.hidden = !on; if (!on) return;
   b.style.setProperty('--p', p.anger.toFixed(3));
   const ready = p.anger >= 1 && p.storm <= 0, ok = ready && p.canStorm();
@@ -1321,7 +1321,7 @@ function updateAbilSplit() {
   }
 }
 function updateAbil() {
-  const p = G.player, on = flow.state === 'play' && !!p && !p.out && abilitiesOn(); $('abil').hidden = !on; if (!on) return;
+  const p = G.player, on = flow.state === 'play' && !!p && !p.out && !spec.on && abilitiesOn(); $('abil').hidden = !on; if (!on) return;
   const kit = abilityText(p.kk?.id); $('bAb').title = kit.ab; $('bUlt').title = kit.ult;
   $('bAb').style.setProperty('--cd', (p.abCd || 0) > 0 ? Math.min(1, p.abCd / 9) : 0); $('bUlt').style.setProperty('--p', p.ultCharge || 0); $('bUlt').classList.toggle('ready', (p.ultCharge || 0) >= 1);
 }
