@@ -228,7 +228,7 @@ export const motes = (() => {
     vertexShader: `uniform float time; uniform vec3 center; attribute float ph; varying float vA;
       void main(){ vec3 p = position; p.y += sin(time*0.6+ph)*1.2; p.x += sin(time*0.3+ph*2.0)*1.5;
         p = center + mod(p - center + 40.0, 80.0) - 40.0;
-        vec4 mv = modelViewMatrix * vec4(p,1.0); gl_PointSize = (14.0 + 10.0*sin(time*2.0+ph)) * (30.0 / -mv.z); vA = 0.5+0.5*sin(time*1.7+ph*3.0);
+        vec4 mv = modelViewMatrix * vec4(p,1.0); gl_PointSize = min(9.0, (14.0 + 10.0*sin(time*2.0+ph)) * (30.0 / -mv.z)); vA = (0.5+0.5*sin(time*1.7+ph*3.0)) * smoothstep(3.0, 9.0, -mv.z);
         gl_Position = projectionMatrix * mv; }`,
     fragmentShader: `varying float vA; void main(){ float d = length(gl_PointCoord-0.5); float a = smoothstep(0.5,0.0,d); gl_FragColor = vec4(mix(mix(vec3(1.0,0.85,0.45), vec3(0.75,0.6,1.0), vA), vec3(0.5,1.0,0.9), smoothstep(0.6,1.0,sin(vA*9.0)*0.5+0.5)), a*0.7*vA); }`,
   });
@@ -238,7 +238,7 @@ export const motes = (() => {
 // post effects: bloom and a colour grade (saturation, warmth, vignette)
 export const composer = new EffectComposer(renderer);
 composer.addPass(new RenderPass(scene, camera));
-export const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.5, 0.45, 0.92);
+export const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.3, 0.35, 1.0);
 composer.addPass(bloom);
 const grade = new ShaderPass({
   uniforms: { tDiffuse: { value: null }, sat: { value: 1.22 }, vig: { value: 0.26 } },

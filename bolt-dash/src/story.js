@@ -4,7 +4,7 @@
 // Chapter 1: the Cubes Playground (with Mira's lessons). Chapter 2: the Forest (the real king, Bolt Zero).
 // Models: KayKit Platformer Pack, FREE tier only (Kay Lousberg, CC0) and Quaternius Ultimate Monsters (CC0),
 // both in separate packs (world/*.pack.txt) that load only when you start the story.
-import { THREE, CANNON, M, G, V, PI, rand, pick, clamp, damp, $, scene, sfx, fx, toast, save, persist, place, instanced, puffs, confetti, hemi, sun, applyTime, TIMES, world, matGround, G_STATIC, G_RUNNER, G_BALL, G_PROJ, SkeletonUtils } from './core.js';
+import { THREE, CANNON, M, G, V, PI, rand, pick, clamp, damp, $, scene, sfx, fx, toast, save, persist, place, instanced, puffs, confetti, hemi, sun, applyTime, TIMES, world, matGround, G_STATIC, G_RUNNER, G_BALL, G_PROJ, SkeletonUtils, camera } from './core.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { LANG } from './i18n.js';
 import { Level } from './level.js';
@@ -58,7 +58,7 @@ function loadKK(onProgress) {
 }
 
 // the story sky: always a cinematic night, purple fading into black, full of stars
-TIMES.storyNight = { ...TIMES.night, top: 0x07020e, mid: 0x1a0832, hor: 0x52206e, low: 0x12062a, fog: 0x1c0c30, fn: 60, ff: 250, hs: 0xc6b0ff, hg: 0x2a1842, hi: 1.05, sc: 0xd8c8ff, si: 1.8, rc: 0xff70c8, ri: 1.1, ex: 1.08, stars: 3.4, aur: 1.4, glow: 0.3, dir: [-0.35, 0.75, 0.5] };
+TIMES.storyNight = { ...TIMES.night, neb: 0.75, top: 0x07020e, mid: 0x1a0832, hor: 0x52206e, low: 0x12062a, fog: 0x1c0c30, fn: 60, ff: 250, hs: 0xd6c4ff, hg: 0x3a2856, hi: 1.3, sc: 0xe2d6ff, si: 1.9, rc: 0xff70c8, ri: 0.9, ex: 1.12, stars: 3.4, aur: 1.4, glow: 0.3, dir: [-0.35, 0.75, 0.5] };
 // ---------------------------------------------------------------- save
 const st = () => (save.story ||= { ch: 1, tut: false, done: {}, pieces: 0, spirits: {}, zero: false, cleared: [] });
 
@@ -85,7 +85,7 @@ function gooShader(c, reg) {
           gIn = 1.0 - smoothstep(gR - 0.9, gR + 0.9, d);
           float vein = smoothstep(0.82, 1.0, sin(vGW.x*1.7 + gN(vGW.xz*1.9)*2.5) * sin(vGW.z*1.5 - gT*0.6));
           diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.025, 0.012, 0.035), gIn * 0.96); }`)
-      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = mix(roughnessFactor, 0.12, gIn);')
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = mix(roughnessFactor, 0.55, gIn);')
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         { float d = distance(vGW.xz, gC) + gN(vGW.xz) * 1.6;
           float rim = smoothstep(gR - 1.6, gR - 0.2, d) * (1.0 - smoothstep(gR - 0.2, gR + 0.8, d));
@@ -242,7 +242,10 @@ export const story = {
     const b = bbox(M['kk/platform_1x1x1_blue'].scene).getSize(V()); st()._ks = 1.6 / b.x; this.u = 1.6;
     this.dark = 1; // how dark the whole world still is (0..1)
     const ch = CHAPTERS[this.chapter] || CHAPTERS[1]; this.ch = ch; ch.build.call(this, L);
-    this.arrow = place('Arrow', 0, -50, 0, 0.55, 0, L.root); this.arrow.traverse((o) => { if (o.isMesh) { o.material = o.material.clone(); o.material.emissive = new THREE.Color(0xffd23f); o.material.emissiveIntensity = 0.6; } });
+    this.arrow = place('Arrow', 0, -50, 0, 1.05, 0, L.root); { const g = new THREE.Group(); const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.9, 40, 14, 1, true), new THREE.MeshBasicMaterial({ color: 0xffd23f, transparent: true, opacity: 0.18, depthWrite: false, side: THREE.DoubleSide })); beam.position.y = 20;
+      const ring = new THREE.Mesh(new THREE.RingGeometry(1.4, 1.75, 6), new THREE.MeshBasicMaterial({ color: 0xffe066, transparent: true, opacity: 0.8, depthWrite: false, side: THREE.DoubleSide })); ring.rotation.x = -PI / 2; ring.position.y = 0.12;
+      g.add(beam, ring); g.visible = false; L.root.add(g); this.goalB = g; }
+    this.arrow.traverse((o) => { if (o.isMesh) { o.material = o.material.clone(); o.material.emissive = new THREE.Color(0xffd23f); o.material.emissiveIntensity = 0.85; o.material.color = new THREE.Color(0xffe066); o.material.transparent = true; o.material.opacity = 0.95; o.renderOrder = 5; o.castShadow = false; } });
     this.fly = [[0, 30, 40, 0, 0, -20]];
     talkUI(); trackUI().hidden = false; this.refreshTrack();
     G.camShot = null;
@@ -287,7 +290,7 @@ export const story = {
   },
   // far away = only scenery (no physics, no moving monsters); come close and it becomes real
   streamInit() {
-    const L = this.L, keep = new Set([this.arrow, this.mira, this.tribal, this.azmoun]);
+    const L = this.L, keep = new Set([this.arrow, this.goalB, this.mira, this.tribal, this.azmoun]);
     this.vis = []; this.phys = []; const sph = new THREE.Sphere(), bx = new THREE.Box3();
     for (const o of L.root.children) {
       if (keep.has(o) || o.userData.noVis) continue; let c = null, r = 0;
@@ -349,7 +352,7 @@ export const story = {
   crystal(x, y, z, region, hp = 3) {
     const L = this.L, o = place('kk/diamond_red', x, y + 1.2, z, KS() * 2.4, 0, L.root);
     o.traverse((m) => { if (m.isMesh) { m.material = m.material.clone(); m.material.color.set(0x1a0612); m.material.emissive = new THREE.Color(0xff1030); m.material.emissiveIntensity = 0.55; } });
-    const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.6, 26, 10, 1, true), new THREE.MeshBasicMaterial({ color: 0xff2040, transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })); beam.position.set(x, y + 13, z); L.root.add(beam);
+    const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.6, 26, 10, 1, true), new THREE.MeshBasicMaterial({ color: 0xff2040, transparent: true, opacity: 0.2, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })); beam.position.set(x, y + 13, z); L.root.add(beam);
     const c = { id: this.nid++, o, beam, x, y, z, hp, max: hp, region, dead: false }; this.crystals.push(c); if (region) { const rg = regionMats(this.L, region); rg.total += 2; rg.left += 2; } return c;
   },
   hitCrystal(c, n = 1) {
@@ -388,6 +391,8 @@ export const story = {
     o.traverse((m) => { if (m.isMesh && m !== halo) { m.material = m.material.clone(); m.material.emissive = new THREE.Color(0xfff0c0); m.material.emissiveIntensity = 0.12; } });
     this.spirits.push({ id: this.nid++, o, kind, y0: y, t: 0, taken: false });
   },
+  // the closest one to you (the arrow points at it)
+  closest(list, ok) { const p = G.player?.pos; let best = null, bd = 1e9; for (const x of list) { if (!ok(x)) continue; const q = x.pos || x, d = p ? Math.hypot(q.x - p.x, q.z - p.z) : 0; if (d < bd) { bd = d; best = x; } } return best || undefined; },
   combo(p) {
     if (this.fromNet) return; this.comboN = (this.comboT > 0 ? this.comboN : 0) + 1; this.comboT = 4;
     if (this.comboN >= 2) { const bonus = this.comboN * 5; save.coins += bonus; persist(); toast(S('Combo x', 'كومبو x') + this.comboN + '!  +' + bonus + ' 🪙', 1.3); fx.burst(V(p.x, p.y + 2, p.z), pick([0xff7ac0, 0xffd23f, 0x7ae8ff]), 16 + this.comboN * 4, 6); if (this.comboN >= 4) G.banner?.(S('MAGIC COMBO!', 'كومبو سحري!'), true); }
@@ -477,9 +482,13 @@ export const story = {
   },
   refreshTrack() {
     const el = trackUI(); if (!this.ch || this.under) return;
-    const m = this.missionId && this.mission(this.missionId);
+    let m = this.missionId && this.mission(this.missionId);
     const left = this.ch.missions.filter((x) => x.main && !this.isDone(x.id)).length;
-    const html = m ? `<b>${m.name}</b><span>${m.prog ? m.prog.call(this) : m.desc}</span>` : `<b>${this.ch.title}</b><span>${left ? S('{n} main missions left · tap to choose', 'فاضل {n} مهمات أساسية · اضغط تختار').replace('{n}', left) : S('The boss gate is open!', 'بوابة الزعيم اتفتحت!')}</span>`;
+    const far = this.goalD != null && this.goalD > 4 ? ' · ' + Math.round(this.goalD) + S(' m', ' م') : '';
+    if (this.chapter === 1 && this.tut < 99) { const tip = LESSON_TIPS[Math.min(this.tut, 10)]; const html = `<b>👉 ${tip}</b><span>${S('Lesson', 'الدرس')} ${Math.min(this.tut, 10) + 1} / 11 · ${S('follow the yellow arrow', 'امشي ورا السهم الأصفر')}${far}</span>`; if (html !== this.ui.last) { this.ui.last = html; el.innerHTML = html + '<i>📜</i>'; } return; }
+    const auto = !m && (this.ch.missions.find((x) => x.main && !this.isDone(x.id)) || (this.bossOpen && !this.isDone('boss') && this.mission('boss')));
+    if (auto) { const html = `<b>👉 ${auto.name}</b><span>${auto.prog ? auto.prog.call(this) : auto.desc}${far} · ${S('📜 tap to pick another', '📜 اضغط تختار غيرها')}</span>`; if (html !== this.ui.last) { this.ui.last = html; el.innerHTML = html + '<i>📜</i>'; } return; }
+    const html = m ? `<b>👉 ${m.name}</b><span>${m.prog ? m.prog.call(this) : m.desc}${far}</span>` : `<b>${this.ch.title}</b><span>${left ? S('{n} main missions left · tap to choose', 'فاضل {n} مهمات أساسية · اضغط تختار').replace('{n}', left) : S('The boss gate is open!', 'بوابة الزعيم اتفتحت!')}</span>`;
     if (html !== this.ui.last) { this.ui.last = html; el.innerHTML = html + '<i>📜</i>'; }
   },
   // ---------------- input from the runners
@@ -589,9 +598,16 @@ export const story = {
     // the tracking arrow over your head points at what you are doing
     const p = G.player; const tgt = p && (this.missionId ? this.mission(this.missionId)?.where?.call(this) : this.ch.hint?.call(this));
     if (p && tgt) {
-      this.arrow.visible = true; this.arrow.position.set(p.pos.x, p.pos.y + 2.9, p.pos.z);
-      this.arrow.rotation.set(0, Math.atan2(tgt.x - p.pos.x, tgt.z - p.pos.z) + PI / 2, 0); this.arrow.position.y += Math.sin(this.t * 4) * 0.1;
-    } else this.arrow.visible = false;
+      const ang = Math.atan2(tgt.x - p.pos.x, tgt.z - p.pos.z), push = 2.8 + Math.sin(this.t * 5) * 0.3;
+      this.arrow.visible = true; this.arrow.position.set(p.pos.x + Math.sin(ang) * push, p.pos.y + 0.22, p.pos.z + Math.cos(ang) * push);
+      this.arrow.rotation.set(0, ang - PI / 2, 0);
+      // a golden beam of light stands on the place you are going to, so you can see it from far away
+      const ty = tgt.y ?? p.pos.y, d = Math.hypot(tgt.x - p.pos.x, tgt.z - p.pos.z); this.goalD = d;
+      this.goalB.visible = d > 3.5; this.goalB.position.set(tgt.x, ty, tgt.z); this.goalB.children[1].rotation.z += dt * 1.5; this.goalB.children[0].material.opacity = 0.16 + Math.sin(this.t * 3) * 0.05;
+      { const el = goalUI(), f = camera.getWorldDirection(V()); const fl = Math.hypot(f.x, f.z) || 1, fx_ = f.x / fl, fz = f.z / fl, dx = tgt.x - p.pos.x, dz = tgt.z - p.pos.z;
+        const ax = dx * -fz + dz * fx_, az = dx * fx_ + dz * fz, deg = Math.atan2(ax, az) * 180 / PI; el.hidden = !!(this.under || G.camShot || !$('ov').hidden) || d < 3;
+        el.firstChild.style.transform = 'rotate(' + deg.toFixed(1) + 'deg)'; const txt = Math.round(d) + S(' m', ' م'); if (el.lastChild.textContent !== txt) el.lastChild.textContent = txt; }
+    } else { this.arrow.visible = false; this.goalB.visible = false; this.goalD = null; goalUI().hidden = true; }
     if (Math.floor(this.t * 4) !== Math.floor((this.t - dt) * 4)) this.refreshTrack();
     this.ch.update?.call(this, dt);
     if (this.boss) this.boss.update(dt);
@@ -679,14 +695,14 @@ const CHAPTERS = {
     missions: [
       { id: 'dark', main: true, region: 'field', reward: 150, name: S('Clean the Dark Field', 'نضّف الحقل المظلم'), desc: S('Break the 5 dark crystals in the west field.', 'اكسر بلّورات الظلام الخمسة في الحقل اللي في الغرب.'),
         prog() { const n = this.crystals.filter((c) => c.region === 'field' && c.dead).length; return S('Crystals: ', 'البلّورات: ') + n + ' / 5'; },
-        where() { const c = this.crystals.find((x) => x.region === 'field' && !x.dead); return c || { x: -96, z: -120 }; } },
+        where() { const c = this.closest(this.crystals, (x) => x.region === 'field' && !x.dead); return c || { x: -96, z: -120 }; } },
       { id: 'pipes', main: true, region: 'pipes', reward: 150, name: S('Wake up Pipe Valley', 'صحّي وادي الأنابيب'), desc: S('Use the green pipes and press the 3 red switches on the hills.', 'استخدم الأنابيب الخضرا ودوس على الزراير الحمرا التلاتة اللي على التلال.'),
         prog() { return S('Switches: ', 'الزراير: ') + this.switches.filter((s) => s.id.startsWith('pv') && s.on).length + ' / 3'; },
         where() { const s = this.switches.find((x) => x.id.startsWith('pv') && !x.on); if (!s) return null; const near = this.pipes.find((p) => p.region === 'pipes' && p.to === s.pipe); return Math.hypot(G.player.pos.x - s.x, G.player.pos.z - s.z) < 30 || !near ? s : near; } },
       { id: 'tower', main: true, region: 'tower', reward: 200, name: S('Top of the Block Tower', 'قمة برج المكعبات'), desc: S('Climb the tower in the north and grab the gold star at the top.', 'اطلع البرج اللي في الشمال وخد النجمة الدهبي اللي فوق.'),
         where() { return this.towerTop; } },
       { id: 'sky', main: true, clearAll: true, region: 'sky', reward: 200, name: S('The Sky Island', 'الجزيرة الطايرة'), desc: S('Hop up the floating blocks (north-west) and free the island in the sky.', 'اطلع على المكعبات الطايرة (شمال غرب) وحرّر الجزيرة اللي في السما.'),
-        prog() { const r = this.L.regions.sky; return S('Darkness left: ', 'الظلام الباقي: ') + (r ? r.left : 0); }, where() { const b = this.blobs.find((x) => x.region === 'sky' && !x.dead) || this.crystals.find((x) => x.region === 'sky' && !x.dead); return b ? (b.pos || b) : this.skyPath; } },
+        prog() { const r = this.L.regions.sky; return S('Darkness left: ', 'الظلام الباقي: ') + (r ? r.left : 0); }, where() { const b = this.closest(this.blobs, (x) => x.region === 'sky' && !x.dead) || this.closest(this.crystals, (x) => x.region === 'sky' && !x.dead); return b ? (b.pos || b) : this.skyPath; } },
       { id: 'maze', main: true, region: 'maze', reward: 200, name: S('Lost in the Block Maze', 'تايهين في متاهة المكعبات'), desc: S('Find the 3 lost little spirits in the maze (south-west).', 'لاقي الأرواح الصغيرة التلاتة التايهة في المتاهة (جنوب غرب).'),
         prog() { return S('Found: ', 'لقيت: ') + (this.lostFound || 0) + ' / 3'; }, where() { return this.mazeDoor; } },
       { id: 'hoops', reward: 150, name: S('Hoop Bay race', 'سباق خليج الحلقات'), desc: S('Fly through all 8 hoops in 80 seconds (south-east). The clock starts at the first hoop.', 'عدّي من الحلقات التمانية في 80 ثانية (جنوب شرق). الوقت بيبدأ من أول حلقة.'),
@@ -694,7 +710,7 @@ const CHAPTERS = {
       { id: 'park', reward: 120, name: S('Spinner Park dash', 'تحدّي حديقة الدوّارات'), desc: S('Cross the spinning park in the east to the finish arch.', 'عدّي الحديقة اللي بتلف في الشرق لحد قوس النهاية.'),
         where() { const T = this.T; return { x: 18.5 * T, z: this.hz - 6.2 * T }; } },
       { id: 'spirits', reward: 100, name: S('Spirit friends', 'أصحاب الأرواح'), desc: S('Free 8 spirits from monsters.', 'حرّر 8 أرواح من الوحوش.'),
-        prog() { return S('Spirits: ', 'الأرواح: ') + Math.min(8, this.freed || 0) + ' / 8'; }, where() { const b = this.blobs.find((x) => !x.dead); return b ? b.pos : null; } },
+        prog() { return S('Spirits: ', 'الأرواح: ') + Math.min(8, this.freed || 0) + ' / 8'; }, where() { const b = this.closest(this.blobs, (x) => !x.dead); return b ? b.pos : null; } },
       { id: 'boss', hidden: true, show() { return this.bossOpen; }, name: S('The dark frog', 'الضفدع المظلم'), desc: S('Free the giant frog in the arena (north-east).', 'حرّر الضفدع العملاق في الساحة (شمال شرق).'), where() { return this.bossHome; } },
     ],
     build(L) {
@@ -855,6 +871,16 @@ const CHAPTERS = {
   },
 };
 
+function goalUI() {
+  let el = document.getElementById('stGoal'); if (el) return el;
+  el = document.createElement('div'); el.id = 'stGoal'; el.hidden = true;
+  el.innerHTML = '<svg viewBox="0 0 64 64" width="58" height="58"><path d="M32 4 L56 34 H41 V60 H23 V34 H8 Z" fill="#ffd23f" stroke="#7a3d00" stroke-width="4" stroke-linejoin="round"/></svg><b></b>';
+  document.body.appendChild(el); return el;
+}
+// what to do right now in each lesson (shown in the box at the top, under Mira's words)
+const LESSON_TIPS = [S('Listen to Mira', 'اسمع ميرا'), S('Run forward to Mira (WASD or the stick)', 'اجري لقدّام لحد ميرا (WASD أو العصاية)'), S('JUMP up onto the next block', 'اقفز على المكعب اللي جاي'), S('DIVE under the yellow bar', 'اغطس تحت العارضة الصفرا'),
+  S('HIT the dark crystal until it breaks', 'اضرب بلّورة الظلام لحد ما تتكسر'), S('Free the little monster: hit it or jump on its head', 'حرّر الوحش الصغير: اضربه أو انط على راسه'), S('Touch its spirit (the little glowing friend)', 'المس روحه (الصاحب الصغير اللي بينوّر)'),
+  S('Jump on the RED spring to fly up', 'انط على السوستة الحمرا عشان تطير لفوق'), S('Stand on the GREEN pipe', 'اقف على الأنبوب الأخضر'), S('Reach the blue flag (checkpoint)', 'وصّل للعلم الأزرق (نقطة الحفظ)'), S('Get past the spinner and the hammer to the arch', 'عدّي من الدوّارة والمطرقة لحد القوس')];
 // Mira's lessons: one small thing at a time; you cannot skip them, but they are quick
 function tutorialStep(dt) {
   const p = G.player; if (!p) return; const T = this.T;
@@ -919,13 +945,13 @@ CHAPTERS[2] = {
   spawn() { return { x: 0, y: 0, z: 18, facing: PI }; },
   missions: [
     { id: 'grove', main: true, region: 'grove', reward: 150, name: S('Wake the Old Grove', 'صحّي الغابة القديمة'), desc: S('Break the 4 dark crystals among the trees.', 'اكسر بلّورات الظلام الأربعة وسط الشجر.'),
-      prog() { return S('Crystals: ', 'البلّورات: ') + this.crystals.filter((c) => c.region === 'grove' && c.dead).length + ' / 4'; }, where() { return this.crystals.find((c) => c.region === 'grove' && !c.dead); } },
+      prog() { return S('Crystals: ', 'البلّورات: ') + this.crystals.filter((c) => c.region === 'grove' && c.dead).length + ' / 4'; }, where() { return this.closest(this.crystals, (c) => c.region === 'grove' && !c.dead); } },
     { id: 'river', main: true, region: 'river', reward: 180, name: S('Cross the Dark River', 'اعبر النهر المظلم'), desc: S('Ride the moving logs over the river and grab the star on the waterfall cliff.', 'اركب الجذوع اللي بتتحرك فوق النهر وخد النجمة اللي فوق جرف الشلال.'), where() { return this.cliffStar; } },
     { id: 'village', main: true, region: 'village', reward: 180, name: S('The Lost Villagers', 'أهل القرية التايهين'), desc: S('Find the 5 lost spirits of the tree village (west).', 'لاقي الأرواح الخمسة التايهة بتاعة قرية الشجر (غرب).'),
       prog() { return S('Found: ', 'لقيت: ') + (this.lostFound || 0) + ' / 5'; }, where() { const l = this.lost?.find((x) => !x.taken); return l ? l.o.position : null; } },
     { id: 'mush', main: true, region: 'mush', reward: 220, name: S('The Mushroom Brute', 'وحش الفطر'), desc: S('In the mushroom valley (east), free the giant mushroom monster.', 'في وادي الفطر (شرق)، حرّر وحش الفطر العملاق.'), where() { return this.mushHome; } },
     { id: 'fruit', reward: 120, name: S('Forest treats', 'خيرات الغابة'), desc: S('Collect 30 stars in the forest.', 'اجمع 30 نجمة في الغابة.'), prog() { return '⭐ ' + Math.min(30, this.L.coins.filter((c) => c.taken).length) + ' / 30'; }, where() { const c = this.L.coins.find((x) => !x.taken); return c || null; } },
-    { id: 'spirits', reward: 120, name: S('Spirit friends', 'أصحاب الأرواح'), desc: S('Free 10 spirits from monsters.', 'حرّر 10 أرواح من الوحوش.'), prog() { return S('Spirits: ', 'الأرواح: ') + Math.min(10, this.freed || 0) + ' / 10'; }, where() { const b = this.blobs.find((x) => !x.dead); return b ? b.pos : null; } },
+    { id: 'spirits', reward: 120, name: S('Spirit friends', 'أصحاب الأرواح'), desc: S('Free 10 spirits from monsters.', 'حرّر 10 أرواح من الوحوش.'), prog() { return S('Spirits: ', 'الأرواح: ') + Math.min(10, this.freed || 0) + ' / 10'; }, where() { const b = this.closest(this.blobs, (x) => !x.dead); return b ? b.pos : null; } },
     { id: 'boss', hidden: true, show() { return this.bossOpen; }, name: S('The heart of the forest', 'قلب الغابة'), desc: S('The forest king waits for you in the north.', 'ملك الغابة مستنيك في الشمال.'), where() { return this.throne; } },
   ],
   build(L) {
@@ -1116,13 +1142,13 @@ story.ring = function (cx, cz, w, d, y, n, region) {
   }
 };
 // a region mission in the plan: what it asks, where it points
-const RM = (id, kind, name, desc, extra = {}) => ({ id, main: !extra.side, region: id, reward: extra.reward || 180, name, desc, ...(kind === 'crystals' ? { prog() { return S('Crystals: ', 'البلّورات: ') + this.crystals.filter((c) => c.region === id && c.dead).length + ' / ' + this.crystals.filter((c) => c.region === id).length; }, where() { return this.crystals.find((c) => c.region === id && !c.dead); } }
+const RM = (id, kind, name, desc, extra = {}) => ({ id, main: !extra.side, region: id, reward: extra.reward || 180, name, desc, ...(kind === 'crystals' ? { prog() { return S('Crystals: ', 'البلّورات: ') + this.crystals.filter((c) => c.region === id && c.dead).length + ' / ' + this.crystals.filter((c) => c.region === id).length; }, where() { return this.closest(this.crystals, (c) => c.region === id && !c.dead); } }
   : kind === 'lost' ? { prog() { const P = this.places[id]; return S('Found: ', 'لقيت: ') + (P.found || 0) + ' / ' + P.lost.length; }, where() { const P = this.places[id]; const l = P.lost.find((x) => !x.taken); return l ? l.o.position : P; } }
   : kind === 'star' ? { where() { return this.places[id].star; } }
   : kind === 'mini' ? { where() { return this.places[id]; } }
   : kind === 'hoops' ? { prog() { const P = this.places[id]; return S('Hoops: ', 'الحلقات: ') + P.hoopN + ' / ' + P.hoops.length; }, where() { const P = this.places[id]; return P.hoops[P.hoopN] || P; } }
-  : kind === 'clear' ? { clearAll: true, prog() { const r = this.L.regions[id]; return S('Darkness left: ', 'الظلام الباقي: ') + (r ? r.left : 0); }, where() { const b = this.blobs.find((x) => x.region === id && !x.dead); return b ? b.pos : this.places[id]; } } : {}) });
-const SPIRITS10 = { id: 'spirits', reward: 120, name: S('Spirit friends', 'أصحاب الأرواح'), desc: S('Free 10 spirits from monsters.', 'حرّر 10 أرواح من الوحوش.'), prog() { return S('Spirits: ', 'الأرواح: ') + Math.min(10, this.freed || 0) + ' / 10'; }, where() { const b = this.blobs.find((x) => !x.dead); return b ? b.pos : null; } };
+  : kind === 'clear' ? { clearAll: true, prog() { const r = this.L.regions[id]; return S('Darkness left: ', 'الظلام الباقي: ') + (r ? r.left : 0); }, where() { const b = this.closest(this.blobs, (x) => x.region === id && !x.dead); return b ? b.pos : this.places[id]; } } : {}) });
+const SPIRITS10 = { id: 'spirits', reward: 120, name: S('Spirit friends', 'أصحاب الأرواح'), desc: S('Free 10 spirits from monsters.', 'حرّر 10 أرواح من الوحوش.'), prog() { return S('Spirits: ', 'الأرواح: ') + Math.min(10, this.freed || 0) + ' / 10'; }, where() { const b = this.closest(this.blobs, (x) => !x.dead); return b ? b.pos : null; } };
 const BOSSM = (name, desc) => ({ id: 'boss', hidden: true, show() { return this.bossOpen; }, name, desc, where() { return this.bossHome; } });
 // the fake kings: they say thank you and give a gift (but it is a trick of the Dark King)
 function fakeKing(name, gift, thanks) {
