@@ -1064,6 +1064,7 @@ function startOnline({ mode, seed, roster }) { // eslint-disable-line no-unused-
   flow.show = { choice: mode, players, rounds: [{ m: mode, q: 1 }], coins: 0, online: true }; flow.round = 0;
   net.round = seed; flow.onlineMode = mode;
   const orig = Math.random; Math.random = mulberry(seed); try { startRound(); } finally { Math.random = orig; }
+  show('intro', false); beginPlay(); // same countdown on every page, starting now
   if (G.modeObj?.id !== mode) console.warn('online: wanted', mode, 'got', G.modeObj?.id);
   net.sendT = 0; sendMe(G.player, 0);
   for (const r of G.runners) if (r.part?.isRemote) { r.isRemote = true; r.peer = r.part.peer; r.body.type = CANNON.Body.KINEMATIC; r.body.mass = 0; r.body.updateMassProperties(); r.netT = performance.now(); }
@@ -1090,9 +1091,10 @@ function netDrive(dt) {
     if (!r.isRemote || r.out) continue;
     const s = stateOf(r.peer), here = net.peers.some((p) => p.peer === r.peer);
     if (!here || !s) { if (now - r.netT > 4000 && !flow.done && !flow.show.storyOnline) G.eliminate(r); continue; }
-    r.netT = now; const b = r.body, k = 1 - Math.exp(-14 * dt);
-    if (Math.hypot(s.p[0] - b.position.x, s.p[1] - b.position.y, s.p[2] - b.position.z) > 8) b.position.set(s.p[0], s.p[1], s.p[2]);
-    else b.position.set(b.position.x + (s.p[0] - b.position.x) * k, b.position.y + (s.p[1] - b.position.y) * k, b.position.z + (s.p[2] - b.position.z) * k);
+    r.netT = now; const b = r.body, k = 1 - Math.exp(-22 * dt), age = Math.min(0.3, Math.max(0, (Date.now() - s.at) / 1000) + 0.06);
+    const tx = s.p[0] + s.v[0] * age, ty = s.p[1] + Math.max(-4, s.v[1]) * age * (s.gr ? 0 : 1), tz = s.p[2] + s.v[2] * age;
+    if (Math.hypot(tx - b.position.x, ty - b.position.y, tz - b.position.z) > 6) b.position.set(tx, ty, tz);
+    else b.position.set(b.position.x + (tx - b.position.x) * k, b.position.y + (ty - b.position.y) * k, b.position.z + (tz - b.position.z) * k);
     b.velocity.set(s.v[0], s.v[1], s.v[2]); r.facing = s.f; if (s.s === 'dive' || s.s === 'run' || s.s === 'getup') r.state = s.s;
     const sp = Math.hypot(s.v[0], s.v[2]); r.play(s.s === 'dive' ? 'Jump_Idle' : !s.gr ? 'Jump_Idle' : sp > 1.2 ? 'Run' : 'Idle');
     if (s.fin && !r.finished) { r.ft = s.ft ?? flow.roundT; G.finish(r); }

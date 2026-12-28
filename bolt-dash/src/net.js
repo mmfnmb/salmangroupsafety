@@ -52,7 +52,7 @@ const P = (p) => p.presence || {};
 const members = () => net.peers.filter((p) => P(p).n != null && p.kind !== 'agent');
 export const nameOf = (peer) => esc(P(net.peers.find((p) => p.peer === peer) || {}).n || S('Friend', 'صاحبك')).slice(0, 18);
 export const equipOf = (peer) => { const e = P(net.peers.find((p) => p.peer === peer) || {}).eq; return e && typeof e === 'object' ? e : {}; };
-export const stateOf = (peer) => { const g = P(net.peers.find((p) => p.peer === peer) || {}).g; return g && g.r === net.round ? g : null; };
+export const stateOf = (peer) => { const pe = net.peers.find((p) => p.peer === peer), g = pe && P(pe).g; return g && g.r === net.round ? { ...g, at: pe.updatedAt || Date.now() } : null; };
 
 async function enter(code, host, roomName) {
   const ns = await getNS(); if (!ns) { toast(S('Online works when the game is open on claude.ai (signed in)', 'الأونلاين بيشتغل لما اللعبة تكون مفتوحة على claude.ai وإنت عامل تسجيل دخول'), 4); return false; }
@@ -123,7 +123,7 @@ export function backToRoom() { if (!net.room) return; net.room.presence({ st: 'l
 // ---------------------------------------------------------------- during a game
 // send where my Bolt is (presence is made for this: it is shared many times a second)
 export function sendMe(r, dt) {
-  if (!net.room || !r) return; net.sendT -= dt; if (net.sendT > 0) return; net.sendT = 1 / 15;
+  if (!net.room || !r) return; net.sendT -= dt; if (net.sendT > 0) return; net.sendT = 1 / 30;
   const p = r.body.position, v = r.body.velocity;
   net.room.presence({ st: 'play', g: { p: [+p.x.toFixed(2), +p.y.toFixed(2), +p.z.toFixed(2)], v: [+v.x.toFixed(1), +v.y.toFixed(1), +v.z.toFixed(1)], f: +r.facing.toFixed(2), s: r.state, gr: r.grounded ? 1 : 0, fin: r.finished ? 1 : 0, out: r.out ? 1 : 0, ft: r.ft ?? null, ot: r.ot ?? null, r: net.round || 0 } }).catch(() => {});
 }
