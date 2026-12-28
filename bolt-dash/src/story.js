@@ -301,12 +301,13 @@ export const story = {
   crystal(x, y, z, region, hp = 3) {
     const L = this.L, o = place('kk/diamond_red', x, y + 1.2, z, KS() * 2.4, 0, L.root);
     o.traverse((m) => { if (m.isMesh) { m.material = m.material.clone(); m.material.color.set(0x1a0612); m.material.emissive = new THREE.Color(0xff1030); m.material.emissiveIntensity = 0.55; } });
-    const c = { o, x, y, z, hp, max: hp, region, dead: false }; this.crystals.push(c); if (region) { const rg = regionMats(this.L, region); rg.total += 2; rg.left += 2; } return c;
+    const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.6, 26, 10, 1, true), new THREE.MeshBasicMaterial({ color: 0xff2040, transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })); beam.position.set(x, y + 13, z); L.root.add(beam);
+    const c = { o, beam, x, y, z, hp, max: hp, region, dead: false }; this.crystals.push(c); if (region) { const rg = regionMats(this.L, region); rg.total += 2; rg.left += 2; } return c;
   },
   hitCrystal(c, n = 1) {
     if (c.dead) return; c.hp -= n; c.o.scale.multiplyScalar(0.92); fx.burst(V(c.x, c.y + 1.3, c.z), 0xff2a4a, 10, 5); sfx.bat(); G.shake = 0.25;
     if (c.hp > 0) return;
-    c.dead = true; c.o.removeFromParent(); sfx.win(); fx.confetti(V(c.x, c.y + 1.5, c.z), 60);
+    c.dead = true; c.o.removeFromParent(); c.beam?.removeFromParent(); sfx.win(); fx.confetti(V(c.x, c.y + 1.5, c.z), 60);
     for (let k = 0; k < 26; k++) puffs.emit({ pos: V(c.x, c.y + 1.2, c.z), vel: V(rand(-5, 5), rand(3, 8), rand(-5, 5)), life: 1, size: 0.35, drag: 2, color: pick([0x111111, 0x2a0a18, 0xff2244]) });
     // nearby goo dries up
     const reg = this.L.regions?.[c.region]; if (reg) for (const g of reg.goo) if (Math.hypot(g.x - c.x, g.z - c.z) < 14) g.gone = true;
@@ -513,6 +514,7 @@ export const story = {
     el.querySelector('#stMenu').onclick = () => { sfx.click(); el.remove(); G.toMenu?.(); };
     el.querySelector('#stNext').onclick = () => { sfx.click(); el.remove(); G.enterStory?.(Math.min(this.chapter + 1, 7)); };
   },
+  look(target, secs = 2.4) { const p = G.player; if (!p || !target) return; const t = V(target.x, (target.y || 0) + 1.5, target.z), dir = V(p.pos.x - t.x, 0, p.pos.z - t.z).normalize(); this.shot(V(p.pos.x + dir.x * 4.5, p.pos.y + 3.2, p.pos.z + dir.z * 4.5), t); this.later(secs, () => { if (!this.scene) this.shot(null); }); },
   // camera shots for little scenes: G.camShot is read by the play camera
   shot(pos, look) { G.camShot = pos ? { pos, look } : null; },
 };
@@ -612,8 +614,8 @@ const CHAPTERS = {
       // where Mira waits for each lesson (and where you come back if you fall)
       this.stations = [V(0, 0, 0), V(0, 0, -2 * T), V(0, 1.5, -3.6 * T), V(0, 1.5, -4.6 * T), V(0, 1.5, -5.7 * T), V(0, 1.5, -6.3 * T), V(0, 1.5, -6.6 * T), V(0, 9, -7.7 * T), V(0, 9, -9.3 * T), V(0, 9, -10.6 * T), V(0, 9, -12.6 * T)];
       // a high bar to dive under (it looks like you slide under it)
-      this.kk('pillar_1x1x2', -T + 1, 1.5, -4.3 * T); this.kk('pillar_1x1x2', T - 1, 1.5, -4.3 * T);
-      { const bar = this.kk('barrier_4x1x1_yellow', 0, 1.5 + 2.3, -4.3 * T, 0, { solid: false }); const bb = bbox(bar).getSize(V()); bar.scale.x *= (2 * T - 2) / bb.x; }
+      this.kk('pillar_1x1x1', -T + 1, 1.5, -4.3 * T); this.kk('pillar_1x1x1', T - 1, 1.5, -4.3 * T);
+      { const bar = this.kk('barrier_4x1x1_yellow', 0, 1.5 + 1.15, -4.3 * T, 0, { solid: false }); const bb = bbox(bar).getSize(V()); bar.scale.x *= (2 * T - 2) / bb.x; bar.scale.y *= 0.35; }
       // springs up to the high ledge
       L.spring(-4, -6.9 * T, 1.5, 24); L.spring(4, -6.9 * T, 1.5, 24);
       // two pipes with a wall between them: the pipe is the only way through
@@ -767,9 +769,9 @@ function tutorialStep(dt) {
   if (step === 0 && this.tutT > 0.6) next([[MIRA(), S('Bolt! You are awake! Your ship broke and the darkness took the worlds.', 'بولت! إنت صحيت! سفينتك اتكسرت والظلام سيطر على العوالم.')], [MIRA(), S('I am Mira, I look after this playground. I will teach you, then we save it together.', 'أنا ميرا، بحرس الملعب ده. هعلّمك، وبعدين ننقذه سوا.')], [MIRA(), S('First: walk to me. Use the stick (or W A S D).', 'الأول: امشي لحد عندي. استخدم العصاية (أو W A S D).')]]);
   else if (step === 1 && at(-1.6 * T)) next([[MIRA(), S('Nice! Now JUMP up onto the next block.', 'حلو! دلوقتي اقفز على المكعب اللي جاي.')]]);
   else if (step === 2 && me.some((r) => r.pos.z < -3.2 * T && r.pos.y > 1.2)) next([[MIRA(), S('Great jump! Now DIVE under the yellow bar (dive button, or Shift).', 'قفزة جامدة! دلوقتي اغطس تحت العارضة الصفرا (زرار الغطس أو Shift).')]]);
-  else if (step === 3 && me.some((r) => r.state === 'dive' && r.pos.z < -3.8 * T) && at(-4.4 * T)) { next([[MIRA(), S('That is a dark crystal. Hit it until it breaks!', 'دي بلّورة ظلام. اضربها لحد ما تتكسر!')]]); this.tutCrystal = this.crystal(0, 1.5, -5.6 * T, null, 2); }
+  else if (step === 3 && me.some((r) => r.state === 'dive' && r.pos.z < -3.8 * T) && at(-4.4 * T)) { next([[MIRA(), S('That is a dark crystal. Hit it until it breaks!', 'دي بلّورة ظلام. اضربها لحد ما تتكسر!')]]); this.tutCrystal = this.crystal(0, 1.5, -5.6 * T, null, 2); this.look(this.tutCrystal); }
   else if (step === 3 && this.tutT > 9 && at(-4.4 * T)) { this.tutT = 0; toast(S('Press dive while running!', 'دوس غطس وإنت بتجري!'), 2); }
-  else if (step === 4 && this.tutCrystal?.dead) { next([[MIRA(), S('Look! A little monster full of darkness. Hit it, or jump on its head, to free it.', 'بص! وحش صغير مليان ظلام. اضربه، أو انط على راسه، عشان تحرّره.')]]); this.tutBlob = new DarkBlob(this.L, 'k/pet-GreenBlob', 0, 1.5, -6.2 * T, { hp: 1 }); this.blobs.push(this.tutBlob); }
+  else if (step === 4 && this.tutCrystal?.dead) { next([[MIRA(), S('Look! A little monster full of darkness. Hit it, or jump on its head, to free it.', 'بص! وحش صغير مليان ظلام. اضربه، أو انط على راسه، عشان تحرّره.')]]); this.tutBlob = new DarkBlob(this.L, 'k/pet-GreenBlob', 0, 1.5, -6.2 * T, { hp: 1 }); this.blobs.push(this.tutBlob); this.look(this.tutBlob.pos); }
   else if (step === 5 && this.tutBlob?.dead) next([[MIRA(), S('Its spirit is free! Touch it and it will follow you.', 'روحه اتحررت! المسها وهتمشي وراك.')]]);
   else if (step === 6 && this.followers.length) next([[MIRA(), S('Now jump on a red spring and fly up to the high ledge!', 'دلوقتي انط على السوستة الحمرا وطير للحافة العالية!')]]);
   else if (step === 7 && me.some((r) => r.pos.y > 8)) next([[MIRA(), S('A wall! Stand on the green pipe: it takes you to the other one.', 'حيطة! اقف على الأنبوب الأخضر: هيوديك للأنبوب التاني.')]]);

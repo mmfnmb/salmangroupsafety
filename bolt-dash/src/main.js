@@ -1039,6 +1039,7 @@ async function enterStory(ch) {
   };
   vortex(go);
 }
+document.body.classList.toggle('touchdev', IS_TOUCH); // phones and tablets get their own layout for some panels
 G.enterStory = enterStory; G.toMenu = () => toMenu();
 function openStory() {
   sfx.click(); const s = storyState();
