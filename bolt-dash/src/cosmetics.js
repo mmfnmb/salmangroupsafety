@@ -1,7 +1,9 @@
 // Skins, accessories, bats and how they attach to the character.
-import { THREE, M, SkeletonUtils, renderer, scene, V, PI, pick, rand, save } from './core.js';
+import { THREE, M, SkeletonUtils, renderer, scene, V, PI, pick, rand, save, BD } from './core.js';
 import { CHARS, TIER, charThumb, charsReady, KK_FIX, KK_BONE } from './chars.js';
 import { t } from './i18n.js';
+import { SUITS, SETS, SKIN_ACCS, suitMesh, SUIT_T } from './suits.js';
+import { GEAR, gearMesh } from './gear.js';
 
 export const SLOTS = ['head', 'face', 'body', 'back'];
 export const SKINS = [
@@ -89,10 +91,6 @@ export const ACCS = [
   { id: 'h-gift', slot: 'head', name: t('Gift Box'), price: 120, model: 'acc/present-a-cube', bone: 'Head', s: 2.0, p: [0, 1.2, 0] },
   { id: 'f-glasses', slot: 'face', name: t('Glasses'), price: 60, model: 'acc/aid-glasses', bone: 'Head', s: 3.9, p: [0, 0.3, 0.47] },
   { id: 'f-sun', slot: 'face', name: t('Sunglasses'), price: 90, model: 'acc/aid-sunglasses', bone: 'Head', s: 3.9, p: [0, 0.3, 0.47] },
-  { id: 'b-vest', slot: 'body', name: t('Leather Vest'), price: 120, model: 'acc/Armor_Leather', bone: 'Torso', s: 1.38, p: [0, 0.15, 0.03] },
-  { id: 'b-iron', slot: 'body', name: t('Iron Armor'), price: 160, model: 'acc/Armor_Metal', bone: 'Torso', s: 1.12, p: [0, 0.13, 0.09] },
-  { id: 'b-ninja', slot: 'body', name: t('Ninja Armor'), price: 250, model: 'acc/Armor_Black', bone: 'Torso', s: 1.07, p: [0, 0.13, 0.09] },
-  { id: 'b-gold', slot: 'body', name: t('Gold Armor'), price: 350, model: 'acc/Armor_Golden', bone: 'Torso', s: 1.07, p: [0, 0.13, 0.09] },
   { id: 'b-star', slot: 'body', name: t('Hero Star'), price: 70, model: 'acc/StarBadge', bone: 'Torso', s: 0.35, p: [0, 0.2, 0.55] },
   { id: 'k-pack', slot: 'back', name: t('Backpack'), price: 100, model: 'acc/Backpack', bone: 'Torso', s: 1.2, p: [0, 0.1, -0.8] },
   { id: 'k-bag', slot: 'back', name: t('Side Bag'), price: 70, model: 'acc/Bag', bone: 'Torso', s: 1.0, p: [0.9, -0.1, 0] },
@@ -106,6 +104,8 @@ export const ACCS = [
   { id: 'c-rogue', slot: 'back', name: t('Green Cape'), price: 150, model: 'acc/kk-Rogue_Cape', bone: 'Torso', s: 1.44, p: [0, -1.45, -0.29], perk: 'high', desc: t('Jump higher') },
   { id: 'k-knight', slot: 'back', name: t('Knight Shield'), price: 180, model: 'acc/Shield_Heater', bone: 'Torso', s: 0.5, p: [0, 0.1, -0.62], r: [0, PI, 0] },
 ];
+
+ACCS.push(...SKIN_ACCS, ...GEAR); // hats, glasses, wings... that sit on Bolt's own bones
 
 // bats: power / speed / reach are 1..5. axis = long axis of the model, grip = which end the hand holds (+1 max end, -1 min end)
 export const BATS = [
@@ -165,11 +165,14 @@ export function makePet(id) {
 }
 // whole characters you play as (see chars.js)
 export const CHAR_ITEMS = CHARS.map((c) => ({ id: c.id, slot: 'char', name: c.name, price: c.price, tier: c.tier, char: c, ...(c.secret ? { secret: true, rare: t('Owner') } : {}) }));
-export const ITEMS = [...CHAR_ITEMS, ...SKINS, ...ACCS, ...BATS, ...PETS];
+export const ITEMS = [...CHAR_ITEMS, ...SKINS, ...SUITS, ...ACCS, ...BATS, ...PETS];
+export { SUITS };
+// the old armours were stuck-on pieces worn in the 'body' place; now they are tops that wrap the body
+for (const id of ['b-vest', 'b-iron', 'b-ninja', 'b-gold']) if (save.equip.body === id) { delete save.equip.body; save.equip.top = id; }
 // the old plain gold skin was replaced by the radiant one: refund anyone who bought it
 if (save.owned.includes('skin-gold')) { save.owned = save.owned.filter((i) => i !== 'skin-gold'); save.coins += 400; if (save.equip.skin === 'skin-gold') save.equip.skin = 'skin-blue'; }
 export const ITEM = Object.fromEntries(ITEMS.map((i) => [i.id, i]));
-export const CATS = [['char', t('Characters')], ['rare', t('Rare')], ['skin', t('Colors')], ['head', t('Head')], ['face', t('Face')], ['body', t('Body')], ['back', t('Back')], ['bat', t('Bats')], ['pet', t('Pets')], ['form', t('Form')]];
+export const CATS = [['char', t('Characters')], ['rare', t('Rare')], ['skin', t('Colors')], ['top', t('Tops')], ['bottom', t('Bottoms')], ['head', t('Head')], ['face', t('Face')], ['body', t('Body')], ['back', t('Back')], ['bat', t('Bats')], ['pet', t('Pets')], ['form', t('Form')]];
 
 // bone frames at rest, so attachments line up with the model's own axes
 export const BONE_FIX = {};
@@ -247,9 +250,18 @@ export function dress(model, equip, opts = {}) {
     if (u.acc[slot]) { u.acc[slot].obj.removeFromParent(); delete u.acc[slot]; }
     if (!id || !ITEM[id]) continue;
     const it = ITEM[id];
+    if (it.gear || it.suit) { const m = it.gear ? gearMesh(model, it, headWithoutHorns) : suitMesh(model, it, headWithoutHorns); if (m) u.acc[slot] = { id, obj: m }; continue; }
     const o = M[it.model].scene.clone();
     if (Array.isArray(it.s)) o.scale.set(...it.s); else o.scale.setScalar(it.s); o.position.set(...it.p); if (it.r) o.rotation.set(...it.r);
     u.acc[slot] = { id, obj: attach(model, it.bone, o) };
+  }
+  // outfits worn on the body (top and bottom): they bend with Bolt's own bones
+  u.suit ||= {};
+  for (const slot of ['top', 'bottom']) {
+    const id = ITEM[equip[slot]]?.suit ? equip[slot] : null;
+    if (u.suit[slot]?.id === id) continue;
+    if (u.suit[slot]) { u.suit[slot].mesh?.removeFromParent(); delete u.suit[slot]; }
+    if (id) u.suit[slot] = { id, mesh: suitMesh(model, ITEM[id], headWithoutHorns) };
   }
   // full-head items (the pumpkin) hide the ears
   const horns = equip.form === 'horns' || equip.form === 'both', noEars = equip.form === 'horns' || SLOTS.some((sl) => ITEM[equip[sl]]?.noEars), inv = !!ITEM[equip.skin]?.invisible;
@@ -261,7 +273,7 @@ export function dress(model, equip, opts = {}) {
       if (o.name === 'Head_2') { o.userData.fullGeo ||= o.geometry; o.geometry = horns ? o.userData.fullGeo : headWithoutHorns(o.userData.fullGeo); } // ears form hides the horns
     }
   });
-  u.invisible = inv;
+  u.invisible = inv; for (const k in u.suit) if (u.suit[k].mesh) u.suit[k].mesh.visible = !inv;
   holdItem(model, opts.bat && equip.bat ? 'bat:' + equip.bat : null);
 }
 export function paint(model, tint) {
@@ -379,6 +391,7 @@ function goldMark(sc, pos) {
   goldMarks.push({ x: pos.x + rand(-0.15, 0.15), y: pos.y + 0.03, z: pos.z + rand(-0.15, 0.15), t: 0, r: rand(0, PI) });
 }
 export function updateGold(dt) {
+  SUIT_T.value += dt;
   if (!goldPool) return;
   for (const g of goldMarks) g.t += dt;
   while (goldMarks.length && goldMarks[0].t > 2) goldMarks.shift();
@@ -418,7 +431,8 @@ export function holdItem(model, key, gun) {
 }
 export function randomEquip(withBat = true) {
   const e = { skin: pick(SKINS.filter((s) => !s.rare && !s.hidden && s.id !== 'skin-blue')).id };
-  for (const slot of SLOTS) if (Math.random() < 0.4) e[slot] = pick(ACCS.filter((a) => a.slot === slot && !a.secret)).id;
+  for (const slot of SLOTS) if (Math.random() < 0.4) { const l = ACCS.filter((a) => a.slot === slot && !a.secret); if (l.length) e[slot] = pick(l).id; }
+  { const f = Math.random(); if (f < 0.45) { const set = pick(SETS); for (const id of set) if (ITEM[id] && (set.length < 3 || Math.random() < 0.8)) e[ITEM[id].slot] = id; } else if (f < 0.65) e.top = pick(SUITS.filter((x) => x.slot === 'top')).id; else if (f < 0.75) e.bottom = pick(SUITS.filter((x) => x.slot === 'bottom')).id; }
   if (Math.random() < 0.3) e.pet = pick(PETS).id;
   if (withBat) e.bat = pick(BATS).id;
   { const f = Math.random(); if (f < 0.15) e.form = 'horns'; else if (f < 0.22) e.form = 'both'; } // some bots have the faster forms
@@ -455,6 +469,7 @@ export function makeThumbs() {
   for (const it of ITEMS) {
     if (it.slot === 'char') { THUMB[it.id] = charThumb(it.id); continue; }
     if (it.slot === 'skin') THUMB[it.id] = skinThumb(it.id, shoot);
+    else if (it.suit || it.gear) THUMB[it.id] = suitThumb(it, shoot);
     else if (it.slot === 'bat') { const o = gripModel(it.model, it.axis, it.grip, it.len); o.rotation.z = -0.7; THUMB[it.id] = frame(o, 0.3); }
     else if (it.slot === 'pet') { const o = SkeletonUtils.clone(M[it.model].scene); THUMB[it.id] = frame(o, -0.5); }
     else { const o = M[it.model].scene.clone(); if (it.r) o.rotation.set(...it.r); THUMB[it.id] = frame(o, it.slot === 'back' ? PI + 0.5 : -0.5); }
@@ -472,9 +487,19 @@ export function makeThumbs() {
   THUMB._shoot = shoot;
   renderer.setClearColor(0x000000, 1);
 }
+function suitThumb(it, shoot) {
+  const m = SkeletonUtils.clone(M.Character.scene); dress(m, { skin: 'skin-blue', [it.slot]: it.id });
+  const mx = new THREE.AnimationMixer(m); mx.clipAction(M.Character.animations.find((a) => a.name.endsWith('|Idle'))).play(); mx.update(0.3);
+  if (it.slot === 'head' || it.slot === 'face') { m.rotation.y = -0.45; return shoot(m, V(0, it.slot === 'head' ? 2.9 : 2.45, 0), 4.0, 0.3); }
+  if (it.slot === 'back') { m.rotation.y = Math.PI - 0.7; return shoot(m, V(0, 2.0, 0), 6.0, 0.6); }
+  m.rotation.y = it.slot === 'top' ? -0.5 : -0.4; return it.slot === 'top' ? shoot(m, V(0, 1.75, 0), 5.2, 0.5) : shoot(m, V(0, 1.2, 0), 5.0, 0.4);
+}
 function skinThumb(id, shoot) {
   const m = SkeletonUtils.clone(M.Character.scene); dress(m, { skin: id });
   const mx = new THREE.AnimationMixer(m); mx.clipAction(M.Character.animations.find((a) => a.name.endsWith('|Idle'))).play(); mx.update(0.3);
   m.rotation.y = -0.35; return shoot(m, V(0, 2.1, 0), 6.2, 0.6);
 }
 export function equipOf() { return { ...save.equip }; }
+
+// for the test tools
+BD.cos = { dress, ITEM, ACCS, SKINS, headWithoutHorns };

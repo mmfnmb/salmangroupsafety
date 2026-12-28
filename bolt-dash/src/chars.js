@@ -1,7 +1,7 @@
 // Characters you can play as (besides Bolt): KayKit characters by Kay Lousberg (CC0), all on one shared rig, so
 // they share one set of animations (KayKit Character Animations, CC0). They load in the background after the menu
 // is up (world/chars.pack.txt); until then everyone is Bolt. Each has its own ability and knockout move (abilities.js).
-import { THREE, M, PI, SkeletonUtils } from './core.js';
+import { THREE, M, PI, SkeletonUtils, BD } from './core.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { t } from './i18n.js';
@@ -113,3 +113,5 @@ export function kkBoneFix() {
 }
 export const KK_BONE = { Head: 'head', Torso: 'chest', FistR: 'handslotr', FistL: 'handslotl' };
 export { PI };
+
+BD.makeBody = makeBody;

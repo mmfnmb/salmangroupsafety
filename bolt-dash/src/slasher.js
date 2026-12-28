@@ -18,7 +18,7 @@ function bloodOf(r) {
 // monster types: Kenney graveyard characters, plus copies of the Mad Prisoner
 const KINDS = {
   // every monster is the game's own character re-dressed, so they match the look of the game
-  zombie: { look: { skin: 'mon-zombie', body: 'b-vest' }, anim: 'Walk', s: 0.42, hp: 2, speed: 2.2, dmg: 20, blood: 0x2ec45a },
+  zombie: { look: { skin: 'mon-zombie', top: 'b-vest', bottom: 'p-jeans' }, anim: 'Walk', s: 0.42, hp: 2, speed: 2.2, dmg: 20, blood: 0x2ec45a },
   skeleton: { look: { skin: 'mon-skel' }, anim: 'Run', s: 0.42, hp: 2, speed: 3.2, dmg: 20, blood: 0x9a9080 },
   ghost: { look: { skin: 'mon-ghost' }, anim: 'Walk', s: 0.42, hp: 1, speed: 4.2, dmg: 15, blood: 0x9fb4ff, float: true },
   vampire: { look: { skin: 'mon-vamp', back: 'c-knight' }, anim: 'Run', s: 0.44, hp: 3, speed: 3.6, dmg: 25, blood: 0x111111 },
