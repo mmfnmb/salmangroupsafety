@@ -1227,3 +1227,7 @@ The Big Maze
 Find the way out first! Dead ends hide pipes and magic symbols that take you somewhere else
 Cloud Islands
 Islands in the sky! Bounce on the clouds, dodge the windmill, take the big springs and reach the castle
+The Big Slide
+Slide
+Things roll down the giant slide at you! Dodge the balls, jump over the logs and stay on the floor
+Push
