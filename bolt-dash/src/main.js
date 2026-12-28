@@ -13,6 +13,7 @@ import './party.js';
 import './party2.js';
 import './party3.js';
 import './party4.js';
+import './maze.js';
 import './slasher.js';
 import { net, openOnline, nameOf, equipOf, stateOf, sendMe, mulberry, backToRoom, seekMatch, joinMatch, leaveRoom , cleanName } from './net.js';
 import { story, loadStoryPacks, loadKK, storyState, storyHas, STORY_CHAPTERS, S as SS } from './story.js';
@@ -255,7 +256,8 @@ function localCam(k, dt) {
   const py = Math.max(p.y, (G.level?.killY ?? -20) + 4), h = Math.sin(ctl2.pitch) * dist + 1.15, flat = Math.cos(ctl2.pitch) * dist;
   const look = V(p.x, py + 1.2, p.z); let want = V(p.x + Math.sin(ctl2.yaw) * flat, py + h, p.z + Math.cos(ctl2.yaw) * flat);
   camRay.reset();
-  world.raycastClosest(new CANNON.Vec3(look.x, look.y, look.z), new CANNON.Vec3(want.x, want.y, want.z), { collisionFilterMask: 1 | 4, skipBackfaces: true }, camRay);
+  // maps with low walls everywhere (the maze): a camera up above the walls doesn't get pulled in by them
+  if (!(G.modeObj?.camOver && want.y > G.modeObj.camOver)) world.raycastClosest(new CANNON.Vec3(look.x, look.y, look.z), new CANNON.Vec3(want.x, want.y, want.z), { collisionFilterMask: 1 | 4, skipBackfaces: true }, camRay);
   if (camRay.hasHit) { const hp = camRay.hitPointWorld, d = V(hp.x, hp.y, hp.z).sub(look); const l = Math.max(0.6, d.length() - 0.35); want = look.clone().add(d.normalize().multiplyScalar(l)); }
   camPos2.lerp(want, 1 - Math.exp(-12 * dt)); camLook2.lerp(look, 1 - Math.exp(-16 * dt));
   camera2.position.copy(camPos2); camera2.lookAt(camLook2);
@@ -901,7 +903,8 @@ function startRound() {
   const q = rd.q ?? (md.team ? null : 1);
   flow.q = md.team ? null : Math.min(q, G.runners.length - 1);
   flow.finishedCount = 0; flow.coins = 0; flow.roundT = 0; flow.endT = 0; flow.done = false;
-  ctl.yaw = (G.player?.facing ?? PI) + PI; ctl.pitch = 0.26;
+  ctl.yaw = (G.player?.facing ?? PI) + PI; ctl.pitch = md.camPitch ?? 0.26;
+  for (const c of CTLS || []) if (c && c !== ctl) c.pitch = md.camPitch ?? 0.26;
   // intro card
   const total = flow.show.rounds.length;
   $('inRound').textContent = total > 1 ? (flow.round === total - 1 ? t('Final round') : t('Round {n} of {m}', { n: flow.round + 1, m: total })) : t('Round');
@@ -1328,7 +1331,8 @@ function playCam(dt) {
   let want = V(p.x + Math.sin(ctl.yaw) * flat, py + h, p.z + Math.cos(ctl.yaw) * flat).add(right);
   // keep the camera out of walls and floors: pull it in front of whatever is in the way
   camRay.reset();
-  world.raycastClosest(new CANNON.Vec3(look.x, look.y, look.z), new CANNON.Vec3(want.x, want.y, want.z), { collisionFilterMask: 1 | 4, skipBackfaces: true }, camRay);
+  // maps with low walls everywhere (the maze): a camera up above the walls doesn't get pulled in by them
+  if (!(G.modeObj?.camOver && want.y > G.modeObj.camOver)) world.raycastClosest(new CANNON.Vec3(look.x, look.y, look.z), new CANNON.Vec3(want.x, want.y, want.z), { collisionFilterMask: 1 | 4, skipBackfaces: true }, camRay);
   if (camRay.hasHit) { const hp = camRay.hitPointWorld, d = V(hp.x, hp.y, hp.z).sub(look); const l = Math.max(0.6, d.length() - 0.35); want = look.clone().add(d.normalize().multiplyScalar(l)); }
   camPos.lerp(want, 1 - Math.exp(-12 * dt));
   camLook.lerp(look, 1 - Math.exp(-16 * dt));
@@ -1413,7 +1417,7 @@ function stepRound(dt) {
     c.taken = true; c.obj.visible = false; flow.coins++; $('hCoins').textContent = flow.coins;
     fx.burst(c.obj.position.clone(), 0xffd23f, 8, 4); sfx.coin();
   }
-  if (live && md.kind === 'race' && flow.roundT > 160 && !flow.done) G.endRound();
+  if (live && md.kind === 'race' && flow.roundT > (md.raceTime ?? 160) && !flow.done) G.endRound();
   flow.roundT += live ? dt : 0;
   updateHud();
 }

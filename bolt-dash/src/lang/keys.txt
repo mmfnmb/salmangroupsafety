@@ -1223,3 +1223,5 @@ Classic races
 Party games
 Team games
 Sports
+The Big Maze
+Find the way out first! Dead ends hide pipes and magic symbols that take you somewhere else

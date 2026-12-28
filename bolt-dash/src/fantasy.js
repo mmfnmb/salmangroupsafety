@@ -209,7 +209,7 @@ export function endRide(r, net) {
   else { const h = Math.hypot(d.x, d.z) || 1; r.body.position.set(M1.x + d.x / h * 1.4, M1.y - U + 0.15, M1.z + d.z / h * 1.4); r.body.velocity.set(d.x / h * 13, 5.5, d.z / h * 13); r.facing = Math.atan2(d.x, d.z); }
   r.grounded = false; r.coyote = 0; r.state = 'run'; r.stateT = 0; r.squash = 1.5; r.launchT = 0.45; r.play('Jump', 0.05);
   fx.burst(M1.clone(), 0xffe27a, 18, 7); if (isLocal(r)) sfx.boing();
-  if (r.ai) r.ai.plan = null;
+  if (r.ai) { r.ai.plan = null; r.ai.nav = null; }
   net.onExit?.(r);
 }
 // walk into a pipe mouth / slide start, jump through hoops; the pipe you ride in turns see-through and swells
@@ -348,7 +348,7 @@ function endSlide(r, sl, st) {
   r.body.position.set(sl.end.x, sl.end.y + 0.3, sl.end.z); r.body.velocity.set(d.x / h * sp, 6, d.z / h * sp);
   r.grounded = false; r.coyote = 0; r.state = 'run'; r.stateT = 0; r.squash = 1.4; r.launchT = 0.5; r.play('Jump', 0.05); r.rideCd = (r.rideCd || 0);
   fx.burst(sl.end.clone(), 0xbfe9ff, 20, 7); if (isLocal(r)) sfx.boing();
-  if (r.ai) r.ai.plan = null;
+  if (r.ai) { r.ai.plan = null; r.ai.nav = null; }
   sl.onExit?.(r);
 }
 
@@ -376,7 +376,7 @@ function padTick(mode) {
         const to = pd.to, o = to.out || { x: 0, z: -1 };
         fx.burst(V(r.pos.x, r.pos.y + 1, r.pos.z), 0xffffff, 16, 6);
         r.body.position.set(to.x + o.x * 1.9, to.y + 0.4, to.z + o.z * 1.9); r.body.velocity.set(o.x * 5, 4, o.z * 5); r.facing = Math.atan2(o.x, o.z);
-        r.padCd = t + 1.6; r.grounded = false; if (r.ai) r.ai.plan = null;
+        r.padCd = t + 1.6; r.grounded = false; if (r.ai) { r.ai.plan = null; r.ai.nav = null; }
         fx.burst(V(to.x, to.y + 1, to.z), 0xffffff, 22, 7); if (isLocal(r)) { sfx.boing(); G.faceCam?.(r.facing); }
       }
     }
@@ -416,7 +416,7 @@ export class Nav {
     const ai = r.ai, p = r.pos;
     let st = ai.nav;
     if (!st || st.t <= 0 || st.k >= st.path.length) {
-      const from = this.nearest(p); if (from < 0) return { x: p.x, z: p.z - 4 };
+      const from = opts.from ? opts.from(p) : this.nearest(p); if (from < 0) return { x: p.x, z: p.z - 4 };
       const seed = ai.navSeed ??= rand(0, 1);
       const path = this.path(from, (opts.noise ?? 0.4) * (1.2 - ai.skill) + seed * 0.05, ai.avoid);
       if (!path || !path.length) return { x: p.x + rand(-3, 3), z: p.z - 3 };
