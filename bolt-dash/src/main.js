@@ -996,6 +996,8 @@ G.finish = (r) => {
   fx.confetti(V(r.pos.x, r.pos.y + 1, r.pos.z), r.isPlayer ? 140 : 30);
   if (r.isPlayer) { banner(r.place <= flow.q ? t('Qualified!') : t('A bit too late'), r.place <= flow.q); sfx.win(); }
   ann.say(r.place === 1 ? 'first' : 'finish', { p: r.name, n: r.place }, r.place === 1 || r.isPlayer ? 3 : 1);
+  // a race with several places: say it out loud when only a few places are left and you are still running
+  if (flow.q >= 4 && G.player && !G.player.finished && !G.player.out) { const left = flow.q - flow.finishedCount; if (left === 2 || left === 1) { toast(left === 1 ? t('Last place left! Hurry!') : t('Only 2 places left!'), 1.8); sfx.beep(); } }
   if ((flow.q && flow.finishedCount >= flow.q) || G.runners.every((o) => o.out || o.finished)) setTimeout(() => G.endRound(), 900);
 };
 G.eliminate = (r) => {
@@ -1074,7 +1076,7 @@ async function enterWorld(quiet) {
 G.enterWorld = enterWorld;
 // ---------------------------------------------------------------- the story
 async function enterStory(ch) {
-  loadExtras(); sfx.unlock(); show('ov', false);
+  loadExtras(); sfx.unlock(); show('ov', false); MODES.pipes?.preload?.().catch(() => {}); // (the Kenney trees and castles for the scenery round the worlds)
   const go = async () => {
     show('menu', false); show('pause', false); toast(SS('Loading the story…', 'بحمّل القصة…'), 60);
     const chN = ch || storyState().ch || 1;

@@ -7,12 +7,13 @@ import { THREE, M, PI, rand, pick, place, save } from './core.js';
 export const skylandReady = () => !!(M['kn/pf-tree'] && M['kn/mg-castle']);
 
 // a lump of earth: a rounded square on top (it fits under square floors) that turns round, lumpy and rocky lower down
-let rockGeo = null, grassGeo = null;
+// (pal: the colours from the top down: grass, earth, deep earth, rock; the story worlds pass their own)
+const rockGeos = {}; let grassGeo = null;
 const n2 = (a, k) => Math.sin(a * 5 + k * 7.3) * 0.5 + Math.sin(a * 11 - k * 3.1) * 0.3 + Math.sin(a * 3 + k * 13) * 0.2;
-function rockCone() {
-  if (rockGeo) return rockGeo;
+export function rockCone(pal = [0x6a8f3e, 0x9a6238, 0x7a4c2e, 0x77736f]) {
+  const key = pal.join(','); if (rockGeos[key]) return rockGeos[key];
   const g = new THREE.CylinderGeometry(1, 1, 1, 18, 7, false); g.translate(0, -0.5, 0);
-  const pos = g.attributes.position, cols = [], cGrass = new THREE.Color(0x6a8f3e), cDirt = new THREE.Color(0x9a6238), cDeep = new THREE.Color(0x7a4c2e), cRock = new THREE.Color(0x77736f), tmp = new THREE.Color();
+  const pos = g.attributes.position, cols = [], cGrass = new THREE.Color(pal[0]), cDirt = new THREE.Color(pal[1]), cDeep = new THREE.Color(pal[2]), cRock = new THREE.Color(pal[3]), tmp = new THREE.Color();
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i), k = Math.min(1, Math.max(0, -y)), r0 = Math.hypot(x, z);
     if (r0 > 1e-4) {
@@ -25,7 +26,7 @@ function rockCone() {
     cols.push(tmp.r, tmp.g, tmp.b);
   }
   g.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3)); g.computeVertexNormals();
-  return (rockGeo = g);
+  return (rockGeos[key] = g);
 }
 // the grassy top of a little island: a fat disc, green on top with an earth rim
 function grassTop() {
@@ -47,7 +48,7 @@ function instMesh(L, geo, material, list, shadows) {
 }
 
 // the floors of the map: the flat static boxes big enough to stand a crowd on
-function floorsOf(L) {
+export function floorsOf(L) {
   const out = [];
   for (const b of L.bodies) {
     if (b.type !== 2 /* STATIC */ || b.shapes.length !== 1 || b.shapes[0].type !== 4 /* BOX */) continue;

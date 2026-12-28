@@ -1248,3 +1248,5 @@ Previous player
 Next player
 Qualified so far
 {n} players left
+Last place left! Hurry!
+Only 2 places left!

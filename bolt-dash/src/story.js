@@ -5,6 +5,7 @@
 // Models: KayKit Platformer Pack, FREE tier only (Kay Lousberg, CC0) and Quaternius Ultimate Monsters (CC0),
 // both in separate packs (world/*.pack.txt) that load only when you start the story.
 import { THREE, CANNON, M, G, V, PI, rand, pick, clamp, damp, $, scene, sfx, fx, toast, save, persist, place, instanced, puffs, confetti, hemi, sun, applyTime, TIMES, world, matGround, G_STATIC, G_RUNNER, G_BALL, G_PROJ, SkeletonUtils, camera } from './core.js';
+import { storyscape } from './storyscape.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { LANG } from './i18n.js';
 import { Level } from './level.js';
@@ -269,6 +270,7 @@ export const story = {
     const b = bbox(M['kk/platform_1x1x1_blue'].scene).getSize(V()); st()._ks = 1.6 / b.x; this.u = 1.6;
     this.dark = 1; // how dark the whole world still is (0..1)
     const ch = CHAPTERS[this.chapter] || CHAPTERS[1]; this.ch = ch; ch.build.call(this, L);
+    storyscape(L, CHAPTERS[this.chapter] ? this.chapter : 1); // the world's own look far around it (and rock under every island)
     this.arrow = place('Arrow', 0, -50, 0, 1.05, 0, L.root); { const g = new THREE.Group(); const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.9, 40, 14, 1, true), new THREE.MeshBasicMaterial({ color: 0xffd23f, transparent: true, opacity: 0.18, depthWrite: false, side: THREE.DoubleSide })); beam.position.y = 20;
       const ring = new THREE.Mesh(new THREE.RingGeometry(1.4, 1.75, 6), new THREE.MeshBasicMaterial({ color: 0xffe066, transparent: true, opacity: 0.8, depthWrite: false, side: THREE.DoubleSide })); ring.rotation.x = -PI / 2; ring.position.y = 0.12;
       g.add(beam, ring); g.visible = false; L.root.add(g); this.goalB = g; }
