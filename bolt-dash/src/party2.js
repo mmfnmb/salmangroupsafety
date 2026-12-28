@@ -143,52 +143,121 @@ const treasure = {
 };
 
 // ======================================================================= MOVING MAZE
-// Rows of walls slide left and right. Slip through the gaps and reach the finish line.
-const MAZE_ROWS = [-10, -22, -34, -46, -58, -70], MAZE_W = 12, SEG_HW = 3;
+// Three floors, each one higher and harder than the one before, joined by ramps.
+// 1 (on the ground): rows of walls slide left and right; slip through the gaps. Then double rows sliding opposite ways.
+// 2 (up the first ramp): long walls that slide wide, a zig-zag, and walls that pop up out of the floor and sink again.
+// 3 (up the second ramp): the same, faster and narrower. The finish line is at the top.
+const MZ = { W1: 12, W2: 11, W3: 10, R0: -84, R1: -96, R2: -204, R3: -216, Y2: 3, Y3: 6, FZ: -282 };
+const mazeY = (z) => (z > MZ.R0 ? 0 : z > MZ.R1 ? MZ.Y2 * (MZ.R0 - z) / (MZ.R0 - MZ.R1) : z > MZ.R2 ? MZ.Y2 : z > MZ.R3 ? MZ.Y2 + (MZ.Y3 - MZ.Y2) * (MZ.R2 - z) / (MZ.R2 - MZ.R3) : MZ.Y3);
+// a padded wall: candy stripes, a soft white top
+const wallTex = {};
+function stripeTex(hex) {
+  if (wallTex[hex]) return wallTex[hex];
+  const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), col = new THREE.Color(hex);
+  g.fillStyle = '#' + col.getHexString(); g.fillRect(0, 0, 64, 64);
+  g.fillStyle = '#' + col.clone().lerp(new THREE.Color(0xffffff), 0.35).getHexString();
+  for (let k = -64; k < 128; k += 32) { g.beginPath(); g.moveTo(k, 0); g.lineTo(k + 16, 0); g.lineTo(k + 16 - 64, 64); g.lineTo(k - 64, 64); g.closePath(); g.fill(); }
+  const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; tx.wrapS = tx.wrapT = THREE.RepeatWrapping; tx.anisotropy = 4;
+  return (wallTex[hex] = tx);
+}
+const capMat = new THREE.MeshStandardMaterial({ color: 0xfff6ea, roughness: 0.5 });
+const POP_AMP = 1.35;   // a pop-up wall goes from just under the floor to 2.6 m above it
 const maze = {
   id: 'maze', name: t('Moving Maze'), short: t('Maze'), kind: 'race', icon: 'flag',
-  desc: t('Walls slide left and right. Wait for a gap, slip through, and race to the finish line'), weapons: t('Freeze + Push'),
+  desc: t('Walls slide left and right and pop up from the floor. Wait for a gap, slip through, and climb to the finish line'), weapons: t('Freeze + Push'),
   build() {
     const L = new Level({ killY: -12, pickupPool: [{ id: 'freeze', w: 1 }, { id: 'push', w: 1 }] }); G.level = L;
-    L.floor(-MAZE_W, MAZE_W, 14, -90); L.rails(-MAZE_W, MAZE_W, 14, -90);
+    const { W1, W2, W3, Y2, Y3, FZ } = MZ;
+    // a striped ramp, with invisible walls along its sides
+    const ramp = (z0, z1, y0, y1, W) => {
+      const len = z0 - z1, ang = Math.atan2(y1 - y0, len), rl = Math.hypot(len, y1 - y0) / 2, zc = (z0 + z1) / 2, yc = (y0 + y1) / 2;
+      const b = L.box(0, yc - 0.5 * Math.cos(ang), zc, W, 0.5, rl + 0.05); b.quaternion.setFromEuler(ang, 0, 0);
+      const tx = stripeTex(0xffb02e).clone(); tx.repeat.set(8, 4); tx.needsUpdate = true;
+      const m = new THREE.Mesh(new THREE.BoxGeometry(W * 2, 1, rl * 2 + 0.1), new THREE.MeshStandardMaterial({ map: tx, roughness: 0.7 }));
+      m.position.copy(b.position); m.quaternion.copy(b.quaternion); m.receiveShadow = true; L.root.add(m);
+      for (const sd of [-1, 1]) L.box(sd * (W + 0.3), yc + 0.6, zc, 0.3, (y1 - y0) / 2 + 1.6, len / 2);
+    };
+    L.floor(-W1, W1, 14, MZ.R0); L.rails(-W1, W1, 14, MZ.R0);
+    ramp(MZ.R0, MZ.R1, 0, Y2, W1);
+    L.floor(-W2, W2, MZ.R1, MZ.R2, Y2); L.rails(-W2, W2, MZ.R1, MZ.R2, Y2);
+    ramp(MZ.R2, MZ.R3, Y2, Y3, W2);
+    L.floor(-W3, W3, MZ.R3, FZ - 16, Y3); L.rails(-W3, W3, MZ.R3, FZ - 16, Y3);
     this.rows = [];
-    MAZE_ROWS.forEach((z, ri) => {
-      const row = { z, segs: [] };
-      for (let k = 0; k < 3; k++) {
-        const x0 = -8 + k * 8, ph = ri * 1.3 + k * 0.5, amp = 3.2, sp = 0.9 + ri * 0.12;
-        const grp = new THREE.Group();
-        const mesh = new THREE.Mesh(new THREE.BoxGeometry(SEG_HW * 2, 2.6, 1.0), new THREE.MeshStandardMaterial({ color: PAD_COLS[(ri + k) % PAD_COLS.length], roughness: 0.6 }));
-        mesh.position.y = 1.3 + 0.35; mesh.castShadow = true; mesh.receiveShadow = true; grp.add(mesh); L.root.add(grp);
-        const body = L.kin(new CANNON.Box(new CANNON.Vec3(SEG_HW, 1.3, 0.5)), x0, 1.3, z, 'mover');
-        const m = { obj: grp, body, x: x0, y: 1.3 + 0.35, z, axis: 'x', amp, sp: sp * (ri % 2 ? -1 : 1), ph }; // y: the level adds -0.35 back
-        m.y = 1.3; L.movers.push(m); row.segs.push(m);
+    // a row of walls at z on a floor at height y, W wide. Each wall slides (amp, sp, ph) or, with pop, goes up and down.
+    const row = (z, y, W, segs) => {
+      const r = { z, y, W, segs: [] }, ri = this.rows.length;
+      for (const sg of segs) {
+        const hw = sg.hw, grp = new THREE.Group(), col = PAD_COLS[(ri * 3 + r.segs.length) % PAD_COLS.length];
+        const tx = stripeTex(col).clone(); tx.repeat.set(hw / 1.3, 1); tx.needsUpdate = true;
+        const mesh = new THREE.Mesh(new THREE.BoxGeometry(hw * 2, 2.6, 1.0), new THREE.MeshStandardMaterial({ map: tx, roughness: 0.55 }));
+        mesh.position.y = 0.35; mesh.castShadow = true; mesh.receiveShadow = true; grp.add(mesh);
+        const cap = new THREE.Mesh(new THREE.BoxGeometry(hw * 2 + 0.16, 0.3, 1.16), capMat); cap.position.y = 0.35 + 1.38; cap.castShadow = true; grp.add(cap);
+        L.root.add(grp);
+        // (the level moves a 'y' mover's body to m.y - 0.35 + offset)
+        const mid = sg.pop ? y - 0.05 : y + 1.3, amp = sg.pop ? POP_AMP : sg.amp;
+        const body = L.kin(new CANNON.Box(new CANNON.Vec3(hw, 1.3, 0.5)), sg.x, sg.pop ? mid + Math.sin(sg.ph) * amp : mid, z, 'mover');
+        const m = { obj: grp, body, x: sg.x, y: sg.pop ? mid + 0.35 : mid, z, hw, pop: !!sg.pop, floorY: y, axis: sg.pop ? 'y' : 'x', amp, sp: sg.sp, ph: sg.ph };
+        L.movers.push(m); r.segs.push(m);
       }
-      this.rows.push(row);
+      this.rows.push(r);
+    };
+    // The sliding walls in a row all move at the same speed, a little out of step, so the gaps between them open and
+    // close but the walls never run into each other or out through the fences.
+    // floor 1: rows of three walls, then double rows sliding opposite ways
+    [-10, -22, -34, -46].forEach((z, ri) => row(z, 0, W1, [-7.6, 0, 7.6].map((x, k) => ({ x, hw: 3.0, amp: 1.4, ph: ri * 1.3 + k * 1.4, sp: (0.9 + ri * 0.12) * (ri % 2 ? -1 : 1) }))));
+    [[-58, 0], [-72, 1.7]].forEach(([z, ph]) => {
+      row(z, 0, W1, [-7.6, 0, 7.6].map((x, k) => ({ x, hw: 2.8, amp: 1.6, ph: ph + k * 1.2, sp: 1.3 })));
+      row(z - 3.6, 0, W1, [-7.6, 0, 7.6].map((x, k) => ({ x, hw: 2.8, amp: 1.6, ph: ph + 1.5 + k * 1.2, sp: -1.3 })));
     });
-    L.pickup(0, 0, 4); L.pickup(0, 0, -40);
-    for (let z = 6; z > -84; z -= 5) L.coin(Math.sin(z * 0.4) * 5, 1, z);
-    L.finishGate(-82, 0, 24);
-    L.scenery(30, -120, 30, { towers: [[-34, -40, 3], [38, -10, 3]] });
-    this.finishZ = -82;
-    this.fly = [[0, 34, 30, 0, 0, -40], [16, 12, -20, 0, 0, -50], [0, 9, 20, 0, 1, 4]];
+    const pops = (z, y, W, sp, ph0) => { const hw = W / 4; row(z, y, W, [-3, -1, 1, 3].map((k, i) => ({ x: k * hw, hw, pop: true, sp, ph: ph0 + [0, 2, 1, 3][i] * PI / 2 }))); };
+    // floor 2: one long wall sliding wide (only one side is open at a time), a zig-zag, pop-up walls
+    row(-108, Y2, W2, [{ x: 0, hw: 7.5, amp: 3.5, ph: 0, sp: 0.9 }]);
+    row(-122, Y2, W2, [{ x: 0, hw: 7.5, amp: 3.5, ph: 1, sp: -1.0 }]);
+    row(-136, Y2, W2, [{ x: 0, hw: 6.5, amp: 4.5, ph: 0, sp: 1.1 }]); row(-139.6, Y2, W2, [{ x: 0, hw: 6.5, amp: 4.5, ph: PI, sp: 1.1 }]);
+    pops(-152, Y2, W2, 1.2, 0);
+    [-164, -176].forEach((z, ri) => row(z, Y2, W2, [-7, 0, 7].map((x, k) => ({ x, hw: 2.6, amp: 1.4, ph: ri * 0.8 + k * 1.4, sp: 1.6 * (ri % 2 ? -1 : 1) }))));
+    pops(-190, Y2, W2, 1.35, 1);
+    // floor 3: faster and narrower
+    pops(-228, Y3, W3, 1.5, 0.4);
+    row(-240, Y3, W3, [-6.6, 0, 6.6].map((x, k) => ({ x, hw: 2.4, amp: 1.0, ph: k * 1.6, sp: 1.8 })));
+    pops(-252, Y3, W3, 1.7, 2);
+    row(-264, Y3, W3, [{ x: 0, hw: 6, amp: 4, ph: 0.5, sp: 1.6 }]); row(-267.6, Y3, W3, [{ x: 0, hw: 6, amp: 4, ph: 0.5 + PI, sp: 1.6 }]);
+    for (const x of [-5, 0, 5]) L.speedPad(x, -274, Y3, 0, -1);
+    L.pickup(0, 0, 4); L.pickup(0, 0, -40); L.pickup(0, Y2, -146); L.pickup(0, Y2, -184); L.pickup(0, Y3, -234);
+    for (let z = 6; z > -80; z -= 5) L.coin(Math.sin(z * 0.4) * 5, 1, z);
+    for (let z = -100; z > -276; z -= 5) if (z > -200 || z < -220) L.coin(Math.sin(z * 0.3) * 6, mazeY(z) + 1, z);
+    L.finishGate(FZ, Y3, 20);
+    this.finishZ = FZ;
+    L.scenery(30, -320, 32, { towers: [[-40, -60, 3], [44, -20, 3], [-42, -180, 3.4], [46, -250, 3.4]] });
+    this.fly = [[0, 40, -320, 0, 6, -260], [24, 22, -150, 0, 3, -170], [-18, 14, -60, 0, 0, -80], [0, 9, 20, 0, 1, 4]];
   },
   spawn(i) { const row = Math.floor(i / 5), col = i % 5; return { x: -6 + col * 3, y: 0, z: 10 - row * 2.2, facing: PI }; },
   update() {
     for (const r of G.runners) {
       if (r.out || r.finished) continue;
       if (r.grounded && (r.bestZ == null || r.pos.z < r.bestZ)) r.bestZ = r.pos.z;
-      if (r.pos.z < this.finishZ && r.pos.y > -2) G.finish(r);
+      if (r.pos.z < this.finishZ && r.pos.y > MZ.Y3 - 2) G.finish(r);
     }
   },
-  onFall(r) { r.reset(rand(-4, 4), 2, (r.bestZ ?? 10) + 3, PI); },
+  onFall(r) { const z = (r.bestZ ?? 10) + 3; r.reset(rand(-4, 4), mazeY(z) + 2, z, PI); },
   segX(m) { return m.x + Math.sin(G.t * m.sp + m.ph) * m.amp; },
+  // how high a pop-up wall's top is over its floor, now or a little later
+  popTop(m, dt = 0) { return 1.25 + Math.sin((G.t + dt) * m.sp + m.ph) * m.amp; },
   target(r) {
     const p = r.pos, ai = r.ai;
     // the next row still ahead of us
     const row = this.rows.find((rw) => rw.z < p.z - 0.4);
     if (!row) return { x: 0, z: this.finishZ - 8, near: 1 };
-    const xs = row.segs.map((m) => this.segX(m)).sort((a, b) => a - b);
-    const gaps = [[-MAZE_W + 0.6, xs[0] - SEG_HW], [xs[0] + SEG_HW, xs[1] - SEG_HW], [xs[1] + SEG_HW, xs[2] - SEG_HW], [xs[2] + SEG_HW, MAZE_W - 0.6]];
+    const W = row.W, gaps = [];
+    if (row.segs[0].pop) {
+      // a pop-up wall that is down (and stays down while we run through) is a way through
+      for (const m of row.segs) if (this.popTop(m) < 0.5 && this.popTop(m, 0.45) < 0.8) gaps.push([m.x - m.hw + 0.3, m.x + m.hw - 0.3]);
+    } else {
+      const segs = row.segs.map((m) => [this.segX(m), m.hw]).sort((a, b) => a[0] - b[0]);
+      let lo = -W + 0.6;
+      for (const [x, hw] of segs) { gaps.push([lo, x - hw]); lo = x + hw; }
+      gaps.push([lo, W - 0.6]);
+    }
     let best = null, bs = 1e9;
     for (const [a, b] of gaps) { if (b - a < 2.3) continue; const c = (a + b) / 2, s = Math.abs(c - p.x) + (ai.skill < 0.85 ? rand(0, 2) : 0); if (s < bs) { bs = s; best = c; } }
     if (best == null) return p.z > row.z + 3.6 ? { x: p.x, z: row.z + 3.2, near: 0.5 } : { x: p.x, z: p.z, stop: true };
@@ -196,7 +265,7 @@ const maze = {
     if (dz < 2.5 || Math.abs(best - p.x) < 1.0) return { x: best, z: row.z - 4, near: 0.4 };
     return { x: best, z: Math.max(row.z + 2.6, p.z - 2), near: 0.6 };
   },
-  progress(r) { return clamp((12 - r.pos.z) / 94, 0, 1); },
+  progress(r) { return clamp((12 - r.pos.z) / (12 - this.finishZ), 0, 1); },
 };
 
 // ======================================================================= CAPTURE THE FLAG

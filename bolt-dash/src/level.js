@@ -352,13 +352,16 @@ export class Level {
     for (let k = 0; k < 6; k++) this.model('Star', x + rand(-hx, hx), y + rand(2, 6), z + rand(-hz, hz), 0.35, rand(0, 6));
   }
   // SHRINKING PADS: little platforms over the void that shrink away and pop back
-  shrinkPads(list, y = 0) {
+  // (each pad is solid for 3.2 s of every 4.4: pad.solidFor() says how much longer it stays solid, 0 while it is gone)
+  shrinkPads(list, y = 0, hs = 1.5) {
+    this.pads ||= [];
     list.forEach(([x, z], i) => {
-      const o = this.model('Cube_Grass_Single', x, y - 0.5, z, [1.2, 0.5, 1.2]); const body = this.box(x, y - 0.5, z, 1.2, 0.5, 1.2);
-      let t = i * 0.8;
+      const o = this.model('Cube_Grass_Single', x, y - 0.5, z, [hs, 0.5, hs]); const body = this.box(x, y - 0.5, z, hs, 0.5, hs);
+      const pad = { x, z, y, hs, t: i * 0.8, solidFor() { const c = this.t % 4.4; return c < 2.85 ? 2.85 - c : c >= 4.01 ? 4.4 - c + 2.85 : 0; }, solidIn() { const c = this.t % 4.4; return c >= 2.85 && c < 4.01 ? 4.01 - c : 0; } };
+      this.pads.push(pad);
       this.updaters.push((dt) => {
-        t += dt; const c = t % 4.4, s = c < 2.2 ? 1 : c < 3.2 ? 1 - (c - 2.2) : c < 3.8 ? 0 : (c - 3.8) / 0.6;
-        o.scale.set(1.2 * Math.max(0.001, s), 0.5, 1.2 * Math.max(0.001, s)); body.collisionResponse = s > 0.35;
+        pad.t += dt; const c = pad.t % 4.4, s = c < 2.2 ? 1 : c < 3.2 ? 1 - (c - 2.2) : c < 3.8 ? 0 : (c - 3.8) / 0.6;
+        o.scale.set(hs * Math.max(0.001, s), 0.5, hs * Math.max(0.001, s)); body.collisionResponse = s > 0.35;
       });
     });
   }

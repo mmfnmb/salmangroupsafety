@@ -25,7 +25,7 @@ const sprint = {
     L.pickup(0, 0, -23);
     // doors
     L.floor(-W, W, -40, -66); L.rails(-W, W, -40, -66); L.checkpoint(0, 0, -42);
-    L.doorRow(-49, 0, -W, W, 6, 3); L.doorRow(-60, 0, -W, W, 6, 2);
+    L.doorRow(-48, 0, -W, W, 6, 3); L.doorRow(-56.5, 0, -W, W, 6, 2);
     // bounce gap with moving blocks
     L.checkpoint(0, 0, -63.5);
     for (const x of [-5, 0, 5]) L.bouncer(x, -64, 0, 0, -14.5);
@@ -88,13 +88,31 @@ const sprint = {
     const p = r.pos, ai = r.ai, L = G.level;
     ai.laneT -= 1 / 60; if (ai.laneT < 0) { ai.lane = clamp(ai.lane + rand(-3, 3), -5.5, 5.5); ai.laneT = rand(1.5, 3.5); }
     let x = ai.lane, push = false, noJump = false, jumpNow = false;
+    // the moon zone: hop from pad to pad, only onto a pad that will still be there when we land
+    if (L.pads && p.z < -317 && p.z > -344 && p.y > 1.5) {
+      // in the air: keep steering for the spot we jumped at (air control brakes us over it)
+      if (!r.grounded && ai.padTgt) return { x: ai.padTgt.x, z: ai.padTgt.z, near: 0.25, noJump: true, noDodge: true };
+      ai.padTgt = null;
+      const on = r.grounded ? L.pads.find((pd) => Math.abs(p.x - pd.x) < pd.hs + 0.3 && Math.abs(p.z - pd.z) < pd.hs + 0.3) : null;
+      const curZ = on ? on.z : p.z, edge = r.grounded && !on && p.z < -318.6;
+      let next = null, bs = 1e9;
+      for (const pd of L.pads) { const dz = curZ - pd.z; if (dz < 1.5 || dz > 9.5 || pd.solidFor() < (dz > 6 ? 2.7 : 2.2)) continue; const sc = Math.abs(pd.x - p.x) * 0.6 - dz * 0.4 + rand(0, 1.5) * (1 - ai.skill); if (sc < bs) { bs = sc; next = pd; } }
+      const go = (x, z) => { const j = !!on || edge; if (j) ai.padTgt = { x, z }; return { x, z, near: 0.3, speed: j ? 0.6 : 0.5, jump: j, noJump: true, noDodge: true }; };
+      if (!next && curZ < -337.5 && (on || edge)) return go(on ? on.x : p.x, -350);
+      if (next) return go(next.x, next.z);
+      // nothing to jump to yet: wait on our pad (or at the edge of the floor)
+      if (on && on.solidFor() > 0.6) return { x: on.x, z: on.z, near: 0.3, stop: Math.hypot(p.x - on.x, p.z - on.z) < 0.5, noJump: true, noDodge: true };
+      if (on) { const pd = L.pads.filter((q) => q.z < on.z - 1).sort((a, b) => b.solidFor() - a.solidFor())[0]; if (pd) return go(pd.x, pd.z); }
+      if (!on && p.z > -320) return { x: Math.max(-5, Math.min(5, p.x)), z: -319, near: 0.6, stop: p.z < -318.4, noJump: true, noDodge: true };
+    }
     for (const row of L.doorRows || []) {
       if (p.z < row.z + 9 && p.z > row.z - 1.2) {
         if (ai.doorZ !== row.z || ai.stuck > 1) { ai.doorZ = row.z; ai.door = Math.floor(rand(0, row.n)); ai.stuck = 0; }
         x = row.x0 + row.w * (ai.door + 0.5); push = true; noJump = true;
       }
     }
-    if (p.z < -54 && p.z > -64.5 && p.y < 1) x = [-5, 0, 5].reduce((a, c) => (Math.abs(c - p.x) < Math.abs(a - p.x) ? c : a));
+    // past the doors: run straight at the nearest bouncer (it throws you over the gap)
+    if (p.z < -57.7 && p.z > -64.5 && p.y < 1) return { x: [-5, 0, 5].reduce((a, c) => (Math.abs(c - p.x) < Math.abs(a - p.x) ? c : a)), z: -64.3, near: 0.2, noJump: true };
     if (p.z < -150 && p.z > -161 && p.y < 2) { x = [-5, 0, 5].reduce((a, c) => (Math.abs(c - p.x) < Math.abs(a - p.x) ? c : a)); noJump = true; }
     for (const s of L.saws) { const dz = p.z - s.z, sx = s.body.position.x; if (dz > 0 && dz < 5 && Math.abs(sx - p.x) < 3) x = sx > 0 ? -5.5 : 5.5; }
     for (const w of L.walls || []) { const wz = w.z0 + w.pos; if (p.z > wz - 1 && p.z < wz + 14 && p.y > 2) x = w.holeX(); }
