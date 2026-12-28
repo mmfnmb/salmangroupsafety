@@ -612,29 +612,77 @@ const cannons = {
 };
 
 // ======================================================================= CLIMB
+// A giant beanstalk with platforms winding up round it to the crown on top. Slip off and land on the ground and you
+// go back to your last checkpoint (not all the way down). Two branches spin round the stalk on the way: hop them.
+function beanstalk(L, y0, y1) {
+  const H = y1 - y0, g = new THREE.CylinderGeometry(STALK_R - 0.3, STALK_R + 0.3, H, 22, Math.ceil(H / 1.5), false); g.translate(0, H / 2 + y0, 0);
+  const pos = g.attributes.position, cols = [], a = new THREE.Color(0x58b847), b = new THREE.Color(0x3f8f35), tmp = new THREE.Color();
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i), ang = Math.atan2(z, x), r0 = Math.hypot(x, z);
+    const bulge = 1 + 0.06 * Math.sin(y * 0.9 + ang * 3);
+    if (r0 > 0.01) pos.setXYZ(i, x * bulge, y, z * bulge);
+    tmp.copy(a).lerp(b, (Math.sin(ang * 2 - y * 0.35) * 0.5 + 0.5) ** 3);   // dark stripes twisting up the stalk
+    cols.push(tmp.r, tmp.g, tmp.b);
+  }
+  g.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3)); g.computeVertexNormals();
+  const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75 })); m.castShadow = true; m.receiveShadow = true; L.root.add(m);
+  const body = new CANNON.Body({ type: CANNON.Body.STATIC, material: matGround, collisionFilterGroup: G_STATIC, collisionFilterMask: G_RUNNER | G_BALL | G_PROJ });
+  body.addShape(new CANNON.Cylinder(STALK_R - 0.3, STALK_R + 0.3, H, 16)); body.position.set(0, y0 + H / 2, 0); world.addBody(body); L.bodies.push(body);
+  // big leaves sticking out low on the stalk, and a ring of them under the top
+  const leafG = new THREE.SphereGeometry(1, 12, 8), leafM = new THREE.MeshStandardMaterial({ color: 0x6fd35a, roughness: 0.6 });
+  const leaf = (y, ang, s) => { const o = new THREE.Mesh(leafG, leafM); o.scale.set(2.6 * s, 0.22 * s, 1.1 * s); const r = STALK_R + 2.0 * s; o.position.set(Math.cos(ang) * r, y, Math.sin(ang) * r); o.rotation.y = -ang; o.rotation.z = 0.25; o.castShadow = true; L.root.add(o); };
+  for (let k = 0; k < 6; k++) leaf(0.4, k * 1.05 + 0.3, 0.9);
+  for (let k = 0; k < 9; k++) leaf(y1 - 0.75, k * 0.7, 0.8);
+}
+const STALK_R = 4.5, STEM_G = new THREE.BoxGeometry(1, 0.58, 2.5), STEM_M = new THREE.MeshStandardMaterial({ color: 0x6fd35a, roughness: 0.65 });
 const climb = {
   id: 'climb', name: t('The Summit'), short: t('The Summit'), kind: 'race', icon: 'crown',
   desc: t('Climb the platforms to the crown at the very top'), weapons: t('Confuse Blaster'),
   build() {
     const L = new Level({ killY: -10, pickupPool: [{ id: 'confuse', w: 1 }] }); G.level = L;
-    L.floor(-12, 12, 12, -12); L.model('Tower', 38, -40, -30, 3.2, 0.3);
+    L.floor(-12, 12, 12, -12);
     L.checkpoint(0, 0, 0);
     this.plats = [];
-    const N = 32;
+    const N = 44;
     for (let i = 0; i < N; i++) {
       const a = i * 0.62 + 0.4, rad = 7.6 + Math.sin(i * 1.7) * 0.8, x = Math.cos(a) * rad, z = Math.sin(a) * rad, y = 1.5 + i * 1.45;
       const kind = i % 7 === 5 ? 'mover' : 'plat';
-      if (kind === 'mover') L.mover(x, y, z, { w: 3.6, d: 3.6, axis: 'y', amp: 0.7, sp: 1.4, ph: i });
-      else { L.model('k/platform', x, y - 0.88, z, 4.4, a); L.box(x, y - 0.44, z, 2.2, 0.44, 2.2, { ry: a }); }
+      if (kind === 'mover') L.mover(x, y, z, { w: 3.6, d: 3.6, axis: 'y', amp: 0.55, sp: 1.4, ph: i });
+      else {
+        L.model('k/platform', x, y - 0.88, z, 4.4, a); L.box(x, y - 0.44, z, 2.2, 0.44, 2.2, { ry: a });
+        // a leaf stem joining the platform to the stalk, so there is no hole to fall down between them
+        const r0 = STALK_R - 0.6, r1 = rad - 1.2, rc = (r0 + r1) / 2, hl = (r1 - r0) / 2;
+        if (hl > 0.2) {
+          L.box(Math.cos(a) * rc, y - 0.3, Math.sin(a) * rc, hl, 0.3, 1.25, { ry: -a });
+          const st = new THREE.Mesh(STEM_G, STEM_M); st.scale.set(hl * 2, 1, 1); st.position.set(Math.cos(a) * rc, y - 0.3, Math.sin(a) * rc); st.rotation.y = -a; st.receiveShadow = st.castShadow = true; L.root.add(st);
+        }
+      }
       if (i % 6 === 3) L.spring(x + Math.cos(a + 1.57) * 1.1, z + Math.sin(a + 1.57) * 1.1, y, 17);
       if (i % 8 === 2) L.pickup(x, y, z);
       if (i % 6 === 0 && i) L.checkpoint(x, y, z);
       this.plats.push({ x, y, z, i });
       if (i % 4 === 1) L.coin(x, y + 1.2, z);
     }
-    const top = this.plats[N - 1];
-    this.crownAt = { x: top.x, y: top.y, z: top.z };
-    const cr = L.model('acc/Crown', top.x, top.y + 1.4, top.z, 2.6); L.spinners.push({ obj: cr, w: 1.6 });
+    // the stalk, and a round top on it with the crown in the middle
+    const last = this.plats[N - 1], topY = last.y + 1.4;
+    beanstalk(L, -2, topY - 0.9);
+    const disk = new THREE.Mesh(new THREE.CylinderGeometry(5.8, 5.2, 0.9, 32), new THREE.MeshStandardMaterial({ color: 0xffd23f, roughness: 0.5 }));
+    disk.position.set(0, topY - 0.45, 0); disk.castShadow = disk.receiveShadow = true; L.root.add(disk);
+    const db = new CANNON.Body({ type: CANNON.Body.STATIC, material: matGround, collisionFilterGroup: G_STATIC, collisionFilterMask: G_RUNNER | G_BALL | G_PROJ });
+    db.addShape(new CANNON.Cylinder(5.8, 5.2, 0.9, 24)); db.position.set(0, topY - 0.45, 0); world.addBody(db); L.bodies.push(db);
+    L.checkpoint(last.x, last.y, last.z);
+    this.plats.push({ x: 0, y: topY, z: 0, i: N });
+    const top = this.plats[N];
+    this.crownAt = { x: 0, y: topY, z: 0 };
+    const cr = L.model('acc/Crown', 0, topY + 1.4, 0, 2.6); L.spinners.push({ obj: cr, w: 1.6 });
+    // two branches spinning round the stalk at platform height: hop over them
+    for (const [k, w] of [[15, 0.8], [31, -1.0]]) {
+      const ys = this.plats[k].y + 0.75, len = 10.2, arm = new THREE.Group(); arm.position.set(0, ys, 0); L.root.add(arm);
+      const bricks = []; for (let t = -len + 0.2; t <= len - 0.19; t += 0.7) if (Math.abs(t) > STALK_R + 0.1) bricks.push({ x: t, y: 0, z: 0, s: 0.36 });
+      instanced('Cube_Bricks', bricks, arm);
+      const body = L.kin(new CANNON.Box(new CANNON.Vec3(len, 0.36, 0.36)), 0, ys, 0, 'sweeper', { w, cx: 0, cz: 0 }); body.angularVelocity.set(0, w, 0);
+      L.sweepers.push({ arm, body, w, x: 0, y: ys, z: 0, len, pillar: new THREE.Object3D() });
+    }
     L.scenery(60, -60, 30, { towers: [[-45, -20, 3], [48, 10, 3]], treeY: -40 });
     this.fly = [[14, top.y + 6, 14, top.x, top.y, top.z], [16, 18, 0, 0, 12, 0], [0, 6, 16, 0, 1, 0]];
   },
@@ -646,6 +694,8 @@ const climb = {
       if (Math.hypot(r.pos.x - c.x, r.pos.z - c.z) < 2.4 && r.pos.y > c.y - 0.6) G.finish(r);
       const lvl = this.plats.findIndex((p) => Math.hypot(r.pos.x - p.x, r.pos.z - p.z) < 2.4 && Math.abs(r.pos.y - p.y) < 0.8);
       if (r.grounded && lvl >= 0) r.best = Math.max(r.best ?? -1, lvl);
+      // slipped off and landed on the ground after a checkpoint: back up to it
+      if (!r.isRemote && r.grounded && r.pos.y < 0.8 && (r.best ?? -1) >= 6) this.onFall(r);
     }
   },
   onFall(r) {
@@ -659,7 +709,9 @@ const climb = {
     let cur = -1, bd = 1e9;
     this.plats.forEach((pl, i) => { const d = Math.hypot(p.x - pl.x, p.z - pl.z) + Math.abs(p.y - pl.y) * 2; if (d < bd && p.y > pl.y - 0.8) { bd = d; cur = i; } });
     if (p.y < 1.2) cur = -1;
-    const next = this.plats[Math.min(this.plats.length - 1, cur + 1)];
+    let next = this.plats[Math.min(this.plats.length - 1, cur + 1)];
+    // the round top: jump onto its near edge, then walk in to the crown
+    if (next.i === this.plats.length - 1 && p.y < next.y - 0.5) { const rr = Math.hypot(p.x, p.z) || 1; next = { x: p.x / rr * 4, y: next.y, z: p.z / rr * 4 }; }
     const d = Math.hypot(next.x - p.x, next.z - p.z);
     const up = next.y > p.y + 0.4;
     if (up && d < 4.2 && r.grounded && Math.random() < r.ai.skill * 0.5) r.input.jump = true;
