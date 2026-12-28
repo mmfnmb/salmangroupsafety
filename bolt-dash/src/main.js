@@ -12,7 +12,7 @@ import { cardOvr, cardTier } from './sports.js';
 import './party.js';
 import './party2.js';
 import './slasher.js';
-import { net, openOnline, nameOf, equipOf, stateOf, sendMe, mulberry, backToRoom } from './net.js';
+import { net, openOnline, nameOf, equipOf, stateOf, sendMe, mulberry, backToRoom, seekMatch, joinMatch, leaveRoom } from './net.js';
 import { story, loadStoryPacks, storyState, storyHas, STORY_CHAPTERS, S as SS } from './story.js';
 import { world as worldMode, initWorld, vortex, loadPacks, need, useBuff, WORLD_MODELS, life, saveLife , prefetchWorld } from './world.js';
 import { WEAPONS, giveWeapon, fire, botFire, updateProjectiles, updatePickups, tickWeapons, clearProjectiles, dropWeapon } from './weapons.js';
@@ -330,6 +330,8 @@ function makeHero(e) {
 }
 function heroDress(extra) {
   const e = { ...save.equip, ...(extra || {}) };
+  // a little pop and sparkle when the clothes change, so the change is smooth and easy to see
+  { const key = JSON.stringify(e); if (lobby.hero && lobby.dressKey && lobby.dressKey !== key) { const g = lobby.hero.getWorldPosition(V()); fx.burst(V(g.x, g.y + 1.2, g.z), 0xffffff, 14, 4); } lobby.dressKey = key; }
   if ((charsReady() && e.char && CHAR[e.char] ? e.char : null) !== lobby.heroChar) makeHero(e);
   dress(lobby.hero, e, { bat: true });
   // the pet stands next to your character in the menu
@@ -830,6 +832,7 @@ function startMatchmaking(choice) {
   $('mmTip').textContent = pick([t('Tip: dive under spinning arms'), t('Tip: yellow speed arrows launch you forward'), t('Tip: in Hex Drop, never stand still for 3 seconds'), t('Tip: the frying pan makes people dizzy'), t('Tip: wooden crates break, steel ones don\'t')]);
   flow.joinAt = flow.show.players.map((_, i) => (i === 0 ? 0.3 : 0.9 + i * rand(0.38, 0.62)));
   flow.joined = 0;
+  if (!flow.local2) seekMatch(choice).then(async (d) => { if (!d || flow.state !== 'mm') return; if (await joinMatch(d)) { toast(SS('A friend is playing too! You are together', 'صاحبك بيلعب كمان! إنتوا مع بعض'), 3); startOnline(d); } });
 }
 function setNLocal(n) {
   flow.nLocal = n; flow.local2 = n > 1; const b = $('mp2Btn'); b.setAttribute('aria-pressed', flow.local2); b.querySelector('span').textContent = n === 1 ? t('1 Player') : t('{n} Players', { n });
@@ -955,6 +958,7 @@ function cleanupRound() {
 }
 G.finish = (r) => {
   if (r.finished || flow.done) return;
+  if (!r.isRemote) r.ft = flow.roundT;
   r.finished = true; r.place = ++flow.finishedCount; r.play(r.place === 1 ? 'Wave' : 'Yes', 0.2);
   if (r.weapon) dropWeapon(r);
   fx.confetti(V(r.pos.x, r.pos.y + 1, r.pos.z), r.isPlayer ? 140 : 30);
@@ -964,6 +968,7 @@ G.finish = (r) => {
 };
 G.eliminate = (r) => {
   if (r.out) return;
+  if (!r.isRemote && r.ot == null) r.ot = flow.roundT;
   r.eliminate(); fx.dust(V(r.pos.x, r.pos.y, r.pos.z), 6, 0xffffff, 3);
   if (r.isPlayer) { banner(t('Eliminated!'), false); sfx.lose(); }
   const left = G.runners.filter((o) => !o.out).length;
@@ -980,9 +985,13 @@ G.endRound = () => {
   if (md.team) { const w = md.winners(); qualified = G.runners.filter((r) => r.team === w); flow.winTeam = w; }
   else if (md.kind === 'race') qualified = G.runners.filter((r) => r.finished).sort((a, b) => a.place - b.place).slice(0, flow.q);
   else { const al = G.runners.filter((r) => !r.out); qualified = al.length ? al : []; }
+  if (flow.show.online) { let w = null;
+    if (md.kind === 'race') { for (const r of G.runners) if (r.finished && (w == null || (r.ft ?? 1e9) < (w.ft ?? 1e9))) w = r; }
+    else { const al = G.runners.filter((r) => !r.out); w = al.length === 1 ? al[0] : al.length ? null : G.runners.reduce((b, r) => (!b || (r.ot ?? 0) > (b.ot ?? 0) ? r : b), null); }
+    qualified = w ? [w] : []; flow.onlineWinner = w; }
   const qset = new Set(qualified.map((r) => r.part));
   for (const p of flow.show.players) if (!p.out && !qset.has(p)) p.out = true;
-  const me = flow.show.players[0], won = !me.out;
+  const me = flow.show.players.find((p) => p.isPlayer) || flow.show.players[0], won = !me.out;
   if (flow.local2 && flow.show.players[1]) { const outs = []; for (let k = 1; k < flow.nLocal; k++) { const q = flow.show.players[k]; if (q) outs.push(t('Player ' + (k + 1)) + (!q.out ? ' ✓' : ' ✗')); } setTimeout(() => toast(outs.join('   '), 4), 600); }
   const last = flow.round === flow.show.rounds.length - 1;
   const isShow = flow.show.rounds.length > 1, crown = won && last && isShow;
@@ -1004,7 +1013,7 @@ G.endRound = () => {
   else setTimeout(() => ann.say('crown', { p: save.name }, 3), 1500);
   if (isShow) setTimeout(() => ceremony(qualified, () => showResult(won, last, qualified, earned)), 900);
   else setTimeout(() => showResult(won, last, qualified, earned), 700);
-  if (flow.show.online) setTimeout(() => { if (flow.show?.online && (flow.state === 'result' || flow.done)) { toMenu(); backToRoom(); } }, 6500);
+  if (flow.show.online) setTimeout(() => { if (flow.show?.online && (flow.state === 'result' || flow.done)) afterOnline(); }, 6500);
 };
 // ---------------------------------------------------------------- the open world
 function backgroundLoad() {
@@ -1044,14 +1053,18 @@ async function enterStory(ch) {
 document.body.classList.toggle('touchdev', IS_TOUCH); // phones and tablets get their own layout for some panels
 G.enterStory = enterStory; G.toMenu = () => toMenu();
 // ---------------------------------------------------------------- online (the claude.ai room)
-function startOnline({ mode, seed, roster }) {
+function startOnline({ mode, seed, roster }) { // eslint-disable-line no-unused-vars
   if (!MODES[mode]) return; loadExtras(); sfx.unlock(); show('ov', false);
   if (flow.state !== 'menu') { cleanupRound(); }
   flow.local2 = false; flow.nLocal = 1;
-  const players = roster.map((pe) => pe === net.myPeer ? { name: save.name, equip: { ...save.equip }, isPlayer: true, peer: pe } : { name: nameOf(pe), equip: { ...equipOf(pe) }, isPlayer: false, isRemote: true, peer: pe });
+  const who = (pe, k) => (who0 && who0[pe] && who0[pe][k]) ?? null, who0 = arguments[0].who;
+  const players = roster.map((pe) => pe === net.myPeer ? { name: save.name, equip: { ...save.equip }, isPlayer: true, peer: pe } : { name: String(who(pe, 'n') || nameOf(pe)).slice(0, 18), equip: { ...(who(pe, 'eq') || equipOf(pe)) }, isPlayer: false, isRemote: true, peer: pe });
   const md = MODES[mode];
-  flow.show = { choice: mode, players, rounds: [{ m: mode, q: md.kind === 'race' ? players.length : 1 }], coins: 0, online: true }; flow.round = 0;
+  flow.show = { choice: mode, players, rounds: [{ m: mode, q: 1 }], coins: 0, online: true }; flow.round = 0;
+  net.round = seed; flow.onlineMode = mode;
   const orig = Math.random; Math.random = mulberry(seed); try { startRound(); } finally { Math.random = orig; }
+  if (G.modeObj?.id !== mode) console.warn('online: wanted', mode, 'got', G.modeObj?.id);
+  net.sendT = 0; sendMe(G.player, 0);
   for (const r of G.runners) if (r.part?.isRemote) { r.isRemote = true; r.peer = r.part.peer; r.body.type = CANNON.Body.KINEMATIC; r.body.mass = 0; r.body.updateMassProperties(); r.netT = performance.now(); }
 }
 // the other players' Bolts follow what their pages say
@@ -1066,12 +1079,13 @@ function netDrive(dt) {
     else b.position.set(b.position.x + (s.p[0] - b.position.x) * k, b.position.y + (s.p[1] - b.position.y) * k, b.position.z + (s.p[2] - b.position.z) * k);
     b.velocity.set(s.v[0], s.v[1], s.v[2]); r.facing = s.f; if (s.s === 'dive' || s.s === 'run' || s.s === 'getup') r.state = s.s;
     const sp = Math.hypot(s.v[0], s.v[2]); r.play(s.s === 'dive' ? 'Jump_Idle' : !s.gr ? 'Jump_Idle' : sp > 1.2 ? 'Run' : 'Idle');
-    if (s.fin && !r.finished) G.finish(r);
-    if (s.out && !r.out) G.eliminate(r);
+    if (s.fin && !r.finished) { r.ft = s.ft ?? flow.roundT; G.finish(r); }
+    if (s.out && !r.out) { r.ot = s.ot ?? flow.roundT; G.eliminate(r); }
   }
 }
 net.hooks.start = (o) => startOnline(o);
 net.hooks.back = () => { if (flow.show?.online) { toMenu(); backToRoom(); } };
+function afterOnline() { toMenu(); if (net.auto) leaveRoom(); else backToRoom(); }
 function openStory() {
   sfx.click(); const s = storyState();
   $('ovTitle').textContent = SS('Story: Bolt and the Lightning Crystal', 'القصة: بولت وبلّورة البرق');
@@ -1150,10 +1164,11 @@ function showResult(won, last, qualified, earned) {
   flow.state = 'result';
   const md = G.modeObj;
   const crown = won && last && flow.show.rounds.length > 1;
-  $('rTitle').textContent = crown ? t('You won the crown!') : won ? (last ? t('You won!') : t('Qualified!')) : t('Out this time');
+  $('rTitle').textContent = crown ? t('You won the crown!') : won ? (last ? t('You won!') : t('Qualified!')) : flow.show?.online ? SS('You lost', 'خسرت') : t('Out this time');
   $('rTitle').className = won ? 'win' : 'lose';
   $('rSub').textContent = md.teams ? t('{x} team won with {n} tiles', { x: t({ red: 'Red', blue: 'Blue', green: 'Green', yellow: 'Yellow' }[flow.winTeam]), n: md.hud()[flow.winTeam] }) : md.team ? t('{x} team won {a} - {b}', { x: flow.winTeam === 'red' ? t('Red') : t('Blue'), a: md.hud().red, b: md.hud().blue }) : t('{n} of {m} qualified', { n: qualified.length, m: G.runners.length });
   $('rList').innerHTML = qualified.slice(0, 10).map((r) => `<span class="${r.isPlayer ? 'me' : ''}"><img alt="" src="${THUMB.portrait(r.part.equip)}">${r.isPlayer ? t('You') : r.name}</span>`).join('');
+  if (flow.show?.online) { const w = flow.onlineWinner; $('rSub').textContent = w ? (w.isPlayer ? SS('You won! 🏆', 'إنت كسبت! 🏆') : SS('You lost. ', 'إنت خسرت. ') + w.name + SS(' won!', ' كسب!')) : SS('Nobody won this time', 'محدش كسب المرة دي'); }
   $('rCoins').textContent = earned;
   $('rNext').textContent = won && !last ? t('Next round') : t('Play again');
   $('rNext').dataset.next = won && !last ? 'next' : 'again';

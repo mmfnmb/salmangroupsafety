@@ -217,6 +217,7 @@ function headWithoutHorns(geo) {
   cleanHeads.set(geo, g); return g;
 }
 export const FORM_UNLOCK_LEVEL = 20;
+function PLAIN() { /* the normal look: no shader changes */ }
 export function dress(model, equip, opts = {}) {
   const u = model.userData;
   // the other characters come as they are: no colours or clothes, but they hold the bat
@@ -234,6 +235,9 @@ export function dress(model, equip, opts = {}) {
   }
   u.equip = { ...equip };
   paint(model);
+  // leaving the Glitch or Cosmos skin: their special drawing goes away with them (the face and body look normal again)
+  { const fxNow = ITEM[equip.skin]?.fx;
+    for (const [key, fxName] of [['glitchU', 'glitch'], ['cosU', 'cosmos']]) if (u[key] && fxNow !== fxName) { for (const k in u.mats) { const mt = u.mats[k]?.mat; if (mt) { mt.onBeforeCompile = PLAIN; mt.needsUpdate = true; } } delete u[key]; model.visible = true; } }
   { const rb = ITEM[equip.skin]?.fx === 'rainbow';
     if (rb && !u.rbU) { u.rbU = { on: { value: 1 }, t: { value: 0 } }; for (const k of ['Main', 'Main2']) if (u.mats[k]?.mat) rainbowBands(u.mats[k].mat, u.rbU); }
     if (u.rbU) u.rbU.on.value = rb ? 1 : 0; }
