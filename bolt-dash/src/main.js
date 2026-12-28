@@ -18,6 +18,7 @@ import './clouds.js';
 import './slide.js';
 import './pipenet.js';
 import './tower.js';
+import './bounce.js';
 import './slasher.js';
 import { net, openOnline, nameOf, equipOf, stateOf, sendMe, mulberry, backToRoom, seekMatch, joinMatch, leaveRoom , cleanName } from './net.js';
 import { story, loadStoryPacks, loadKK, storyState, storyHas, STORY_CHAPTERS, S as SS } from './story.js';
@@ -828,7 +829,7 @@ function newShow(choice) {
   let rounds;
   // the Show: 7 rounds, 16 players -> 12 -> 6 (teams) -> 5 -> 4 -> 3 -> 2 -> 1 crown
   if (choice === 'show') { const surv = ['cannons', 'arena', 'lava', 'bomb', 'rising', 'chairs', 'sumo', 'bigslide', 'bigslide'], s1 = pick(surv), s2 = pick(surv.filter((x) => x !== s1)), r2 = pick(['climb', 'sprint', 'golf', 'maze', 'hill', 'seatower', 'seatower']);
-    rounds = [{ m: pick(['race', 'pipes', 'pipes', 'clouds', 'clouds', 'bigmaze', 'pipenet', 'sprint', 'maze', 'treasure']), q: 12 }, { m: pick(['stars', 'ball', 'volley', 'football', 'puck', 'flag']) }, { m: s1, q: 5 }, { m: r2, q: 4 }, { m: s2, q: 3 }, { m: pick(['race', 'climb', 'treasure'].filter((x) => x !== r2)), q: 2 }, { m: 'fall', q: 1 }]; }
+    rounds = [{ m: pick(['race', 'pipes', 'pipes', 'clouds', 'clouds', 'bigmaze', 'pipenet', 'bounce', 'bounce', 'sprint', 'maze', 'treasure']), q: 12 }, { m: pick(['stars', 'ball', 'volley', 'football', 'puck', 'flag']) }, { m: s1, q: 5 }, { m: r2, q: 4 }, { m: s2, q: 3 }, { m: pick(['race', 'climb', 'treasure'].filter((x) => x !== r2)), q: 2 }, { m: 'fall', q: 1 }]; }
   else if (choice === 'custom') rounds = [{ m: 'custom', q: 3 }];
   else if (choice === 'slasher') rounds = [{ m: 'slasher', q: 0 }];
   else if (choice.startsWith('cm:')) rounds = [{ m: 'custom', q: 5, cm: choice.slice(3) }];

@@ -453,9 +453,9 @@ export class Nav {
     if (e.type !== 'pipe' && e.type !== 'pad' && ((level && d < (q.r ?? 1.3)) || passed)) { st.k++; if (st.k >= st.path.length) ai.nav = null; return this.steer(r, 0, opts); }
     // when the next spot is a spring or a pipe mouth, walk straight onto it
     if (e.type === 'spring') {
-      const lo = e.lo, dd = lo ? Math.hypot(lo.x - p.x, lo.z - p.z) : 0;
+      const lo = e.lo, dd = lo ? Math.hypot(lo.x - p.x, lo.z - p.z) : 0, R = lo?.r ?? 1.25;
       // wait your turn: don't step on while someone else is on it or has only just gone up (you'd crash into them in the air)
-      if (lo && dd > 1.4 && dd < 3.4 && p.y < lo.y + 1 && ((G.t ?? 0) - lo.usedAt < 0.8 || G.runners.some((o) => o !== r && !o.out && Math.hypot(o.pos.x - lo.x, o.pos.z - lo.z) < 1.4 && Math.abs(o.pos.y - lo.y) < 1.6))) return { x: p.x, z: p.z, stop: true };
+      if (lo && dd > R + 0.15 && dd < R + 2.15 && p.y < lo.y + 1 && ((G.t ?? 0) - lo.usedAt < (lo.gap ?? 0.8) || G.runners.some((o) => o !== r && !o.out && Math.hypot(o.pos.x - lo.x, o.pos.z - lo.z) < R + 0.15 && Math.abs(o.pos.y - lo.y) < 1.6))) return { x: p.x, z: p.z, stop: true };
       if (lo && dd > 0.4 && p.y < lo.y + 1) return { x: lo.x, z: lo.z, near: 0.2, noJump: true };
     }
     if (e.type === 'pipe' && e.net) { const m = e.net.mouth, o = e.net.out; const h = Math.hypot(o.x, o.z) || 1; return { x: m.x - o.x / h * 0.6, z: m.z - o.z / h * 0.6, near: 0.05, noJump: true, push: true }; }

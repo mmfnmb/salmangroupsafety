@@ -74,10 +74,17 @@ export function abilityUpdate(r, dt) {
   for (const h of hazards) if (h.by !== r && !(r.slipHit > 0) && Math.hypot(r.pos.x - h.x, r.pos.z - h.z) < 1.6) { r.slipHit = 1.5; r.stun?.(1.2); knock(r, V(r.pos.x - Math.sin(r.facing), 0, r.pos.z - Math.cos(r.facing)), 4, 3); }
   if (r.slipHit > 0) r.slipHit -= dt;
   // bots use their powers now and then when someone is close
-  if (!r.isPlayer && !r.isPlayer2 && abilitiesOn() && !r.out) {
+  if (!r.isPlayer && !r.isPlayer2 && abilitiesOn() && !r.out && botMayUse(r)) {
     if (r.abCd <= 0 && foes(r, 5).length && Math.random() < dt * 0.6) useAbility(r);
     if (r.ultCharge >= 1 && foes(r, 7).length >= 1 && Math.random() < dt * 0.5) useUlt(r);
   }
+}
+// a bot only uses its powers standing on solid ground, and not when its route jumps or springs next
+// (a dash in mid-air, or just before a gap, throws it right past where it was going)
+function botMayUse(r) {
+  if (!r.grounded || r.launchT > 0 || r.ride) return false;
+  const st = r.ai?.nav, e = st?.path?.[st.k]?.edge;
+  return !e || (e.type === 'walk' && !e.jump && !e.jumpNow);
 }
 export function useAbility(r) {
   if (!abilitiesOn() || r.out || r.abCd > 0) return false;

@@ -204,7 +204,7 @@ export class Runner {
         let tx = ix * speed + gvx + zx, tz = iz * speed + gvz + zz;
         if (this.boostT > 0) { tx += this.boostDir.x * 8; tz += this.boostDir.z * 8; if (Math.random() < dt * 25) puffs.emit({ pos: V(b.position.x, b.position.y + 0.3, b.position.z), vel: V(rand(-1, 1), rand(0.5, 1.5), rand(-1, 1)), life: 0.35, size: 0.14, drag: 2, color: 0xffd23f }); }
         const acc = (this.grounded ? (this.slipT > 0 ? 9 : GROUND_ACC) : AIR_ACC * (this.launchT > 0 ? 0.15 : 1)) * dt;
-        if (this.launchT > 0) { v.x += clamp(tx - v.x, -acc * 3, acc * 3); v.z += clamp(tz - v.z, -acc * 3, acc * 3); }
+        if (this.launchT > 0) { /* thrown by a spring or a launcher: fly the arc it was aimed on, no steering (or braking) till it runs out */ }
         else { const dx = tx - v.x, dz = tz - v.z, dl = Math.hypot(dx, dz); if (dl > 0) { const k = Math.min(1, acc / dl); v.x += dx * k; v.z += dz * k; } }
         if (il > 0.1) this.facing = Math.atan2(ix, iz);
       }
@@ -239,7 +239,11 @@ export class Runner {
       // launchers: bouncers and springs
       if (L) for (const lo of L.launchers) {
         if (Math.hypot(b.position.x - lo.x, b.position.z - lo.z) < lo.r && b.position.y < lo.y + 0.9 && b.position.y > lo.y - 0.6 && v.y <= 2) {
-          v.y = lo.vy; if (lo.fx != null) { v.x = lo.fx; v.z = lo.fz; this.launchT = lo.lock ?? 1.1; }
+          v.y = lo.vy;
+          if (lo.aimSelf && lo.to) { // aimed from wherever you stand on it, so you always land on the spot (+ a little jiggle)
+            const tt = (lo.vy + Math.sqrt(Math.max(1, lo.vy * lo.vy - 60 * (lo.to.y - b.position.y)))) / 30;
+            v.x = (lo.to.x + (lo.jx || 0) - b.position.x) / tt; v.z = (lo.to.z + (lo.jz || 0) - b.position.z) / tt; this.launchT = lo.lock ?? tt * 0.9;
+          } else if (lo.fx != null) { v.x = lo.fx; v.z = lo.fz; this.launchT = lo.lock ?? 1.1; }
           this.grounded = false; this.coyote = 0; this.squash = 1.4; this.state = 'run';
           lo.onUse?.();
           fx.burst(V(lo.x, lo.y + 0.4, lo.z), 0xff4f9a, 10, 5);
@@ -439,7 +443,8 @@ export function think(r, dt) {
     const ux = dx / d, uz = dz / d;
     const near = groundAt(p.x + ux * 1.7, p.y, p.z + uz * 1.7, 3);
     if (!near) {
-      const far = groundAt(p.x + ux * 4.8, p.y + 0.5, p.z + uz * 4.8, 3.5);
+      // ground to land on 4.8 m ahead, or further (a running jump carries you about 8 m)
+      const far = groundAt(p.x + ux * 4.8, p.y + 0.5, p.z + uz * 4.8, 3.5) || groundAt(p.x + ux * 6.6, p.y + 0.5, p.z + uz * 6.6, 3.5);
       if (far && Math.random() < ai.skill + 0.05) inp.jump = true;
       else if (!far && tgt.avoidHoles) { inp.x = -inp.x * 0.3; inp.z = -inp.z * 0.3; }
     } else if (wallAhead(p, ux, uz) && !tgt.push) { if (Math.random() < ai.skill) inp.jump = true; }
