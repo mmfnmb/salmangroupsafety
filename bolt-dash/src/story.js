@@ -24,10 +24,20 @@ async function readPack(name) {
   return { buf, base: 4 + len, idx };
 }
 const parse = (p, n) => new Promise((res) => { const e = p.idx[n]; if (!e) return res(null); gl.parse(p.buf.slice(p.base + e[0], p.base + e[0] + e[1]), '', res, () => res(null)); });
-export function loadStoryPacks(onProgress) {
+const monP = {};
+const breath = () => new Promise((r) => setTimeout(r, 0));
+export async function loadStoryPacks(ch, onProgress) {
+  await loadKK((f) => onProgress?.(f * 0.75));
+  monP[ch] ||= (async () => {
+    const mon = await readPack('story-mon-' + ch);
+    for (const n of Object.keys(mon.idx)) { if (M['mon/' + n]) continue; const g = await parse(mon, n); if (g) { g.scene.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } }); M['mon/' + n] = g; } await breath(); }
+  })().catch((e) => { monP[ch] = null; throw e; });
+  await monP[ch]; onProgress?.(1);
+}
+function loadKK(onProgress) {
   if (packsP) return packsP;
   packsP = (async () => {
-    const [kk, mon] = await Promise.all([readPack('kaykit-platformer'), readPack('story-mon')]);
+    const kk = await readPack('kaykit-platformer');
     onProgress?.(0.3);
     // one shared texture for every KayKit piece (it was taken out of each model to keep the pack small)
     const e = kk.idx.__tex, blob = new Blob([kk.buf.slice(kk.base + e[0], kk.base + e[0] + e[1])], { type: 'image/png' });
@@ -40,16 +50,15 @@ export function loadStoryPacks(onProgress) {
         g.scene.traverse((o) => { if (o.isMesh) { o.material.map = tex; o.material.roughness = 0.88; o.material.metalness = 0; o.material.needsUpdate = true; o.castShadow = true; o.receiveShadow = true; } });
         M['kk/' + n] = g;
       }));
-      onProgress?.(0.3 + 0.5 * Math.min(1, (i + 24) / names.length));
+      onProgress?.(0.3 + 0.7 * Math.min(1, (i + 24) / names.length)); await breath();
     }
-    for (const n of Object.keys(mon.idx)) { const g = await parse(mon, n); if (g) { g.scene.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } }); M['mon/' + n] = g; } }
     onProgress?.(1);
   })().catch((e) => { packsP = null; throw e; });
   return packsP;
 }
 
 // the story sky: always a cinematic night, purple fading into black, full of stars
-TIMES.storyNight = { ...TIMES.night, top: 0x07020e, mid: 0x1a0832, hor: 0x52206e, low: 0x12062a, fog: 0x1c0c30, fn: 70, ff: 340, hs: 0xc6b0ff, hg: 0x2a1842, hi: 1.05, sc: 0xd8c8ff, si: 1.8, rc: 0xff70c8, ri: 1.1, ex: 1.08, stars: 3.4, aur: 1.4, glow: 0.3, dir: [-0.35, 0.75, 0.5] };
+TIMES.storyNight = { ...TIMES.night, top: 0x07020e, mid: 0x1a0832, hor: 0x52206e, low: 0x12062a, fog: 0x1c0c30, fn: 60, ff: 250, hs: 0xc6b0ff, hg: 0x2a1842, hi: 1.05, sc: 0xd8c8ff, si: 1.8, rc: 0xff70c8, ri: 1.1, ex: 1.08, stars: 3.4, aur: 1.4, glow: 0.3, dir: [-0.35, 0.75, 0.5] };
 // ---------------------------------------------------------------- save
 const st = () => (save.story ||= { ch: 1, tut: false, done: {}, pieces: 0, spirits: {}, zero: false, cleared: [] });
 
@@ -135,6 +144,7 @@ class DarkBlob {
   }
   update(dt) {
     if (this.dead) return false;
+    if (!story.near(this.pos, 55)) return true; // far away: it waits, still as a statue
     if (this.frozenT > 0) { this.frozenT -= dt; this.o.traverse((m) => { if (m.isMesh && m.material.userData.poss) m.material.emissive?.setHex?.(this.frozenT > 0 ? 0x2a6cff : 0); }); return true; }
     this.hitT -= dt; this.hopT -= dt;
     let best = null, bd = 13;
@@ -188,8 +198,68 @@ export const story = {
     this.fly = [[0, 30, 40, 0, 0, -20]];
     talkUI(); trackUI().hidden = false; this.refreshTrack();
     G.camShot = null;
+    this.batchStatic(); this.gooBuild(); this.coinBuild(); this.streamInit();
   },
-  cleanup() { G.camShot = null; const a = $('stTalk'); if (a) a.hidden = true; const b = $('stTrack'); if (b) b.hidden = true; const c = $('stDone'); if (c) c.remove(); },
+  gooSet(reg, i) {
+    const g = reg.goo[i], m = new THREE.Matrix4().compose(V(g.x, g.y, g.z), new THREE.Quaternion().setFromEuler(new THREE.Euler(-PI / 2, 0, 0)), V(g.r * g.s + 1e-4, g.r * g.s + 1e-4, 1));
+    reg.gooIM[0].setMatrixAt(i, m); m.elements[14] += 0; const m2 = m.clone(); m2.elements[13] += 0.01; reg.gooIM[1].setMatrixAt(i, m2);
+  },
+  gooBuild() {
+    const disc = new THREE.CircleGeometry(1, 20), ring = new THREE.RingGeometry(0.92, 1, 24);
+    for (const reg of Object.values(this.L.regions || {})) {
+      if (!reg.goo.length) continue;
+      reg.gooIM = [new THREE.InstancedMesh(disc, new THREE.MeshBasicMaterial({ color: 0x14040c, transparent: true, opacity: 0.85, depthWrite: false }), reg.goo.length), new THREE.InstancedMesh(ring, new THREE.MeshBasicMaterial({ color: 0xff1840, transparent: true, opacity: 0.6, depthWrite: false }), reg.goo.length)];
+      reg.goo.forEach((g, i) => this.gooSet(reg, i)); for (const m of reg.gooIM) { m.computeBoundingSphere(); m.renderOrder = 1; this.L.root.add(m); }
+    }
+  },
+  // coins: one drawing for all of them; the real coins stay (hidden) so picking them up works as before
+  coinBuild() {
+    const L = this.L; if (!L.coins.length) return; const src = M.Coin.scene; src.updateMatrixWorld(true); this.coinIM = [];
+    src.traverse((n) => { if (!n.isMesh) return; const im = new THREE.InstancedMesh(n.geometry, n.material, L.coins.length); im.userData.local = n.matrixWorld.clone(); im.castShadow = true; this.coinIM.push(im); L.root.add(im); });
+    for (const c of L.coins) { c.obj.visible = false; c.obj.userData.noVis = true; }
+    this.coinT = 0; this.coinUpdate(0);
+  },
+  coinUpdate(dt) {
+    if (!this.coinIM) return; this.coinT += dt; const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, this.coinT * 2.4, 0)), m = new THREE.Matrix4();
+    this.L.coins.forEach((c, i) => { const s = c.taken ? 1e-4 : 0.45; m.compose(V(c.x, c.base + Math.sin(this.coinT * 2 + i) * 0.15, c.z), q, V(s, s, s)); for (const im of this.coinIM) im.setMatrixAt(i, m.clone().multiply(im.userData.local)); });
+    for (const im of this.coinIM) { im.instanceMatrix.needsUpdate = true; if (dt === 0) im.computeBoundingSphere(); }
+  },
+  // everything that never moves is drawn in batches: one draw per model per part of the world, not one per piece
+  batchStatic() {
+    const L = this.L, cells = new Map(), CELL = 90, rm = [], p = V();
+    for (const o of [...L.root.children]) {
+      if (!o.userData.static) continue; o.updateMatrixWorld(true);
+      let ok = true; o.traverse((m) => { if (m.isSkinnedMesh || (m.isMesh && Array.isArray(m.material))) ok = false; }); if (!ok) continue;
+      o.traverse((m) => { if (!m.isMesh) return; p.setFromMatrixPosition(m.matrixWorld); const key = Math.floor(p.x / CELL) + ',' + Math.floor(p.z / CELL) + '|' + m.geometry.uuid + '|' + m.material.uuid; let e = cells.get(key); if (!e) cells.set(key, (e = { g: m.geometry, mat: m.material, list: [] })); e.list.push(m.matrixWorld.clone()); });
+      rm.push(o);
+    }
+    for (const o of rm) o.removeFromParent();
+    for (const e of cells.values()) { const im = new THREE.InstancedMesh(e.g, e.mat, e.list.length); e.list.forEach((mx, i) => im.setMatrixAt(i, mx)); im.castShadow = true; im.receiveShadow = true; im.computeBoundingSphere(); L.root.add(im); }
+    this.batched = { pieces: rm.length, draws: cells.size };
+  },
+  // far away = only scenery (no physics, no moving monsters); come close and it becomes real
+  streamInit() {
+    const L = this.L, keep = new Set([this.arrow, this.mira, this.tribal, this.azmoun]);
+    this.vis = []; this.phys = []; const sph = new THREE.Sphere(), bx = new THREE.Box3();
+    for (const o of L.root.children) {
+      if (keep.has(o) || o.userData.noVis) continue; let c = null, r = 0;
+      const ims = []; o.traverse((m) => { if (m.isInstancedMesh) ims.push(m); });
+      if (ims.length) { for (const m of ims) { if (!m.boundingSphere) m.computeBoundingSphere(); const b = m.boundingSphere; if (!c) { c = b.center.clone(); r = b.radius; } else r = Math.max(r, c.distanceTo(b.center) + b.radius); } }
+      else { bx.setFromObject(o); if (bx.isEmpty()) continue; bx.getBoundingSphere(sph); c = sph.center.clone(); r = sph.radius; }
+      this.vis.push({ o, c, r });
+    }
+    for (const b of L.bodies) { const sh = b.shapes[0], h = sh?.halfExtents; this.phys.push({ b, r: h ? Math.hypot(h.x, h.y, h.z) : (sh?.radius || 4) + 2, on: true }); }
+    this.visT = 0; this.stream(true);
+  },
+  stream(force) {
+    const me = this.locals(); if (!me.length || !this.phys) return;
+    const near = (x, y, z, r, lim) => me.some((p) => Math.hypot(p.pos.x - x, p.pos.y - y, p.pos.z - z) - r < lim);
+    for (const e of this.phys) { const p = e.b.position, on = near(p.x, p.y, p.z, e.r, e.on ? 80 : 65); if (on !== e.on) { e.on = on; if (on) world.addBody(e.b); else world.removeBody(e.b); } }
+    this.visT -= 1; if (this.visT > 0 && !force) return; this.visT = 12;
+    for (const e of this.vis) e.o.visible = near(e.c.x, e.c.y, e.c.z, e.r, 210);
+  },
+  near(pos, lim = 60) { return this.locals().some((p) => Math.abs(p.pos.x - pos.x) < lim && Math.abs(p.pos.z - pos.z) < lim); },
+  cleanup() { for (const e of this.phys || []) if (!e.on) { world.addBody(e.b); e.on = true; } this.phys = null; this.vis = null; G.camShot = null; const a = $('stTalk'); if (a) a.hidden = true; const b = $('stTrack'); if (b) b.hidden = true; const c = $('stDone'); if (c) c.remove(); },
   spawn(i) { const s = this.ch.spawn.call(this); return { x: s.x + (i % 2 ? 1.6 : -1.6) * (i ? 1 : 0), y: s.y + 0.5, z: s.z + Math.floor(i / 2) * 1.6, facing: s.facing ?? PI }; },
   hudInfo() { const sp = Object.values(st().spirits).reduce((a, b) => a + b, 0); return { value: '🔷 ' + st().pieces + '/7', label: '✨ ' + sp }; },
 
@@ -197,7 +267,7 @@ export const story = {
   // a KayKit piece with a box collider that matches what you see
   kk(name, x, y, z, ry = 0, opts = {}) {
     const L = this.L, full = 'kk/' + name; if (!M[full]) { console.warn('missing', full); return null; }
-    const o = place(full, x, y, z, KS() * (opts.s || 1), ry, L.root);
+    const o = place(full, x, y, z, KS() * (opts.s || 1), ry, L.root); o.userData.static = !opts.dyn;
     if (opts.region) darken(regionMats(L, opts.region), o);
     if (opts.solid !== false) {
       const bb = bbox(o), sz = bb.getSize(V()), c = bb.getCenter(V());
@@ -225,10 +295,7 @@ export const story = {
     return b;
   },
   goo(reg, x, y, z, r) {
-    const m = new THREE.Mesh(new THREE.CircleGeometry(r, 20), new THREE.MeshBasicMaterial({ color: 0x14040c, transparent: true, opacity: 0.85, depthWrite: false }));
-    m.rotation.x = -PI / 2; m.position.set(x, y, z); this.L.root.add(m);
-    const rim = new THREE.Mesh(new THREE.RingGeometry(r * 0.92, r, 24), new THREE.MeshBasicMaterial({ color: 0xff1840, transparent: true, opacity: 0.6, depthWrite: false })); rim.rotation.x = -PI / 2; rim.position.set(x, y + 0.01, z); this.L.root.add(rim);
-    reg.goo.push({ m, rim, r, ph: rand(0, 6) });
+    reg.goo.push({ x, y, z, r, s: 1, ph: rand(0, 6) });
   },
   // a dark crystal: break it (punch, push, dive, energy ball) to push the darkness back
   crystal(x, y, z, region, hp = 3) {
@@ -242,7 +309,7 @@ export const story = {
     c.dead = true; c.o.removeFromParent(); sfx.win(); fx.confetti(V(c.x, c.y + 1.5, c.z), 60);
     for (let k = 0; k < 26; k++) puffs.emit({ pos: V(c.x, c.y + 1.2, c.z), vel: V(rand(-5, 5), rand(3, 8), rand(-5, 5)), life: 1, size: 0.35, drag: 2, color: pick([0x111111, 0x2a0a18, 0xff2244]) });
     // nearby goo dries up
-    const reg = this.L.regions?.[c.region]; if (reg) for (const g of reg.goo) if (Math.hypot(g.m.position.x - c.x, g.m.position.z - c.z) < 14) g.gone = true;
+    const reg = this.L.regions?.[c.region]; if (reg) for (const g of reg.goo) if (Math.hypot(g.x - c.x, g.z - c.z) < 14) g.gone = true;
     this.evilDown(c.region, 2); this.onCrystal?.(c);
   },
   // an arch you can run through, but its two posts are solid
@@ -258,7 +325,7 @@ export const story = {
     const p = { o, x, y: bb.max.y, z, id, to, color, cd: 0 }; this.pipes.push(p); return p;
   },
   // a floor switch you stand on
-  switchAt(x, y, z, id, region) { const o = this.kk('button_base_red', x, y, z, 0, { solid: false, region }); const s = { o, x, y, z, id, on: false }; this.switches.push(s); return s; },
+  switchAt(x, y, z, id, region) { const o = this.kk('button_base_red', x, y, z, 0, { solid: false, region, dyn: true }); const s = { o, x, y, z, id, on: false }; this.switches.push(s); return s; },
   flag(x, y, z, color = 'blue') { const o = this.kk('flag_A_' + color, x, y, z, 0, { solid: false }); { const h = bbox(o).getSize(V()).y; this.L.box(x, y + h / 2, z, 0.12, h / 2, 0.12); } const f = { o, x, y, z, on: false }; this.flags.push(f); return f; },
   // the bright spirit that comes out of a freed monster
   spawnSpirit(kind, x, y, z) {
@@ -363,7 +430,7 @@ export const story = {
   },
   onFall(r) {
     const c = this.cp || this.ch.spawn.call(this);
-    r.reset(c.x + rand(-1, 1), c.y + 1.2, c.z + rand(-1, 1), c.facing ?? PI); r.body.velocity.set(0, 0, 0);
+    r.reset(c.x + rand(-1, 1), c.y + 1.2, c.z + rand(-1, 1), c.facing ?? PI); r.body.velocity.set(0, 0, 0); this.stream(true);
     fx.burst(V(c.x, c.y + 1, c.z), 0x9fd8ff, 14, 5); sfx.boing?.();
   },
   target(r) { return { x: r.pos.x, z: r.pos.z, stop: true }; },
@@ -371,13 +438,15 @@ export const story = {
   // timers that run on game time (they wait while the game is paused)
   later(sec, fn) { (this.timers ||= []).push({ t: sec, fn }); },
   update(dt) {
-    this.t += dt;
+    this.t += dt; this.stream(); this.coinUpdate(dt);
     if (this.timers?.length) { for (const tm of this.timers) tm.t -= dt; const due = this.timers.filter((tm) => tm.t <= 0); this.timers = this.timers.filter((tm) => tm.t > 0); for (const tm of due) tm.fn.call(this); }
     this.talkUpdate(dt); this.ballsUpdate(dt);
     // darkness fades as regions get cleaned
     const regs = Object.values(this.L.regions || {});
     for (const reg of regs) if (Math.abs(reg.d - reg.want) > 0.002) { reg.d = damp(reg.d, reg.want, 1.2, dt); for (const c of reg.mats.values()) tint(c, reg.d); }
-    for (const reg of regs) for (const g of reg.goo) { if (g.gone) { const s = Math.max(0.001, g.m.scale.x - dt * 0.8); g.m.scale.setScalar(s); g.rim.scale.setScalar(s); if (s < 0.01) { g.m.visible = g.rim.visible = false; } } else { g.rim.material.opacity = 0.35 + Math.sin(this.t * 3 + g.ph) * 0.25; } }
+    for (const reg of regs) { if (!reg.gooIM) continue; let ch = false; reg.gooIM[1].material.opacity = 0.35 + Math.sin(this.t * 3 + reg.goo.length) * 0.25;
+      reg.goo.forEach((g, i) => { if (g.gone && g.s > 0) { g.s = Math.max(0, g.s - dt * 0.8); this.gooSet(reg, i); ch = true; } });
+      if (ch) for (const m of reg.gooIM) m.instanceMatrix.needsUpdate = true; }
     this.dark = damp(this.dark, this.darkWant ?? 1, 0.8, dt);
     const d = this.dark * (this.ch.darkAmt ?? 0.75);
     scene.fog.color.setRGB(0.11 - d * 0.06, 0.05 - d * 0.03, 0.19 - d * 0.09); hemi.intensity = 1.25 - d * 0.35; sun.intensity = 2.0 - d * 0.6;
@@ -386,7 +455,7 @@ export const story = {
     // sparkles over clean places (the world is magic again)
     if (G.player && Math.random() < dt * 14 * (1 - this.dark)) { const p = G.player.pos, a = rand(0, PI * 2), rr = rand(4, 16); puffs.emit({ pos: V(p.x + Math.cos(a) * rr, p.y + rand(0.5, 5), p.z + Math.sin(a) * rr), vel: V(0, rand(0.3, 0.9), 0), life: 2.2, size: 0.09, drag: 0.4, color: pick([0xffe066, 0x7af0ff, 0xff7ab8, 0xb48cff, 0x7dff9a]) }); }
     this.blobs = this.blobs.filter((b) => b.update(dt));
-    for (const c of this.crystals) if (!c.dead) { c.o.rotation.y += dt * 1.2; c.o.position.y = c.y + 1.2 + Math.sin(this.t * 2 + c.x) * 0.2; if (Math.random() < dt * 6) puffs.emit({ pos: V(c.x + rand(-0.6, 0.6), c.y + 0.6, c.z + rand(-0.6, 0.6)), vel: V(0, rand(1, 2.5), 0), life: 1, size: 0.18, color: pick([0x220011, 0xff2244]) }); }
+    for (const c of this.crystals) if (!c.dead && this.near(c, 70)) { c.o.rotation.y += dt * 1.2; c.o.position.y = c.y + 1.2 + Math.sin(this.t * 2 + c.x) * 0.2; if (Math.random() < dt * 6) puffs.emit({ pos: V(c.x + rand(-0.6, 0.6), c.y + 0.6, c.z + rand(-0.6, 0.6)), vel: V(0, rand(1, 2.5), 0), life: 1, size: 0.18, color: pick([0x220011, 0xff2244]) }); }
     // spirits float, and follow the one who freed them
     const me = this.locals();
     for (const s of this.spirits) {
@@ -411,7 +480,7 @@ export const story = {
       for (const r of me) if ((r.warpCd || 0) <= 0 && Math.hypot(r.pos.x - p.x, r.pos.z - p.z) < 1.3 && r.pos.y > p.y - 0.4 && r.pos.y < p.y + 1.5 && r.body.velocity.y < 2) {
         const q = this.pipes.find((o) => o.id === p.to); if (!q) break;
         p.cd = 0.4; r.warpCd = 2.5; sfx.boing?.(); fx.burst(V(p.x, p.y + 0.5, p.z), 0x2ec45a, 14, 5);
-        r.reset(q.x, q.y + 1.2, q.z, r.facing); r.body.velocity.set(Math.sin(r.facing) * 7, 11, Math.cos(r.facing) * 7); r.grounded = false;
+        r.reset(q.x, q.y + 1.2, q.z, r.facing); this.stream(true); r.body.velocity.set(Math.sin(r.facing) * 7, 11, Math.cos(r.facing) * 7); r.grounded = false;
         fx.burst(V(q.x, q.y + 0.8, q.z), 0x2ec45a, 18, 6); this.onPipe?.(p, q, r); break;
       }
     }
@@ -555,7 +624,7 @@ const CHAPTERS = {
       // the test: a spinner and a hammer, then the arch and the gate into the world
       L.sweeper(0, -11 * T, 9, 8, 1.4); L.pendulum(0, -12 * T, 9, 'z/Obstacle_Hammer');
       this.arch('arch_wide_yellow', 0, 9, -12.85 * T, 0); this.kk('signage_finish_wide', 0, 9, -12.9 * T, 0, { solid: false });
-      { this.gate = this.kk('barrier_4x1x4_red', 0, 9, -13.05 * T, 0, { solid: false }); const bb = bbox(this.gate).getSize(V()); this.gate.scale.x *= 2 * T / bb.x; const b2 = bbox(this.gate), c = b2.getCenter(V()), s2 = b2.getSize(V()); this.gate.userData.body = L.box(c.x, c.y, c.z, s2.x / 2, s2.y / 2, s2.z / 2); }
+      { this.gate = this.kk('barrier_4x1x4_red', 0, 9, -13.05 * T, 0, { solid: false, dyn: true }); const bb = bbox(this.gate).getSize(V()); this.gate.scale.x *= 2 * T / bb.x; const b2 = bbox(this.gate), c = b2.getCenter(V()), s2 = b2.getSize(V()); this.gate.userData.body = L.box(c.x, c.y, c.z, s2.x / 2, s2.y / 2, s2.z / 2); }
       // steps down to the hub
       for (let k = 0; k < 4; k++) this.island(-T * 0.5, -(14.15 + k) * T, 1, 1, 9 - (k + 1) * 2.2, { colors: ['green', 'blue'] });
       // ---- the open world (dark) ----
@@ -608,7 +677,7 @@ const CHAPTERS = {
       const ax = 8 * T, az = hz - 8 * T;
       this.bridge(3.5 * T, hz - 3.5 * T, 5 * T, hz - 5 * T, 0, { region: 'arena' });
       this.island(ax - 3 * T, az - 3 * T, 6, 6, 0, { region: 'arena', colors: ['blue', 'blue'] });
-      { this.bossGate = this.kk('barrier_4x1x4_red', 5.1 * T, 0, hz - 5.1 * T, PI / 4, { solid: false }); this.bossGate.userData.body = L.box(5.1 * T, 3, hz - 5.1 * T, 4, 3, 0.6, { ry: PI / 4 }); }
+      { this.bossGate = this.kk('barrier_4x1x4_red', 5.1 * T, 0, hz - 5.1 * T, PI / 4, { solid: false, dyn: true }); this.bossGate.userData.body = L.box(5.1 * T, 3, hz - 5.1 * T, 4, 3, 0.6, { ry: PI / 4 }); }
       this.arch('arch_tall_red', 5.1 * T, 0, hz - 5.1 * T, PI / 4, 'arena');
       this.bossHome = { x: ax, y: 0, z: az };
       // north-west: the Sky Path, floating blocks with springs up to an island in the sky
@@ -735,7 +804,7 @@ story.dropPiece = function (pos) {
 const TRIBAL = () => S('Tribal', 'تريبال'), DK = () => S('Dark King', 'ملك الظلام');
 // a tree that is solid: you bump into its trunk
 story.tree = function (name, x, y, z, s, region) {
-  const o = place(name, x, y, z, s, rand(0, PI * 2), this.L.root); if (region) darken(regionMats(this.L, region), o);
+  const o = place(name, x, y, z, s, rand(0, PI * 2), this.L.root); o.userData.static = true; if (region) darken(regionMats(this.L, region), o);
   const sz = bbox(o).getSize(V()); this.L.box(x, y + sz.y * 0.3, z, Math.max(0.35, sz.x * 0.09), sz.y * 0.3, Math.max(0.35, sz.z * 0.09)); return o;
 };
 story.forestRing = function (cx, cz, w, d, y, n, region) {
@@ -803,7 +872,7 @@ CHAPTERS[2] = {
       this.kk('platform_4x4x2_green', 0, 0, tz - 1.6 * T, 0, { region: 'heart' }); this.kk('pillar_2x2x4', -6, 0, tz - 1.6 * T, 0, { region: 'heart' }); this.kk('pillar_2x2x4', 6, 0, tz - 1.6 * T, 0, { region: 'heart' });
       this.tribal = SkeletonUtils.clone(M['mon/Tribal'].scene); this.tribal.scale.setScalar(1.25); this.tribal.position.set(0, 3.2, tz - 1.6 * T); this.tribal.rotation.y = 0; L.root.add(this.tribal);
       this.tribalMix = new THREE.AnimationMixer(this.tribal); this.tribalPlay = (n, once) => { const c = M['mon/Tribal'].animations.find((a) => a.name === n); if (!c) return; this.tribalMix.stopAllAction(); const a = this.tribalMix.clipAction(c); if (once) { a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; } a.reset().play(); }; this.tribalPlay('Idle');
-      { this.bossGate = this.kk('barrier_4x1x4_red', 0, 0, tz + 2.4 * T, 0, { solid: false }); const bb = bbox(this.bossGate).getSize(V()); this.bossGate.scale.x *= 3 * T / bb.x; this.bossGate.userData.body = L.box(0, 3, tz + 2.4 * T, 1.5 * T, 3, 0.6); }
+      { this.bossGate = this.kk('barrier_4x1x4_red', 0, 0, tz + 2.4 * T, 0, { solid: false, dyn: true }); const bb = bbox(this.bossGate).getSize(V()); this.bossGate.scale.x *= 3 * T / bb.x; this.bossGate.userData.body = L.box(0, 3, tz + 2.4 * T, 1.5 * T, 3, 0.6); }
       this.arch('arch_tall_green', 0, 0, tz + 2.5 * T, 0, 'heart'); }
     this.onCrystal = (c) => { if (c.region === 'grove' && this.crystals.filter((x) => x.region === 'grove').every((x) => x.dead)) this.complete('grove'); };
     this.onSpirit = (sp) => { if (sp.lost) { this.lostFound = (this.lostFound || 0) + 1; toast(S('A villager found!', 'لقيت واحد من أهل القرية!'), 1.6); if (this.lostFound >= 5) this.complete('village'); return; } this.freed = (this.freed || 0) + 1; if (this.freed >= 10) this.complete('spirits'); };
@@ -908,7 +977,7 @@ function themed(cfg) {
       const az = -cfg.bossR * T; this.bridge(0, -3.5 * T, 0, az + 3 * T, 0, { region: 'arena' });
       this.island(-3.5 * T, az - 3.5 * T, 7, 7, 0, { region: 'arena', colors: C }); this.ring(0, az, 7 * T, 7 * T, 0, 26, 'arena');
       cfg.arena?.call(this, L, 0, az);
-      { this.bossGate = this.kk('barrier_4x1x4_red', 0, 0, az + 3.6 * T, 0, { solid: false }); const bb = bbox(this.bossGate).getSize(V()); this.bossGate.scale.x *= 2 * T / bb.x; this.bossGate.userData.body = L.box(0, 3, az + 3.6 * T, T, 3, 0.6); }
+      { this.bossGate = this.kk('barrier_4x1x4_red', 0, 0, az + 3.6 * T, 0, { solid: false, dyn: true }); const bb = bbox(this.bossGate).getSize(V()); this.bossGate.scale.x *= 2 * T / bb.x; this.bossGate.userData.body = L.box(0, 3, az + 3.6 * T, T, 3, 0.6); }
       this.arch('arch_tall_' + C[0], 0, 0, az + 3.65 * T, 0, 'arena');
       this.bossHome = { x: 0, y: 0, z: az };
       for (let k = 0; k < 5; k++) this.blobs.push(new DarkBlob(L, pick(cfg.blobs || BLOBS), rand(-2.5, 2.5) * T, 0, rand(-2.5, 2.5) * T, { region: 'hub' }));
@@ -942,7 +1011,7 @@ story.ring = function (cx, cz, w, d, y, n, region) {
   for (let k = 0; k < n; k++) {
     const side = k % 4, f = rand(0.05, 0.95), x = side < 2 ? cx - w / 2 + f * w : cx + (side === 2 ? -1 : 1) * (w / 2 - rand(1, 4)), z = side < 2 ? cz + (side ? 1 : -1) * (d / 2 - rand(1, 4)) : cz - d / 2 + f * d;
     const name = pick(list);
-    if (name.startsWith('kk/')) this.kk(name.slice(3), x, y, z, rand(0, PI * 2), { region }); else if (name.startsWith('k/')) { const o = this.L.model(name, x, y, z, rand(2.2, 3.2), rand(0, PI * 2)); if (region) darken(regionMats(this.L, region), o); } else this.tree(name, x, y, z, rand(0.7, 1.2), region);
+    if (name.startsWith('kk/')) this.kk(name.slice(3), x, y, z, rand(0, PI * 2), { region }); else if (name.startsWith('k/')) { const o = this.L.model(name, x, y, z, rand(2.2, 3.2), rand(0, PI * 2)); o.userData.static = true; if (region) darken(regionMats(this.L, region), o); } else this.tree(name, x, y, z, rand(0.7, 1.2), region);
   }
 };
 // a region mission in the plan: what it asks, where it points

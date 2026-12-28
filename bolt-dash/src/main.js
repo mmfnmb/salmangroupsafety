@@ -1029,7 +1029,8 @@ async function enterStory(ch) {
   loadExtras(); sfx.unlock(); show('ov', false);
   const go = async () => {
     show('menu', false); show('pause', false); toast(SS('Loading the story…', 'بحمّل القصة…'), 60);
-    try { await loadStoryPacks((f) => toast(SS('Loading the story… ', 'بحمّل القصة… ') + Math.round(f * 100) + '%', 60)); } catch (e) { console.error('STORYLOAD', e?.stack || e); toast(SS('The story could not load. Open the game from its link', 'القصة ما اتحمّلتش. افتح اللعبة من الرابط بتاعها'), 4); toMenu(); return; }
+    const chN = ch || storyState().ch || 1;
+    try { await loadStoryPacks(Math.min(7, chN), (f) => toast(SS('Loading the story… ', 'بحمّل القصة… ') + Math.round(f * 100) + '%', 60)); } catch (e) { console.error('STORYLOAD', e?.stack || e); toast(SS('The story could not load. Open the game from its link', 'القصة ما اتحمّلتش. افتح اللعبة من الرابط بتاعها'), 4); toMenu(); return; }
     story.chapter = ch || storyState().ch || 1;
     const players = [{ name: save.name, equip: { ...save.equip }, isPlayer: true }];
     if (flow.local2) for (let k = 1; k < flow.nLocal; k++) players.push({ name: t('Player ' + (k + 1)), equip: randomEquip(false), isPlayer: false, isPlayer2: true, localIdx: k });
