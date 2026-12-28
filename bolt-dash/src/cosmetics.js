@@ -29,6 +29,8 @@ export const SKINS = [
   { id: 'skin-void', name: t('Black Hole'), price: 50000, rare: t('Mythic'), fx: 'void', colors: { Main: 0x050409, Main2: 0x14082a, Main_Light: 0x2a0f55 },
     mat: { Main: { metal: 0.6, rough: 0.2 }, Main2: { emi: 0x6a1cff, ei: 1.6 }, Main_Light: { emi: 0x9a4cff, ei: 2.2 } } },
   // themed Epic skins: their own colours, materials and little effects
+  { id: 'skin-zero', name: 'Bolt Zero', price: 0, hidden: true, fx: 'storm', colors: { Main: 0x7a2cff, Main2: 0xc9a6ff, Main_Light: 0xf3e8ff, EyeColor: 0xffffff },
+    mat: { Main: { metal: 0.35, rough: 0.3, emi: 0x5a14ff, ei: 0.7 }, Main2: { rough: 0.3, emi: 0xb48cff, ei: 0.9 }, Main_Light: { emi: 0xe6d6ff, ei: 0.8 }, EyeColor: { emi: 0xffffff, ei: 3 } } },
   { id: 'skin-storm', name: 'Storm', price: 0, hidden: true, fx: 'storm', colors: { Main: 0x6f7684, Main2: 0xc9ceda, Main_Light: 0xf0eefc, EyeColor: 0xc58cff },
     mat: { Main: { metal: 0.55, rough: 0.3, emi: 0x3a2a88, ei: 0.45 }, Main2: { rough: 0.3, emi: 0x7a5cff, ei: 0.5 }, Main_Light: { emi: 0xb59cff, ei: 0.5 }, EyeColor: { emi: 0xb070ff, ei: 3 } } },
   { id: 'skin-ice', name: t('Ice'), price: 3000, rare: t('Epic'), fx: 'ice', colors: { Main: 0xbfe9ff, Main2: 0xffffff, Main_Light: 0x8fd0ff },

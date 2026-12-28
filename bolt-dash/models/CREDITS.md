@@ -27,3 +27,8 @@ Kenney textures (colormap.png) were embedded into each .glb.
 - Live announcer voice (world/voice/): the same Piper voices (8-bit), run in the page with ONNX Runtime Web
   (MIT) and Piper's phonemizer from @mintplex-labs/piper-tts-web / @diffusionstudio/piper-wasm (MIT), which
   includes espeak-ng data (GPL-3.0), trimmed to Arabic and English.
+
+## Story mode
+- world/kaykit-platformer.pack.txt: **KayKit Platformer Pack by Kay Lousberg** (https://kaylousberg.itch.io/kaykit-platformer), the **FREE** tier only
+  (370 models), Creative Commons CC0. Via the GitHub mirror series-ai/jam-ready-assets. None of the paid EXTRA tier models are included.
+- world/story-mon.pack.txt: **Ultimate Monsters by Quaternius** (https://quaternius.com/packs/ultimatemonsters.html), CC0. Frog, Tribal, MushroomKing.

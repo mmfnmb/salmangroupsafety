@@ -326,6 +326,7 @@ export class Runner {
   canStorm() {
     if (this.out || this.finished || this.storm > 0 || this.anger < 1 || this.state === 'tumble') return false;
     const md = G.modeObj; if (!md || ['training', 'slasher', 'world'].includes(md.id)) return false;
+    if (md.id === 'story' && !md.zeroOK) return false; // in the story you can only transform after the forest
     if (md.kind === 'race' && md.progress) { // never from first place: you must be 2nd or lower
       const order = G.runners.filter((o) => !o.out).sort((a, b) => (a.finished && b.finished ? a.place - b.place : a.finished ? -1 : b.finished ? 1 : md.progress(b) - md.progress(a)));
       if (order[0] === this) return false;
@@ -334,10 +335,10 @@ export class Runner {
   }
   tryStorm() {
     if (!this.canStorm()) { if (this.isPlayer && this.anger >= 1) toast(t('Storm Bolt needs you to be 2nd place or lower'), 2); return false; }
-    this.storm = STORM_TIME; this.anger = 1;
-    dress(this.model, { ...this.equip, skin: 'skin-storm' }, { bat: !!G.modeObj?.bats });
+    const md = G.modeObj; this.storm = md?.stormTime || STORM_TIME; this.anger = 1;
+    dress(this.model, { ...this.equip, skin: md?.stormSkin || 'skin-storm' }, { bat: !!G.modeObj?.bats });
     fx.burst(V(this.pos.x, this.pos.y + 1, this.pos.z), 0xc58cff, 50, 11); sfx.boom?.();
-    if (this.isPlayer) { G.banner?.(t('STORM BOLT!'), true); G.shake = 0.6; sfx.win(); }
+    if (this.isPlayer || this.isPlayer2) { G.banner?.(md?.stormName || t('STORM BOLT!'), true); G.shake = 0.6; sfx.win(); }
     this.play('Yes', 0.05);
     return true;
   }

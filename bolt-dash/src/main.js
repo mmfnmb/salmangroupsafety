@@ -12,6 +12,7 @@ import { cardOvr, cardTier } from './sports.js';
 import './party.js';
 import './party2.js';
 import './slasher.js';
+import { story, loadStoryPacks, storyState, storyHas, STORY_CHAPTERS, S as SS } from './story.js';
 import { world as worldMode, initWorld, vortex, loadPacks, need, useBuff, WORLD_MODELS, life, saveLife , prefetchWorld } from './world.js';
 import { WEAPONS, giveWeapon, fire, botFire, updateProjectiles, updatePickups, tickWeapons, clearProjectiles, dropWeapon } from './weapons.js';
 import { editor, customMode, getMap, PIECES, MAP_TYPES, piecesFor } from './build.js';
@@ -116,6 +117,7 @@ addEventListener('keydown', (e) => {
   if (e.code === 'KeyC') ctl.ab = true;
   if (e.code === 'KeyV') ctl.ult = true;
   if (e.code === 'KeyT') ctl.storm = true;
+  if (e.code === 'KeyM' && G.modeObj?.id === 'story' && flow.state === 'play') G.modeObj.openBoard();
   if (e.code === 'KeyG') ctl.grab = true;
   if (e.code === 'Escape' && flow.state === 'play') { e.preventDefault(); togglePause(); } // claimed, so it doesn't also stop the announcer's voice
 });
@@ -1022,6 +1024,29 @@ async function enterWorld(quiet) {
   if (quiet) go(); else vortex(go);
 }
 G.enterWorld = enterWorld;
+// ---------------------------------------------------------------- the story
+async function enterStory(ch) {
+  loadExtras(); sfx.unlock(); show('ov', false);
+  const go = async () => {
+    show('menu', false); show('pause', false); toast(SS('Loading the story…', 'بحمّل القصة…'), 60);
+    try { await loadStoryPacks((f) => toast(SS('Loading the story… ', 'بحمّل القصة… ') + Math.round(f * 100) + '%', 60)); } catch (e) { console.error('STORYLOAD', e?.stack || e); toast(SS('The story could not load. Open the game from its link', 'القصة ما اتحمّلتش. افتح اللعبة من الرابط بتاعها'), 4); toMenu(); return; }
+    story.chapter = ch || storyState().ch || 1;
+    const players = [{ name: save.name, equip: { ...save.equip }, isPlayer: true }];
+    if (flow.local2) for (let k = 1; k < flow.nLocal; k++) players.push({ name: t('Player ' + (k + 1)), equip: randomEquip(false), isPlayer: false, isPlayer2: true, localIdx: k });
+    flow.show = { choice: 'story', players, rounds: [{ m: 'story', q: 0 }], coins: 0 }; flow.round = 0;
+    startRound(); show('intro', false); beginPlay(); flow.state = 'play'; $('big').hidden = true; toast('', 0.01);
+  };
+  vortex(go);
+}
+G.enterStory = enterStory; G.toMenu = () => toMenu();
+function openStory() {
+  sfx.click(); const s = storyState();
+  $('ovTitle').textContent = SS('Story: Bolt and the Lightning Crystal', 'القصة: بولت وبلّورة البرق');
+  $('ovBody').innerHTML = `<p class="stHint">${SS('Your ship broke and the darkness took the worlds. Clean each world, find the 7 crystal pieces.', 'سفينتك اتكسرت والظلام سيطر على العوالم. نضّف كل عالم ولاقي قطع البلّورة السبعة.')} ${flow.local2 ? '👥 ' + SS('Friends play with you!', 'أصحابك بيلعبوا معاك!') : ''}</p><div class="stChs">${STORY_CHAPTERS.map((c) => { const open = c.n <= s.ch && storyHas(c.n), done = s.cleared.includes(c.n); return `<button class="stCh ${open ? '' : 'lock'} ${done ? 'done' : ''}" data-ch="${c.n}" ${open ? '' : 'disabled'}><i>${open ? c.icon : '🔒'}</i><b>${c.n}. ${c.name}</b><span>${done ? '✅ ' + SS('Done', 'خلص') : open ? SS('Play', 'العب') : storyHas(c.n) ? SS('Locked', 'مقفول') : SS('Coming soon', 'قريب')}</span></button>`; }).join('')}</div>`;
+  $('ovBody').querySelectorAll('[data-ch]').forEach((b) => b.addEventListener('click', () => enterStory(+b.dataset.ch)));
+  show('ov', true);
+}
+$('storyBtn')?.addEventListener('click', openStory);
 function worldPanel(title, items, onPick) {
   $('ovTitle').textContent = title;
   $('ovBody').innerHTML = `<div class="wlist">${items.map((it) => `<button class="witem" data-id="${esc(it.id)}"><span class="wimg" data-m="${it.model || ''}"></span><b>${esc(it.name)}</b><span>${esc(it.sub || '')}</span>${it.price ? `<em>${icon('coin')}${it.price.toLocaleString('en')}</em>` : ''}</button>`).join('')}</div>`;
@@ -1140,7 +1165,7 @@ function buildHud() {
 $('bStorm').addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); ctl.storm = true; });
 // Storm Bolt button: the ring fills as you get angry; it glows when you can transform
 function updateStorm() {
-  const p = G.player, b = $('bStorm'), on = flow.state === 'play' && !!p && !p.out && G.modeObj && !['training', 'slasher', 'world'].includes(G.modeObj.id);
+  const p = G.player, b = $('bStorm'), on = flow.state === 'play' && !!p && !p.out && G.modeObj && !['training', 'slasher', 'world'].includes(G.modeObj.id) && !(G.modeObj.id === 'story' && !G.modeObj.zeroOK);
   b.hidden = !on; if (!on) return;
   b.style.setProperty('--p', p.anger.toFixed(3));
   const ready = p.anger >= 1 && p.storm <= 0, ok = ready && p.canStorm();
@@ -1198,6 +1223,7 @@ function updateHud() {
 // ---------------------------------------------------------------- camera during play
 function playCam(dt) {
   const narrow = innerWidth < innerHeight;
+  if (G.camShot) { camPos.lerp(G.camShot.pos, 1 - Math.exp(-3 * dt)); camLook.lerp(G.camShot.look, 1 - Math.exp(-4 * dt)); camera.position.copy(camPos); camera.lookAt(camLook); return; }
   let tgt = G.player;
   if (!tgt || tgt.out) tgt = G.runners.find((r) => !r.out) || tgt;
   if (!tgt) return;

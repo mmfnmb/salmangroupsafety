@@ -339,6 +339,22 @@ body.split2 #bStorm{right:auto;left:14px}
 .flaghud span{padding:3px 10px;border-radius:999px;color:#fff;box-shadow:0 3px 0 rgba(33,18,74,.3)}
 .flaghud .red{background:#e0455a}.flaghud .blue{background:#3b7be6}
 @media (max-aspect-ratio:1/1){.flaghud{flex-direction:column;align-items:center;gap:4px;top:max(118px,calc(env(safe-area-inset-top,0px) + 112px))}}
+.storybtn{font-family:var(--display);font-size:22px;color:#fff;border:0;border-radius:20px;padding:8px 16px;background:linear-gradient(120deg,#6a2cff,#c04cff 60%,#ff6fb4);box-shadow:0 5px 0 #3d158f;cursor:pointer}
+.stTalk{position:fixed;left:50%;bottom:max(58px,env(safe-area-inset-bottom,0px));translate:-50% 0;z-index:14;width:min(640px,92vw);background:rgba(255,255,255,.96);color:var(--ink);border-radius:20px;padding:10px 54px 12px 16px;box-shadow:0 6px 0 rgba(33,18,74,.3);font:700 16px var(--body,system-ui)}
+.stTalk.in{animation:pop .25s both}.stTalk b{display:inline-block;background:#ff7ab8;color:#fff;border-radius:999px;padding:1px 10px;font-size:13px;margin-bottom:4px}.stTalk p{margin:0;line-height:1.4}
+.stTalk button{position:absolute;right:8px;bottom:8px;width:38px;height:38px;padding:0;border-radius:50%}
+body.touchdev .stTalk{bottom:auto;top:max(84px,calc(env(safe-area-inset-top,0px) + 80px))}
+.stTrack{position:fixed;left:max(14px,env(safe-area-inset-left,0px));top:max(96px,calc(env(safe-area-inset-top,0px) + 92px));z-index:7;max-width:min(300px,58vw);background:rgba(33,18,74,.78);color:#fff;border-radius:16px;padding:7px 34px 8px 12px;font:700 13px var(--body,system-ui);cursor:pointer;pointer-events:auto}
+.stTrack b{display:block;font-size:14px;color:#ffd23f}.stTrack i{position:absolute;right:8px;top:8px;font-style:normal;font-size:18px}
+body.split2 .stTrack{top:auto;bottom:calc(50% + 8px)}
+.stMis{display:flex;align-items:center;gap:10px;justify-content:space-between;background:var(--lav,#efeaff);border-radius:14px;padding:9px 12px;margin:6px 0}.stMis.main{background:#fff4cc}.stMis.done{opacity:.6}
+.stMis div{display:grid;gap:2px}.stMis span{font-size:13px;font-weight:600}.stMis em{font-size:12px;font-style:normal;color:#7a5cff;font-weight:800}.stMis .btn.on{background:var(--mint)}
+.stHint{margin:0 0 8px;font-weight:700}
+.stChs{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.stCh{display:grid;gap:3px;justify-items:center;text-align:center;border:0;border-radius:18px;padding:12px 8px;background:linear-gradient(160deg,#efe6ff,#ffe6f3);box-shadow:0 5px 0 rgba(33,18,74,.2);cursor:pointer;font-family:var(--body,system-ui);color:var(--ink)}
+.stCh i{font-style:normal;font-size:34px}.stCh b{font-size:15px}.stCh span{font-size:12px;font-weight:800;color:#7a5cff}.stCh.lock{filter:grayscale(1);opacity:.55;cursor:default}.stCh.done{background:linear-gradient(160deg,#dbffe9,#e6f6ff)}
+.stDone{position:fixed;inset:0;z-index:30;display:grid;place-items:center;background:rgba(20,10,50,.55)}.stDone .card{background:#fff;border-radius:26px;padding:22px;display:grid;gap:10px;justify-items:center;width:min(380px,90vw);text-align:center}
+.stDone h2{margin:0;font-family:var(--display);font-weight:400;font-size:34px;color:#6a2cff}.stDone .pc{font:900 22px var(--body,system-ui)}.stDone .btn{width:100%}
 .abilsplit{position:fixed;z-index:6;display:none;gap:8px;pointer-events:none}
 body.split2 .abilsplit{display:flex}
 .abilsplit button{pointer-events:auto;position:relative;width:48px;height:48px;border-radius:50%;border:0;background:var(--paper);color:var(--ink);display:grid;place-items:center;box-shadow:0 5px 0 rgba(33,18,74,.3);overflow:hidden}
@@ -623,6 +639,7 @@ body.split2 .abilsplit{display:flex}
       <button class="peek" id="peek"></button>
       <div class="modes" id="modes" hidden></div>
       <button class="modebtn" id="modeBtn"><img class="mimg" id="modeImg" alt="" hidden><div style="flex:1;min-width:0"><small>Mode</small><b id="modeName">The Show</b><em id="modeSub"></em></div><span class="chev">Change</span></button>
+      <button class="storybtn" id="storyBtn">📖 <span>القصة · Story</span></button>
       <button class="chipbtn" id="mp2Btn" aria-pressed="false">👥 <span>2 Players</span></button>
       <button class="play" id="playBtn"><svg class="i"><use href="#i-play"/></svg>Play</button>
     </div>
