@@ -1155,3 +1155,55 @@ Freckles
 Heart Paint
 Viking Tunic
 Viking Trousers
+Santa Coat
+Santa Pants
+Santa Set
+Viking Set
+Bee Set
+Hero Set
+Ninja Set
+Knight Set
+Golden King Set
+Astronaut Set
+Space Set
+Robot Set
+Pirate Set
+Fancy Set
+Chef Set
+Firefighter Set
+Dino Set
+Cowboy Set
+Sport Set
+Explorer Set
+Fire Set
+Lava Set
+Ice Set
+Ocean Set
+Galaxy Set
+Unicorn Set
+Candy Set
+Pajama Set
+Sailor Set
+Web Set
+Toxic Spider Set
+Royal Spider Set
+Ladybug Set
+Frog Set
+Penguin Set
+Panda Set
+Shark Set
+Tiger Set
+Zebra Set
+Leopard Set
+Cow Set
+Skeleton Set
+Zigzag Set
+Casual Set
+Chill Set
+Sets
+Set
+Wear the whole set
+{n} pieces
+Buy the set for {n}
+Wizard Beard
+White Beard

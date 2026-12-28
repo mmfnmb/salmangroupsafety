@@ -9,7 +9,7 @@ import { t } from './i18n.js';
 //        bottom = pants (to the ankles), shorts
 // patterns (pat): solid, stripes, dots, stars, checks, zigzag, hearts, camo, flames, tiger, spots, diagonal, scales,
 //        panels, fade, space, hero, plaid, bolt, sport
-const PAT = { solid: 0, stripes: 1, dots: 2, stars: 3, checks: 4, zigzag: 5, hearts: 6, camo: 7, flames: 8, tiger: 9, spots: 10, diagonal: 11, scales: 12, panels: 13, fade: 14, space: 15, hero: 16, plaid: 17, bolt: 18, sport: 19, web: 20, belly: 21, rainbow: 22, bands: 23, leopard: 24, lava: 25, waves: 26, ice: 27, tux: 28, bones: 29, panda: 30, stripe: 31, quarters: 38, viking: 39, whiskers: 32, blush: 33, warpaint: 34, starpaint: 35, freckles: 36, heartpaint: 37 };
+const PAT = { solid: 0, stripes: 1, dots: 2, stars: 3, checks: 4, zigzag: 5, hearts: 6, camo: 7, flames: 8, tiger: 9, spots: 10, diagonal: 11, scales: 12, panels: 13, fade: 14, space: 15, hero: 16, plaid: 17, bolt: 18, sport: 19, web: 20, belly: 21, rainbow: 22, bands: 23, leopard: 24, lava: 25, waves: 26, ice: 27, tux: 28, bones: 29, panda: 30, stripe: 31, quarters: 38, viking: 39, santa: 40, whiskers: 32, blush: 33, warpaint: 34, starpaint: 35, freckles: 36, heartpaint: 37 };
 const HK = { hoodie: 0, beanie: 1, band: 2, helmet: 3, mask: 4, paint: 5 };
 const T = (id, name, price, kind, pat, c, o = {}) => ({ id, slot: 'top', suit: true, name, price, kind, pat, c, ...o });
 const B = (id, name, price, kind, pat, c, o = {}) => ({ id, slot: 'bottom', suit: true, name, price, kind, pat, c, ...o });
@@ -30,6 +30,8 @@ export const SKIN_ACCS = [
   H('g-heartpaint', 'face', t('Heart Paint'), 60, 'paint', 'heartpaint', [0xff3f7f, 0, 0], { glow: 0.3 }),
 ];
 export const SUITS = [
+  T('t-santa', t('Santa Coat'), 320, 'long', 'santa', [0xd8202a, 0x16161e, 0xffd23f, 0xffffff], {}),
+  B('p-santa', t('Santa Pants'), 260, 'pants', 'santa', [0xd8202a, 0x16161e, 0], { shoes: 0x16161e }),
   T('t-viking', t('Viking Tunic'), 280, 'long', 'viking', [0x8a3324, 0x4a2a16, 0xe0a83a, 0xe0ccaa], { trim: 0x4a2a16 }),
   B('p-viking', t('Viking Trousers'), 240, 'pants', 'viking', [0x6a5c4c, 0x3a2414, 0], { shoes: 0xd9c4a0 }),
   // the old armours are now real armour you wear (same ids, so anyone who bought them keeps them)
@@ -125,13 +127,98 @@ export const SUITS = [
   B('p-galaxy', t('Galaxy Pants'), 400, 'pants', 'space', [0x1a0a3a, 0xff4fb8, 0xffffff], { glow: 0.55, shoes: 0xff4fb8 }),
   B('p-ladybug', t('Ladybug Shorts'), 120, 'shorts', 'solid', [0x1a1a1a, 0, 0], { shoes: 0xe8202a }),
 ];
-// matching sets: which bottom goes with a top (bots dress in sets, so the crowd looks like a costume party)
-export const SETS = [['t-viking', 'p-viking', 'g-viking', 'g-beard', 'g-vshield'], ['t-sailor', 'p-sailor'], ['t-bee', 'p-bee'], ['t-pjs', 'p-pjs'], ['t-hero', 'p-hero'], ['t-chef', 'p-chef'], ['t-dino', 'p-dino'], ['t-tiger', 'p-tiger'], ['t-cow', 'p-cow'],
-  ['t-camo', 'p-camo'], ['t-flame', 'p-flame'], ['b-iron', 'p-iron'], ['b-gold', 'p-gold'], ['t-space', 'p-space'], ['t-robot', 'p-robot'], ['t-sport', 'p-sport'], ['t-plaid', 'p-plaid'],
-  ['t-candy', 'p-candy'], ['b-ninja', 'p-ninja'], ['t-zig', 'p-zig'], ['t-tee', 'p-jeans'], ['t-hoodie', 'p-jeans'],
-  ['t-web', 'p-web'], ['t-webtox', 'p-webtox'], ['t-webroyal', 'p-webroyal'], ['t-penguin', 'p-penguin'], ['t-panda', 'p-panda'], ['t-shark', 'p-shark'], ['t-frog', 'p-frog'], ['t-leopard', 'p-leopard'],
-  ['t-zebra', 'p-zebra'], ['t-ladybug', 'p-ladybug'], ['t-fire', 'p-fire'], ['t-astro', 'p-astro'], ['t-tux', 'p-tux'], ['t-pirate', 'p-pirate'], ['t-skel', 'p-skel'], ['t-rainbow', 'p-rainbow'],
-  ['t-lava', 'p-lava'], ['t-ice', 'p-ice'], ['t-wave', 'p-wave'], ['t-galaxy', 'p-galaxy']];
+// matching sets: buy them all at once (or the pieces one by one). Bots dress in sets too, so the crowd looks like a costume party.
+export const SETS = [
+  ['t-santa', 'p-santa', 'g-santa', 'g-beardw'],
+  ['t-viking', 'p-viking', 'g-viking', 'g-beard', 'g-vshield'],
+  ['t-bee', 'p-bee', 'g-boppers', 'g-fairy'],
+  ['t-hero', 'p-hero', 'g-mask', 'c-knight'],
+  ['b-ninja', 'p-ninja', 'g-mask2', 'g-sword'],
+  ['b-iron', 'p-iron', 'h-knight', 'k-knight'],
+  ['b-gold', 'p-gold', 'h-crown'],
+  ['t-astro', 'p-astro', 'g-jet'],
+  ['t-space', 'p-space', 'g-halo'],
+  ['t-robot', 'p-robot', 'g-boppers'],
+  ['t-pirate', 'p-pirate', 'g-pirate', 'g-sword'],
+  ['t-tux', 'p-tux', 'g-tophat', 'g-monocle'],
+  ['t-chef', 'p-chef', 'g-chef'],
+  ['t-fire', 'p-fire', 'g-helmet'],
+  ['t-dino', 'p-dino', 'g-spikes'],
+  ['t-plaid', 'p-plaid', 'g-cowboy'],
+  ['t-sport', 'p-sport', 'g-band'],
+  ['t-camo', 'p-camo', 'g-band'],
+  ['t-flame', 'p-flame', 'g-devil'],
+  ['t-lava', 'p-lava', 'g-devil'],
+  ['t-ice', 'p-ice', 'g-goggles'],
+  ['t-wave', 'p-wave', 'g-shell'],
+  ['t-galaxy', 'p-galaxy', 'g-halo'],
+  ['t-rainbow', 'p-rainbow', 'g-unicorn', 'g-angel'],
+  ['t-candy', 'p-candy', 'g-bow'],
+  ['t-pjs', 'p-pjs', 'g-beanie'],
+  ['t-sailor', 'p-sailor'],
+  ['t-web', 'p-web', 'g-mask'],
+  ['t-webtox', 'p-webtox', 'g-bat'],
+  ['t-webroyal', 'p-webroyal', 'h-queen'],
+  ['t-ladybug', 'p-ladybug', 'g-boppers'],
+  ['t-frog', 'p-frog', 'g-goggles'],
+  ['t-penguin', 'p-penguin'],
+  ['t-panda', 'p-panda'],
+  ['t-shark', 'p-shark'],
+  ['t-tiger', 'p-tiger'],
+  ['t-zebra', 'p-zebra'],
+  ['t-leopard', 'p-leopard'],
+  ['t-cow', 'p-cow'],
+  ['t-skel', 'p-skel'],
+  ['t-zig', 'p-zig'],
+  ['t-tee', 'p-jeans', 'g-cap'],
+  ['t-hoodie', 'p-jeans', 'g-phones'],
+];
+export const SET_NAMES = {
+  't-santa': t('Santa Set'),
+  't-viking': t('Viking Set'),
+  't-bee': t('Bee Set'),
+  't-hero': t('Hero Set'),
+  'b-ninja': t('Ninja Set'),
+  'b-iron': t('Knight Set'),
+  'b-gold': t('Golden King Set'),
+  't-astro': t('Astronaut Set'),
+  't-space': t('Space Set'),
+  't-robot': t('Robot Set'),
+  't-pirate': t('Pirate Set'),
+  't-tux': t('Fancy Set'),
+  't-chef': t('Chef Set'),
+  't-fire': t('Firefighter Set'),
+  't-dino': t('Dino Set'),
+  't-plaid': t('Cowboy Set'),
+  't-sport': t('Sport Set'),
+  't-camo': t('Explorer Set'),
+  't-flame': t('Fire Set'),
+  't-lava': t('Lava Set'),
+  't-ice': t('Ice Set'),
+  't-wave': t('Ocean Set'),
+  't-galaxy': t('Galaxy Set'),
+  't-rainbow': t('Unicorn Set'),
+  't-candy': t('Candy Set'),
+  't-pjs': t('Pajama Set'),
+  't-sailor': t('Sailor Set'),
+  't-web': t('Web Set'),
+  't-webtox': t('Toxic Spider Set'),
+  't-webroyal': t('Royal Spider Set'),
+  't-ladybug': t('Ladybug Set'),
+  't-frog': t('Frog Set'),
+  't-penguin': t('Penguin Set'),
+  't-panda': t('Panda Set'),
+  't-shark': t('Shark Set'),
+  't-tiger': t('Tiger Set'),
+  't-zebra': t('Zebra Set'),
+  't-leopard': t('Leopard Set'),
+  't-cow': t('Cow Set'),
+  't-skel': t('Skeleton Set'),
+  't-zig': t('Zigzag Set'),
+  't-tee': t('Casual Set'),
+  't-hoodie': t('Chill Set'),
+};
+
 
 // ---------------------------------------------------------------- the shell geometry
 // Bolt's mesh units are tiny (the body is about 0.018 tall); q = rest position * 1000 below.
@@ -149,7 +236,7 @@ function shellGeo(key, srcs, part, kind, cut = 27.3) {
   const keep = (zone, x, y, z) => {
     const q = [x * 1000, y * 1000, z * 1000];
     if (part === 'head') return zone === 2 && (kind === 'beanie' ? q[2] > cut - 1.8 : kind === 'band' ? Math.abs(q[2] - 27.8) < 2.6 : true);
-    if (part === 'face') return kind === 'paint' ? zone === 4 : q[2] > 18.5 && q[2] < 27.5;
+    if (part === 'face') return kind === 'paint' ? zone === 4 : q[2] > 18.5 && q[2] < 27.5 && (zone === 4 || q[1] < -3.0);
     if (part === 'top') { if (zone === 0) return q[2] > WAIST - 1.2; if (zone === 1) return sl > 0 && Math.abs(q[0]) < sl + 1.2; if (zone === 2) return kind === 'hoodie'; return false; }
     if (zone === 0) return q[2] < WAIST + 2 && q[2] > lo - 1.2; if (zone === 3) return true; return false;
   };
@@ -238,6 +325,9 @@ vec3 suitCol(vec3 q, vec3 n){
   else if (P == 39) { c = sC1; vec3 fur = sC4 * (0.82 + 0.3 * sN(q * 2.2)) ;
     if (sTop > 0.5) { if (vZone < 0.5 && abs(q.z - 10.0) < 0.75) c = (q.y < -2.0 && abs(q.x) < 1.2) ? sC3 : sC2; if ((vZone < 0.5 && q.z > 15.0) || (vZone > 0.5 && vZone < 1.5 && abs(q.x) < 5.6)) c = fur; }
     else { float s1 = fract(q.z * 0.75 + ang * 1.1), s2 = fract(q.z * 0.75 - ang * 1.1); if (q.z < 4.8 && (s1 < 0.13 || s2 < 0.13)) c = sC2; } }
+  else if (P == 40) { c = sC1; vec3 fur = sC4 * (0.88 + 0.14 * sN(q * 2.6));
+    if (sTop > 0.5) { if (vZone < 0.5 && abs(q.z - 10.1) < 0.7) c = (q.y < -2.0 && abs(q.x) < 1.25) ? sC3 : sC2; else if (vZone < 0.5 && q.y < -1.0 && abs(q.x) < 0.95) c = fur; if ((vZone < 0.5 && q.z < ${(WAIST + 0.9).toFixed(1)}) || (vZone > 0.5 && vZone < 1.5 && abs(q.x) > sSl - 1.1)) c = fur; }
+    else { if (q.z < 3.3) c = sC2; } }
   else if (P == 30) { c = vZone > 0.5 && vZone < 1.5 ? sC2 : sC1; if (vZone > 1.5 && vZone < 2.5 && q.z > 30.0) c = sC2; }
   return c;
 }
@@ -247,7 +337,7 @@ float paintA(vec3 q){ int P = int(sPat + 0.5); vec2 f = vec2(abs(q.x), q.z); flo
   if (P == 32) { for (int k = 0; k < 3; k++) { float o = float(k) - 1.0; a = max(a, step(sSeg(f, vec2(3.6, 19.0 + o * 0.25), vec2(7.6, 19.0 + o * 1.0)), 0.16)); } }
   else if (P == 33) a = 1.0 - smoothstep(0.9, 1.5, length(f - vec2(5.6, 19.0)));
   else if (P == 34) a = step(abs(f.y - 19.3), 0.32) * step(3.4, f.x) * step(f.x, 7.4) + step(abs(f.y - 18.2), 0.32) * step(3.9, f.x) * step(f.x, 7.0);
-  else if (P == 35) { a = step(sStar((f - vec2(7.4, 25.8)) / 1.7, 0.55, 0.45), 0.0) + step(sStar((f - vec2(3.0, 18.6)) / 1.3, 0.55, 0.45), 0.0) + step(sStar((f - vec2(6.8, 18.2)) / 1.2, 0.55, 0.45), 0.0); }
+  else if (P == 35) { a = step(sStar((f - vec2(7.3, 25.9)) / 2.0, 0.55, 0.45), 0.0) + step(sStar((f - vec2(2.9, 18.5)) / 1.6, 0.55, 0.45), 0.0) + step(sStar((f - vec2(6.7, 18.1)) / 1.5, 0.55, 0.45), 0.0); }
   else if (P == 36) { vec2 g = floor(f / 0.75); float h = sH(vec3(g, 3.0)); a = step(0.72, h) * step(length(fract(f / 0.75) - 0.5), 0.3) * (1.0 - smoothstep(1.8, 2.6, length(f - vec2(5.2, 19.3)))); }
   else if (P == 37) a = q.x < 0.0 ? step(sHeart((vec2(-q.x, q.z) - vec2(5.4, 17.9)) / 1.55), 0.0) : 0.0;
   return clamp(a, 0.0, 1.0); }`;
@@ -270,8 +360,8 @@ function suitMat(it) {
   else if (vZone < 2.5) { if (sHK < 0.5) { if (vQ.y < -1.2 && length(vec2(vQ.x / 8.6, (z - 21.4) / 7.3)) < 1.0) discard; }
     else if (sHK < 1.5) { if (z < sCut) discard; } else if (sHK < 2.5) { if (abs(z - 27.8) > 1.05) discard; }
     else if (sHK < 3.5) { if (vQ.y < -1.2 && length(vec2(vQ.x / 7.9, (z - 21.6) / 6.3)) < 1.0) discard; }
-    else { if (z < 20.6 || z > 25.6) discard; } }
-  else if (vZone > 3.5) { if (sHK < 4.5) { if (z < 20.6 || z > 25.6 || length(vec2((ax - 5.35) / 1.5, (z - 22.7) / 2.8)) < 1.0) discard; } else if (paintA(vQ) < 0.5) discard; } }`)
+    else { if (z < 19.7 || z > 26.4 || vQ.y > -4.2) discard; } }
+  else if (vZone > 3.5) { if (sHK < 4.5) { if (z < 19.7 || z > 26.4 || length(vec2((ax - 5.15) / 1.15, (z - 22.7) / 2.5)) < 1.0) discard; } else if (paintA(vQ) < 0.5) discard; } }`)
       .replace('#include <color_fragment>', `#include <color_fragment>
 { vec3 c = suitCol(vQ, normalize(vQN)); float z = vQ.z, ax = abs(vQ.x); float trim = 0.0;
   if (vZone < 0.5) trim = sTop > 0.5 ? step(z, ${(WAIST + 0.7).toFixed(1)}) : step(z, sLo + 0.55);

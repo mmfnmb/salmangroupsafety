@@ -3,10 +3,11 @@
 // Builders work in Bolt's body space turned so that y is up and z is the front (units: 1/1000 of the mesh).
 // Landmarks: top of the head (0, 29.5, 0) (its horns are separate), head side x 9.3 at y 21, front 7.5, back 7.4;
 // eyes (±5.4, 22.7, 7.0); ears start at (±5.5, 27.4, -0.3); back of the body z -4.4 at y 12; hips back (0, 6.5, -4.0).
-import { THREE } from './core.js';
+import { THREE, BD } from './core.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { t } from './i18n.js';
 import { suitMesh } from './suits.js';
+import { BEARD_POS, BEARD_IDX } from './beard-data.js';
 
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 const place = (g, p = [0, 0, 0], r = [0, 0, 0], s = [1, 1, 1]) => g.applyMatrix4(new THREE.Matrix4().compose(V3(...p), new THREE.Quaternion().setFromEuler(new THREE.Euler(...r)), V3(...(Array.isArray(s) ? s : [s, s, s]))));
@@ -27,6 +28,20 @@ function bend(g, f) { const p = g.attributes.position; for (let i = 0; i < p.cou
 const both = (g, c, o) => [P(g, c, o), P(mirror(g), c, o)];
 // a part: geometry + colour (or a colour function of the position) + glow + shine (metal)
 function P(geo, color, o = {}) { return { geo, color, glow: o.glow || 0, shine: o.shine || 0 }; }
+// the real beard (cut from a CC0 model), moved from that character's head onto Bolt's bigger head.
+// Both sides of every triangle are kept, so it looks solid from below and from the sides.
+function beardGeo(o = {}) {
+  const b64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0)).buffer;
+  const P = new Int16Array(b64(BEARD_POS)), I = new Uint16Array(b64(BEARD_IDX));
+  const { sx = 1.08, drop = -0.7, long = 1.55, out = 1.1, wide = 1.0 } = o;
+  const top = 21.2 + (0.029 / 0.178) * 8.3 - drop;
+  const map = (k) => { const x = P[k * 3] / 1e4, y = P[k * 3 + 1] / 1e4 + 1.6, z = P[k * 3 + 2] / 1e4;
+    let Y = 21.2 + ((y - 1.648) / 0.178) * 8.3 - drop; Y = top - (top - Y) * long;
+    return [(x / 0.107) * 9.3 * sx * wide, Y, ((z - 0.056) / 0.118) * 7.5 + out]; };
+  const pos = [];
+  for (let i = 0; i < I.length; i += 3) { const a = map(I[i]), b = map(I[i + 1]), c = map(I[i + 2]); pos.push(...a, ...b, ...c, ...a, ...c, ...b); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals(); return g;
+}
 const CAP = (theta = 1.02, sx = 10.1, sy = 9.3, sz = 9.0) => place(sph(1, 28, 14, 0, theta), [0, 21.2, 0.4], [0, 0, 0], [sx, sy, sz]);
 
 const HEAD = 'Head', BACK = 'Torso', HIPS = 'Hips';
@@ -44,7 +59,7 @@ export const GEAR = [
   G('g-viking', 'head', t('Viking Helmet'), 220, HEAD, () => {
     const horn = bend(place(cone(1.45, 7.5, 14, 8), [0, 3.75, 0]), (x, y) => [((y / 7.5) ** 2) * 3.2, 0, 0]);
     place(horn, [8.0, 26.4, 0.2], [0, 0, -0.6]);
-    return [...both(horn, 0xfff1dc), P(place(box(1.3, 4.6, 0.6), [0, 24.2, 8.15], [-0.08, 0, 0]), 0x8a92a0, { shine: 0.8 })]; }, { noEars: true, cap: { cut: 25.4, pat: 'solid', c: [0x9aa4b4, 0, 0], trim: 0x9a7a3a, metal: 0.8, rough: 0.3 } }),
+    return [...both(horn, 0xfff1dc), P(place(box(1.4, 2.6, 0.5), [0, 25.0, 8.2], [-0.12, 0, 0]), 0xb7bfcc, { shine: 0.8 })]; }, { noEars: true, cap: { cut: 25.4, pat: 'solid', c: [0x9aa4b4, 0, 0], trim: 0x9a7a3a, metal: 0.8, rough: 0.3 } }),
   G('g-unicorn', 'head', t('Unicorn Horn'), 260, HEAD, () => [P(place(cone(1.25, 7.5, 16, 10), [0, 31.6, 4.4], [0.5, 0, 0]), (x, y, z) => (Math.sin(y * 2.6 + Math.atan2(x, z - 4.4)) > 0 ? 0xffd6f2 : 0xb8e8ff), { glow: 0.25 })]),
   G('g-flowers', 'head', t('Flower Crown'), 140, HEAD, () => {
     const out = [P(place(tor(7.4, 0.32, Math.PI * 2, 40), [0, 27.2, 1.2], [Math.PI / 2 - 0.08, 0, 0], [1, 0.8, 1]), 0x3fa04a)];
@@ -68,23 +83,24 @@ export const GEAR = [
   G('g-round', 'face', t('Round Glasses'), 80, HEAD, () => [...both(place(tor(2.35, 0.32, Math.PI * 2, 28), [5.4, 22.7, 8.0], [0, 0, 0], [1, 1.2, 1]), 0x1a1a24), P(seg([-3.1, 23.6, 8.4], [3.1, 23.6, 8.4], 0.28), 0x1a1a24), ...both(seg([7.7, 23.4, 7.3], [9.6, 23.6, -0.6], 0.26), 0x1a1a24)]),
   G('g-hearts', 'face', t('Heart Glasses'), 120, HEAD, () => { const h = place(ext(heartPts(2.9), 0.5, 0.2), [5.4, 22.4, 8.1]); return [...both(h, 0xff3f7f, { glow: 0.2 }), P(seg([-3.1, 23.6, 8.4], [3.1, 23.6, 8.4], 0.28), 0xff3f7f), ...both(seg([7.9, 23.4, 7.3], [9.6, 23.6, -0.6], 0.26), 0xff3f7f)]; }),
   G('g-stars', 'face', t('Star Glasses'), 140, HEAD, () => { const s = place(ext(starPts(3.2, 1.5), 0.5, 0.2), [5.4, 22.7, 8.1]); return [...both(s, 0xffd23f, { shine: 0.9, glow: 0.15 }), P(seg([-3.1, 23.6, 8.4], [3.1, 23.6, 8.4], 0.28), 0xffd23f, { shine: 0.9 }), ...both(seg([7.9, 23.4, 7.3], [9.6, 23.6, -0.6], 0.26), 0xffd23f, { shine: 0.9 })]; }),
-  G('g-goggles', 'face', t('Ski Goggles'), 160, HEAD, () => [P(bend(place(box(15.6, 5.6, 1.3, 1), [0, 22.8, 8.3]), (x) => [0, 0, -(x * x) / 30]), 0xff8a1f, { glow: 0.35, shine: 0.4 }), P(place(tor(9.6, 0.45, Math.PI * 2, 40), [0, 22.8, 0.2], [Math.PI / 2, 0, 0], [1, 0.84, 1]), 0x1a1a24)]),
+  G('g-goggles', 'face', t('Ski Goggles'), 160, HEAD, () => [P(bend(place(new THREE.BoxGeometry(13.6, 3.6, 1.0, 16, 1, 1), [0, 27.7, 7.6], [-0.42, 0, 0]), (x) => [0, 0, -(x * x) / 22]), 0xff8a1f, { glow: 0.35, shine: 0.4 }), P(bend(place(new THREE.BoxGeometry(14.4, 4.3, 0.7, 16, 1, 1), [0, 27.7, 7.1], [-0.42, 0, 0]), (x) => [0, 0, -(x * x) / 22]), 0x1a1a24), P(place(tor(7.5, 0.42, Math.PI, 32), [0, 27.6, 1.0], [-Math.PI / 2, 0, 0], [1, 0.8, 1]), 0x1a1a24)]),
   G('g-monocle', 'face', t('Monocle'), 110, HEAD, () => [P(place(tor(2.4, 0.3, Math.PI * 2, 28), [5.4, 22.7, 8.0], [0, 0, 0], [1, 1.15, 1]), 0xffd23f, { shine: 1 }), P(seg([7.6, 21.0, 7.6], [8.6, 16.5, 6.4], 0.12), 0xffd23f, { shine: 1 })]),
   G('g-stache', 'face', t('Mustache'), 70, HEAD, () => [...both(place(sph(1, 12, 8), [2.2, 18.9, 8.15], [0, 0, -0.32], [2.5, 0.95, 0.9]), 0x4a2a16), ...both(place(sph(0.85, 10, 8), [4.4, 19.6, 7.75]), 0x4a2a16)]),
-  G('g-beard', 'face', t('Viking Beard'), 180, HEAD, () => { const c = 0xd8641c; const out = [P(place(sph(1, 16, 12), [0, 16.4, 6.6], [0.25, 0, 0], [5.4, 3.4, 2.6]), c), ...both(place(sph(1, 12, 8), [2.4, 18.7, 8.0], [0, 0, -0.35], [2.6, 0.9, 0.9]), c)];
-    for (const x of [-2.2, 2.2]) { out.push(P(place(cyl(0.8, 0.55, 4.2, 10), [x, 12.6, 7.4], [0.2, 0, 0]), c), P(place(tor(0.75, 0.25, Math.PI * 2, 14), [x, 11.2, 7.1], [Math.PI / 2 + 0.2, 0, 0]), 0xe0a83a, { shine: 0.9 })); }
-    return out; }),
+  G('g-beard', 'face', t('Viking Beard'), 180, HEAD, () => [P(beardGeo(), (x, y) => (Math.sin(x * 2.3 + y * 0.4) > 0.55 ? 0xb8501a : y < 14.5 ? 0xe07a2a : 0xd8641c))]),
+  G('g-beardw', 'face', t('White Beard'), 200, HEAD, () => [P(beardGeo({ long: 2.2, drop: -0.5 }), (x, y) => (Math.sin(x * 2.3 + y * 0.4) > 0.55 ? 0xcfd6e0 : 0xf4f6fa))]),
   G('g-nose', 'face', t('Clown Nose'), 60, HEAD, () => [P(place(sph(1.6, 16, 12), [0, 20.6, 8.6]), 0xe8202a, { shine: 0.2, glow: 0.1 })]),
   // ---- on the back
   G('g-angel', 'back', t('Angel Wings'), 400, BACK, () => { const out = []; [[0, 0], [1, 0.42], [2, 0.84]].forEach(([k, a]) => { const g = place(sph(1, 14, 10), [3.6 + k * 1.6, 15.2 - k * 1.6, -5.3 - k * 0.5], [0.35, -0.25, -0.75 + a], [1.9, 5.6, 0.55]); out.push(...both(g, 0xffffff, { glow: 0.18 })); }); return out; }),
-  G('g-butterfly', 'back', t('Butterfly Wings'), 320, BACK, () => { const col = (x, y, z) => { const r = Math.hypot(Math.abs(x) - 5.0, y - 14.8); return r > 3.9 && y > 12.8 ? 0x1a1a24 : (Math.abs(x) - 5.6) ** 2 + (y - 16.2) ** 2 < 0.8 ? 0xffffff : y < 12.8 ? 0xffb03a : 0xff7a1f; };
-    return [...both(place(sph(1, 16, 10), [5.0, 14.8, -5.6], [0.25, -0.35, -0.35], [4.6, 3.9, 0.35]), col), ...both(place(sph(1, 16, 10), [3.6, 10.8, -5.2], [0.25, -0.35, 0.45], [3.2, 2.6, 0.35]), col)]; }),
+  G('g-butterfly', 'back', t('Butterfly Wings'), 320, BACK, () => {
+    const up = (x, y) => { const e = ((Math.abs(x) - 5.0) / 4.6) ** 2 + ((y - 14.8) / 3.9) ** 2; return e > 0.62 ? 0x1a1a24 : ((Math.abs(x) - 6.6) / 0.9) ** 2 + ((y - 16.4) / 0.9) ** 2 < 1 ? 0xffffff : e < 0.2 ? 0xffc23a : 0xff7a1f; };
+    const lo = (x, y) => { const e = ((Math.abs(x) - 3.6) / 3.2) ** 2 + ((y - 10.8) / 2.6) ** 2; return e > 0.6 ? 0x1a1a24 : e < 0.25 ? 0xffd23f : 0xff9a1f; };
+    return [...both(place(sph(1, 20, 12), [5.0, 14.8, -5.6], [0.25, -0.35, -0.35], [4.6, 3.9, 0.16]), up), ...both(place(sph(1, 20, 12), [3.6, 10.8, -5.2], [0.25, -0.35, 0.45], [3.2, 2.6, 0.16]), lo)]; }),
   G('g-fairy', 'back', t('Fairy Wings'), 360, BACK, () => [...both(place(sph(1, 16, 10), [4.6, 15.6, -5.5], [0.3, -0.35, -0.55], [2.6, 5.0, 0.25]), 0x9fe8ff, { glow: 0.9 }), ...both(place(sph(1, 16, 10), [3.6, 10.6, -5.2], [0.3, -0.35, 0.7], [1.8, 3.2, 0.25]), 0xd6b8ff, { glow: 0.9 })]),
-  G('g-bat', 'back', t('Bat Wings'), 300, BACK, () => { const sh = place(ext([[0, 0], [3, 3.6], [7.5, 5.2], [10.2, 3.4], [9.2, 1.2], [7.6, 1.8], [6.6, -0.6], [4.8, 0.6], [3.6, -1.6], [2.2, -0.4]], 0.35, 0.15), [1.8, 13.4, -5.0], [0.25, -0.4, 0.1]); return both(sh, 0x5a2a8a, { glow: 0.12 }); }),
+  G('g-bat', 'back', t('Bat Wings'), 300, BACK, () => { const sh = place(ext([[0, 0], [3, 3.6], [7.5, 5.2], [10.2, 3.4], [9.2, 1.2], [7.6, 1.8], [6.6, -0.6], [4.8, 0.6], [3.6, -1.6], [2.2, -0.4]], 0.35, 0.15), [1.8, 13.4, -5.0], [0.25, -0.4, -0.3]); return both(sh, 0x5a2a8a, { glow: 0.12 }); }),
   G('g-jet', 'back', t('Jetpack'), 450, BACK, () => { const out = []; for (const s of [1, -1]) { out.push(P(place(cyl(1.75, 1.75, 6.4, 18), [s * 1.95, 12.6, -6.4]), 0xc8d0dc, { shine: 0.8 }), P(place(cone(1.75, 2.0, 18), [s * 1.95, 16.8, -6.4]), 0xe8303a), P(place(cyl(0.95, 1.25, 1.1, 14), [s * 1.95, 8.9, -6.4]), 0x333840, { shine: 0.5 }), P(place(cone(0.9, 2.6, 12), [s * 1.95, 7.1, -6.4], [Math.PI, 0, 0]), 0xffb03a, { glow: 1.6 })); } out.push(P(place(box(2.4, 5, 1.8), [0, 12.6, -5.2]), 0x4a5260, { shine: 0.4 })); return out; }, { fx: 'jet' }),
   G('g-foxtail', 'back', t('Fox Tail'), 220, HIPS, () => { const out = []; for (let i = 0; i < 8; i++) { const u = i / 7, y = 6.2 + 7 * u ** 1.4, z = -4.2 - 5.4 * Math.sin(u * 1.6), r = 1.1 + 1.9 * Math.sin(Math.PI * Math.min(1, u * 0.9 + 0.12)); out.push(P(place(sph(r, 12, 10), [0, y, z]), u > 0.82 ? 0xffffff : 0xff7a1f)); } return out; }),
-  G('g-spikes', 'back', t('Dino Spikes'), 200, BACK, () => { const out = []; [[16.6, -3.6, 1.0], [14.0, -4.3, 1.3], [11.2, -4.6, 1.45], [8.4, -4.4, 1.3], [5.8, -3.9, 1.0]].forEach(([y, z, s], i) => out.push(P(place(cone(1.05 * s, 2.6 * s, 4), [0, y, z - 0.9 * s], [-1.35, Math.PI / 4, 0], [1, 1, 0.55]), i % 2 ? 0xffb03a : 0xffd23f))); return out; }),
-  G('g-shell', 'back', t('Turtle Shell'), 260, BACK, () => [P(place(sph(1, 20, 12, 0, Math.PI / 2), [0, 11.6, -4.0], [-Math.PI / 2, 0, 0], [6.0, 2.9, 6.6]), (x, y) => { const q = Math.round(x / 2.6), w = Math.round((y - 11.6 + (q % 2) * 1.3) / 2.6); return (Math.hypot(x - q * 2.6, y - 11.6 - w * 2.6 + (q % 2) * 1.3) > 1.15) ? 0x2a6a2a : 0x5aaa3a; }), P(place(tor(6.0, 0.45, Math.PI * 2, 32), [0, 11.6, -4.1], [0, 0, 0], [1, 1.1, 1]), 0xc8a24a)]),
+  G('g-spikes', 'back', t('Dino Spikes'), 200, BACK, () => { const out = []; [[12.2, -4.5, 1.55], [9.7, -4.7, 1.9], [7.2, -4.5, 1.75], [4.9, -4.0, 1.35]].forEach(([y, z, s], i) => out.push(P(place(cone(1.05 * s, 2.6 * s, 4), [0, y, z - 0.9 * s], [-1.35, Math.PI / 4, 0], [1, 1, 0.55]), i % 2 ? 0xffb03a : 0xffd23f))); return out; }),
+  G('g-shell', 'back', t('Turtle Shell'), 260, BACK, () => [P(place(sph(1, 20, 12, 0, Math.PI / 2), [0, 8.4, -4.1], [-Math.PI / 2, 0, 0], [6.7, 3.4, 4.3]), (x, y) => { const q = Math.round(x / 2.6), w = Math.round((y - 8.4 + (q % 2) * 1.3) / 2.6); return (Math.hypot(x - q * 2.6, y - 8.4 - w * 2.6 + (q % 2) * 1.3) > 1.15) ? 0x2a6a2a : 0x5aaa3a; }), P(place(tor(6.7, 0.5, Math.PI * 2, 32), [0, 8.4, -4.2], [0, 0, 0], [1, 0.64, 1]), 0xc8a24a)]),
   G('g-balloon', 'back', t('Balloon'), 90, BACK, () => [P(seg([1.4, 14.5, -4.6], [4.2, 33, -9.4], 0.08), 0xeeeeee), P(place(sph(3.2, 18, 14), [4.4, 36.2, -9.9], [0, 0, 0], [1, 1.16, 1]), 0xff3f6a, { shine: 0.25, glow: 0.12 }), P(place(cone(0.6, 0.9, 8), [4.25, 32.6, -9.5], [Math.PI, 0, 0]), 0xff3f6a)], { bob: true }),
   G('g-vshield', 'back', t('Viking Shield'), 240, BACK, () => [P(place(cyl(7.2, 7.2, 0.9, 32), [0, 12.0, -6.0], [Math.PI / 2, 0, 0]), (x, y) => (Math.atan2(x, y - 12.0) % (Math.PI / 2) + Math.PI / 2) % (Math.PI / 2) < Math.PI / 4 ? 0xd8261c : 0xf4ead0),
     P(place(tor(7.2, 0.45, Math.PI * 2, 36), [0, 12.0, -6.0]), 0x8a6a3a, { shine: 0.5 }), P(place(sph(1.6, 14, 10, 0, Math.PI / 2), [0, 12.0, -6.4], [-Math.PI / 2, 0, 0]), 0xe0a83a, { shine: 0.9 })]),
@@ -92,10 +108,12 @@ export const GEAR = [
 ];
 
 // back things are drawn bigger than the body so they show around Bolt's big head: [size, around this point]
-const GROW = { 'g-angel': [1.9, [0, 13.2, -4.6]], 'g-butterfly': [1.8, [0, 13.0, -4.6]], 'g-fairy': [1.9, [0, 13.0, -4.6]], 'g-bat': [1.75, [0, 13.4, -4.6]], 'g-jet': [1.25, [0, 12.5, -4.6]],
-  'g-foxtail': [1.45, [0, 6.2, -4.0]], 'g-spikes': [1.35, [0, 11.0, -4.2]], 'g-shell': [1.12, [0, 11.6, -4.2]], 'g-sword': [1.3, [0, 13.0, -4.8]] };
+const GROW = { 'g-angel': [1.9, [0, 13.2, -4.6], [0, 0, -0.4], 0.35], 'g-butterfly': [1.8, [0, 13.0, -4.6], [0, 0, -0.3], 0.25], 'g-fairy': [1.9, [0, 13.0, -4.6], [0, 0, -0.3], 0.25],
+  'g-bat': [1.75, [0, 13.4, -4.6], [0, 0, 0], 0.15], 'g-jet': [1.25, [0, 12.5, -4.6], [0, -1, -0.8]], 'g-vshield': [1, [0, 12.0, -6.0], [0, -1.6, -1.4], 0.22],
+  'g-foxtail': [1.45, [0, 6.2, -4.0]], 'g-sword': [1.3, [0, 13.0, -4.8]] };
 // ---------------------------------------------------------------- one mesh per item, bound to one bone
 const geoCache = new Map();
+BD.gearCache = geoCache; BD.GROW = GROW;
 const TO_REST = new THREE.Matrix4().makeRotationX(Math.PI / 2).premultiply(new THREE.Matrix4().makeScale(0.001, 0.001, 0.001));
 function gearGeo(it, boneIdx) {
   const key = it.id + ':' + boneIdx; if (geoCache.has(key)) return geoCache.get(key);
@@ -110,7 +128,8 @@ function gearGeo(it, boneIdx) {
     list.push(g);
   }
   const g = mergeGeometries(list);
-  const gr = it.grow || GROW[it.id]; if (gr) { const [k, c] = gr; g.translate(-c[0], -c[1], -c[2]); g.scale(k, k, k); g.translate(c[0], c[1], c[2]); }
+  // grow around a point, lean back (so the top of wings clears the big head), then shift
+  const gr = it.grow || GROW[it.id]; if (gr) { const [k, c, o = [0, 0, 0], lean = 0] = gr; g.translate(-c[0], -c[1], -c[2]); g.scale(k, k, k); if (lean) g.rotateX(-lean); g.translate(c[0] + o[0], c[1] + o[1], c[2] + o[2]); }
   g.applyMatrix4(TO_REST);
   const n = g.attributes.position.count, si = new Uint16Array(n * 4), sw = new Float32Array(n * 4);
   for (let i = 0; i < n; i++) { si[i * 4] = boneIdx; sw[i * 4] = 1; }

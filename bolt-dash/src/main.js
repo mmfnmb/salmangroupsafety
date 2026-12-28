@@ -5,7 +5,7 @@ import { vfxUpdate, vfxClear } from './vfx.js';
 import { ann } from './announcer.js';
 import { makeBody, loadChars, charsReady, kkBoneFix, TIER, CHAR } from './chars.js';
 import { t, LANG, LANGS, setLang, translateDom } from './i18n.js';
-import { ITEMS, ITEM, CATS, SKINS, BATS, THUMB, computeBoneFix, dress, randomEquip, makeThumbs, holdItem, skinFx, updateGold, makePet } from './cosmetics.js';
+import { ITEMS, ITEM, CATS, SKINS, BATS, THUMB, computeBoneFix, dress, randomEquip, makeThumbs, holdItem, skinFx, updateGold, makePet , SET_ITEMS, owns, wears } from './cosmetics.js';
 import { Runner, think } from './runner.js';
 import { MODES, MODE_LIST } from './modes.js';
 import { cardOvr, cardTier } from './sports.js';
@@ -686,6 +686,7 @@ function lockerList() {
   if (locker.mode === 'shop') return dealsToday();
   if (locker.cat === 'rare') return ITEMS.filter((i) => i.rare && (!i.secret || save.owned.includes(i.id)));
   if (locker.cat === 'skin') return ITEMS.filter((i) => i.slot === 'skin' && !i.rare && !i.hidden);
+  if (locker.cat === 'set') return SET_ITEMS;
   return ITEMS.filter((i) => i.slot === locker.cat);
 }
 function renderLocker() {
@@ -697,10 +698,10 @@ function renderLocker() {
   const list = lockerList();
   if (locker.cat === 'form' && !isShop) { $('grid').innerHTML = formCards(); $('batInfo').hidden = true; $('buybar').hidden = true; return; }
   $('grid').innerHTML = !list.length ? `<p class="empty">${t('You bought everything! Come back tomorrow for new deals.')}</p>` : list.map((it) => {
-    const owned = save.owned.includes(it.id), on = save.equip[it.slot] === it.id;
+    const owned = owns(it), on = wears(it);
     const tag = on ? `<span class="tag on">${t('Wearing')}</span>` : owned ? `<span class="tag own">${t('Owned')}</span>` : `<span class="tag">${icon('coin')}${it.price.toLocaleString('en')}</span>`;
     const rt = it.rare || (it.tier ? TIER()[it.tier] : '');
-    return `<button class="item${on ? ' on' : ''}${locker.preview === it.id ? ' sel' : ''}${it.tier ? ' t' + it.tier : ''}" data-id="${it.id}">${rt ? `<span class="rtag">${rt}</span>` : ''}<img alt="" src="${THUMB[it.id] || ''}"><span>${it.name}</span>${tag}</button>`;
+    return `<button class="item${on ? ' on' : ''}${locker.preview === it.id ? ' sel' : ''}${it.tier ? ' t' + it.tier : ''}${it.set ? ' set' : ''}" data-id="${it.id}">${it.set ? `<span class="rtag">${t('{n} pieces', { n: it.set.length })}</span>` : rt ? `<span class="rtag">${rt}</span>` : ''}<img alt="" src="${THUMB[it.id] || ''}"><span>${it.name}</span>${tag}</button>`;
   }).join('');
   const focus = ITEM[locker.preview] || (locker.cat === 'bat' && !isShop ? ITEM[save.equip.bat] : null) || (locker.cat === 'char' && !isShop ? ITEM[save.equip.char] : null);
   $('batInfo').hidden = !(focus && (focus.slot === 'bat' || focus.rare));
@@ -709,7 +710,7 @@ function renderLocker() {
   else if (focus?.rare) $('batInfo').innerHTML = `<b>${focus.name} · ${focus.rare}</b><span>${{ gold: t('The ground turns gold behind you as you run'), void: t('A black hole swirls around you'), lava: t('Fire sparks fly off you'), galaxy: t('Stars twinkle around you'), crystal: t('Shiny and clear like a diamond'), rainbow: t('Your body is painted in big rainbow bands'), ice: t('Snowflakes drift down around you'), shadow: t('Dark wisps follow you and your eyes glow'), forest: t('Leaves fall around you'), candy: t('Sweet sparkles in every colour'), chrome: t('A shiny mirror body'), sand: t('A little desert dust follows your steps'), ocean: t('Bubbles rise around you'), bolt: t('Gold and black hole together: the exclusive character') }[focus.fx] || ''}</span>`;
   const p = locker.preview && ITEM[locker.preview];
   $('buybar').hidden = !p;
-  if (p) { $('buyName').textContent = p.desc && p.slot === 'back' ? p.name + ' · ' + p.desc : p.name; const can = save.coins >= p.price && !p.secret; $('buyBtn').disabled = !can; $('buyBtn').textContent = p.secret ? t('Code only') : can ? t('Buy for {n}', { n: p.price.toLocaleString('en') }) : t('Need {n} more', { n: (p.price - save.coins).toLocaleString('en') }); }
+  if (p) { $('buyName').textContent = p.set ? p.name + ' · ' + p.set.map((id) => ITEM[id].name).join(' + ') : p.desc && p.slot === 'back' ? p.name + ' · ' + p.desc : p.name; const can = save.coins >= p.price && !p.secret; $('buyBtn').disabled = !can; $('buyBtn').textContent = p.secret ? t('Code only') : can ? t('Buy for {n}', { n: p.price.toLocaleString('en') }) : t('Need {n} more', { n: (p.price - save.coins).toLocaleString('en') }); }
 }
 // Bolt's three forms: ears (normal), horns (+2% speed, level 20) and horns + ears (+3% speed, level 35)
 const FORMS = [['ears', 'Ears', 0, 0], ['horns', 'Horns', 20, 2], ['both', 'Horns + Ears', 35, 3]];
@@ -735,21 +736,23 @@ function pickForm(e) {
 }
 $('formPick').addEventListener('click', pickForm);
 $('grid').addEventListener('click', (e) => { if (e.target.closest('[data-form]')) pickForm(e); });
-function heroPreview() { const e = {}; if (locker.preview) { const p = ITEM[locker.preview]; e[p.slot] = p.id; } heroDress(e); }
+function heroPreview() { const e = {}; if (locker.preview) { const p = ITEM[locker.preview]; if (p.set) for (const id of p.set) e[ITEM[id].slot] = id; else e[p.slot] = p.id; } heroDress(e); }
 $('cats').addEventListener('click', (e) => { const b = e.target.closest('[data-cat]'); if (!b) return; sfx.click(); locker.cat = b.dataset.cat; locker.preview = null; heroPreview(); renderLocker(); });
 $('grid').addEventListener('click', (e) => {
   const b = e.target.closest('[data-id]'); if (!b) return;
   const it = ITEM[b.dataset.id]; sfx.click();
-  if (save.owned.includes(it.id)) {
+  if (owns(it)) {
     locker.preview = null;
-    if (!['skin', 'bat'].includes(it.slot) && save.equip[it.slot] === it.id) delete save.equip[it.slot]; else save.equip[it.slot] = it.id;
+    if (it.set) { const on = wears(it); for (const id of it.set) { const sl = ITEM[id].slot; if (on) delete save.equip[sl]; else save.equip[sl] = id; } }
+    else if (!['skin', 'bat'].includes(it.slot) && save.equip[it.slot] === it.id) delete save.equip[it.slot]; else save.equip[it.slot] = it.id;
     persist2();
   } else locker.preview = locker.preview === it.id ? null : it.id;
   heroPreview(); renderLocker(); fadeTo(it.slot === 'bat' ? 'Punch' : 'Wave'); refreshMenu();
 });
 $('buyBtn').addEventListener('click', () => {
   const it = ITEM[locker.preview]; if (!it || save.coins < it.price || it.secret) return;
-  save.coins -= it.price; save.owned.push(it.id); save.equip[it.slot] = it.id; locker.preview = null; if (it.rare) track('rare'); persist2();
+  save.coins -= it.price; locker.preview = null;
+  if (it.set) { for (const id of it.set) { if (!save.owned.includes(id)) save.owned.push(id); save.equip[ITEM[id].slot] = id; } } else { save.owned.push(it.id); save.equip[it.slot] = it.id; } if (it.rare) track('rare'); persist2();
   sfx.coin(); toast(t('You bought {x}', { x: it.name })); fx.confetti(V(lobby.root.position.x, 3, lobby.root.position.z), it.rare ? 200 : 70);
   heroPreview(); renderLocker(); refreshMenu(); fadeTo('Yes');
 });

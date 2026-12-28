@@ -2,7 +2,7 @@
 import { THREE, M, SkeletonUtils, renderer, scene, V, PI, pick, rand, save, BD } from './core.js';
 import { CHARS, TIER, charThumb, charsReady, KK_FIX, KK_BONE } from './chars.js';
 import { t } from './i18n.js';
-import { SUITS, SETS, SKIN_ACCS, suitMesh, SUIT_T } from './suits.js';
+import { SUITS, SETS, SET_NAMES, SKIN_ACCS, suitMesh, SUIT_T } from './suits.js';
 import { GEAR, gearMesh } from './gear.js';
 
 export const SLOTS = ['head', 'face', 'body', 'back'];
@@ -172,7 +172,14 @@ for (const id of ['b-vest', 'b-iron', 'b-ninja', 'b-gold']) if (save.equip.body 
 // the old plain gold skin was replaced by the radiant one: refund anyone who bought it
 if (save.owned.includes('skin-gold')) { save.owned = save.owned.filter((i) => i !== 'skin-gold'); save.coins += 400; if (save.equip.skin === 'skin-gold') save.equip.skin = 'skin-blue'; }
 export const ITEM = Object.fromEntries(ITEMS.map((i) => [i.id, i]));
-export const CATS = [['char', t('Characters')], ['rare', t('Rare')], ['skin', t('Colors')], ['top', t('Tops')], ['bottom', t('Bottoms')], ['head', t('Head')], ['face', t('Face')], ['body', t('Body')], ['back', t('Back')], ['bat', t('Bats')], ['pet', t('Pets')], ['form', t('Form')]];
+// whole outfits sold together: 20% off the pieces you don't have yet. The pieces are still sold one by one too.
+export const setPrice = (s) => Math.round(s.set.filter((id) => !save.owned.includes(id)).reduce((a, id) => a + ITEM[id].price, 0) * 0.8 / 10) * 10;
+export const SET_ITEMS = SETS.map((ids) => ids.filter((id) => ITEM[id])).filter((ids) => ids.length > 1 && SET_NAMES[ids[0]])
+  .map((ids) => ({ id: 'set:' + ids[0], slot: 'set', set: ids, name: SET_NAMES[ids[0]], get price() { return setPrice(this); } }));
+for (const s of SET_ITEMS) ITEM[s.id] = s;
+export const owns = (it) => (it.set ? it.set.every((id) => save.owned.includes(id)) : save.owned.includes(it.id));
+export const wears = (it) => (it.set ? it.set.every((id) => save.equip[ITEM[id].slot] === id) : save.equip[it.slot] === it.id);
+export const CATS = [['char', t('Characters')], ['rare', t('Rare')], ['skin', t('Colors')], ['set', t('Sets')], ['top', t('Tops')], ['bottom', t('Bottoms')], ['head', t('Head')], ['face', t('Face')], ['body', t('Body')], ['back', t('Back')], ['bat', t('Bats')], ['pet', t('Pets')], ['form', t('Form')]];
 
 // bone frames at rest, so attachments line up with the model's own axes
 export const BONE_FIX = {};
@@ -473,6 +480,11 @@ export function makeThumbs() {
     else if (it.slot === 'bat') { const o = gripModel(it.model, it.axis, it.grip, it.len); o.rotation.z = -0.7; THUMB[it.id] = frame(o, 0.3); }
     else if (it.slot === 'pet') { const o = SkeletonUtils.clone(M[it.model].scene); THUMB[it.id] = frame(o, -0.5); }
     else { const o = M[it.model].scene.clone(); if (it.r) o.rotation.set(...it.r); THUMB[it.id] = frame(o, it.slot === 'back' ? PI + 0.5 : -0.5); }
+  }
+  for (const s of SET_ITEMS) {
+    const m = SkeletonUtils.clone(M.Character.scene); const e = { skin: 'skin-blue' }; for (const id of s.set) e[ITEM[id].slot] = id; dress(m, e);
+    const mx = new THREE.AnimationMixer(m); mx.clipAction(M.Character.animations.find((a) => a.name.endsWith('|Idle'))).play(); mx.update(0.3);
+    m.rotation.y = -0.4; THUMB[s.id] = shoot(m, V(0, 2.0, 0), 6.6, 0.6);
   }
   // portraits used by the player list while matchmaking
   THUMB.portrait = (equip) => {

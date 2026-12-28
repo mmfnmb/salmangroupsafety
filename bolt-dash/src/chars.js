@@ -114,4 +114,4 @@ export function kkBoneFix() {
 export const KK_BONE = { Head: 'head', Torso: 'chest', FistR: 'handslotr', FistL: 'handslotl' };
 export { PI };
 
-BD.makeBody = makeBody;
+BD.makeBody = makeBody; BD.GLTFLoader = GLTFLoader;
