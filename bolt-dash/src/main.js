@@ -12,6 +12,7 @@ import { cardOvr, cardTier } from './sports.js';
 import './party.js';
 import './party2.js';
 import './slasher.js';
+import { net, openOnline, nameOf, equipOf, stateOf, sendMe, mulberry, backToRoom } from './net.js';
 import { story, loadStoryPacks, storyState, storyHas, STORY_CHAPTERS, S as SS } from './story.js';
 import { world as worldMode, initWorld, vortex, loadPacks, need, useBuff, WORLD_MODELS, life, saveLife , prefetchWorld } from './world.js';
 import { WEAPONS, giveWeapon, fire, botFire, updateProjectiles, updatePickups, tickWeapons, clearProjectiles, dropWeapon } from './weapons.js';
@@ -1003,6 +1004,7 @@ G.endRound = () => {
   else setTimeout(() => ann.say('crown', { p: save.name }, 3), 1500);
   if (isShow) setTimeout(() => ceremony(qualified, () => showResult(won, last, qualified, earned)), 900);
   else setTimeout(() => showResult(won, last, qualified, earned), 700);
+  if (flow.show.online) setTimeout(() => { if (flow.show?.online && (flow.state === 'result' || flow.done)) { toMenu(); backToRoom(); } }, 6500);
 };
 // ---------------------------------------------------------------- the open world
 function backgroundLoad() {
@@ -1041,6 +1043,35 @@ async function enterStory(ch) {
 }
 document.body.classList.toggle('touchdev', IS_TOUCH); // phones and tablets get their own layout for some panels
 G.enterStory = enterStory; G.toMenu = () => toMenu();
+// ---------------------------------------------------------------- online (the claude.ai room)
+function startOnline({ mode, seed, roster }) {
+  if (!MODES[mode]) return; loadExtras(); sfx.unlock(); show('ov', false);
+  if (flow.state !== 'menu') { cleanupRound(); }
+  flow.local2 = false; flow.nLocal = 1;
+  const players = roster.map((pe) => pe === net.myPeer ? { name: save.name, equip: { ...save.equip }, isPlayer: true, peer: pe } : { name: nameOf(pe), equip: { ...equipOf(pe) }, isPlayer: false, isRemote: true, peer: pe });
+  const md = MODES[mode];
+  flow.show = { choice: mode, players, rounds: [{ m: mode, q: md.kind === 'race' ? players.length : 1 }], coins: 0, online: true }; flow.round = 0;
+  const orig = Math.random; Math.random = mulberry(seed); try { startRound(); } finally { Math.random = orig; }
+  for (const r of G.runners) if (r.part?.isRemote) { r.isRemote = true; r.peer = r.part.peer; r.body.type = CANNON.Body.KINEMATIC; r.body.mass = 0; r.body.updateMassProperties(); r.netT = performance.now(); }
+}
+// the other players' Bolts follow what their pages say
+function netDrive(dt) {
+  const now = performance.now();
+  for (const r of G.runners) {
+    if (!r.isRemote || r.out) continue;
+    const s = stateOf(r.peer), here = net.peers.some((p) => p.peer === r.peer);
+    if (!here || !s) { if (now - r.netT > 4000 && !flow.done) G.eliminate(r); continue; }
+    r.netT = now; const b = r.body, k = 1 - Math.exp(-14 * dt);
+    if (Math.hypot(s.p[0] - b.position.x, s.p[1] - b.position.y, s.p[2] - b.position.z) > 8) b.position.set(s.p[0], s.p[1], s.p[2]);
+    else b.position.set(b.position.x + (s.p[0] - b.position.x) * k, b.position.y + (s.p[1] - b.position.y) * k, b.position.z + (s.p[2] - b.position.z) * k);
+    b.velocity.set(s.v[0], s.v[1], s.v[2]); r.facing = s.f; if (s.s === 'dive' || s.s === 'run' || s.s === 'getup') r.state = s.s;
+    const sp = Math.hypot(s.v[0], s.v[2]); r.play(s.s === 'dive' ? 'Jump_Idle' : !s.gr ? 'Jump_Idle' : sp > 1.2 ? 'Run' : 'Idle');
+    if (s.fin && !r.finished) G.finish(r);
+    if (s.out && !r.out) G.eliminate(r);
+  }
+}
+net.hooks.start = (o) => startOnline(o);
+net.hooks.back = () => { if (flow.show?.online) { toMenu(); backToRoom(); } };
 function openStory() {
   sfx.click(); const s = storyState();
   $('ovTitle').textContent = SS('Story: Bolt and the Lightning Crystal', 'القصة: بولت وبلّورة البرق');
@@ -1049,6 +1080,7 @@ function openStory() {
   show('ov', true);
 }
 $('storyBtn')?.addEventListener('click', openStory);
+$('onlineBtn')?.addEventListener('click', openOnline); if ($('onlineBtn')) $('onlineBtn').querySelector('span').textContent = SS('Online', 'أونلاين');
 function worldPanel(title, items, onPick) {
   $('ovTitle').textContent = title;
   $('ovBody').innerHTML = `<div class="wlist">${items.map((it) => `<button class="witem" data-id="${esc(it.id)}"><span class="wimg" data-m="${it.model || ''}"></span><b>${esc(it.name)}</b><span>${esc(it.sub || '')}</span>${it.price ? `<em>${icon('coin')}${it.price.toLocaleString('en')}</em>` : ''}</button>`).join('')}</div>`;
@@ -1310,10 +1342,11 @@ function stepRound(dt) {
   }
   const live = flow.state === 'play';
   for (const r of G.runners) {
-    if (live && !flow.done) { if (r.isPlayer && !G.autoPlayer) readPlayerInput(r); else if (r.isPlayer2) readLocalInput(r); else think(r, dt); }
+    if (live && !flow.done) { if (r.isPlayer && !G.autoPlayer) readPlayerInput(r); else if (r.isPlayer2) readLocalInput(r); else if (r.isRemote) { r.input.x = r.input.z = 0; } else think(r, dt); }
     else { r.input.x = r.input.z = 0; r.input.jump = r.input.dive = r.input.fire = false; if (r.isPlayer) ctl.jump = ctl.dive = ctl.fire = false; }
     r.update(dt);
   }
+  if (flow.show?.online) { netDrive(dt); sendMe(G.player, dt); }
   if (live) { md.update?.(dt); updatePickups(); }
   tickWeapons(dt); updateProjectiles(dt);
   G.level.update(dt, G.t, live);
