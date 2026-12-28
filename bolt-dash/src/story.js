@@ -280,7 +280,7 @@ export const story = {
   mission(id) { return this.ch.missions.find((m) => m.id === id); },
   isDone(id) { return !!st().done[this.chapter + ':' + id]; },
   advice(id) {
-    if (this.chapter !== 1 || !this.mira) return;
+    if (this.chapter !== 1 || !this.mira) { const nm = this.ch.missions.find((x) => x.main && !this.isDone(x.id)); if (nm) this.say([[MIRA() + ' 📻', S('Well done! Next you could try: ', 'برافو! الجاية ممكن تجرّب: ') + nm.name]]); return; }
     const nextMain = this.ch.missions.find((x) => x.main && !this.isDone(x.id));
     const say = { dark: S('The field can breathe again! Look how the colours come back.', 'الحقل رجع يتنفس! شوف الألوان بترجع إزاي.'), pipes: S('Pipe Valley is awake! You are a real pipe rider.', 'وادي الأنابيب صحي! إنت سوّاق أنابيب حقيقي.'), tower: S('You reached the top! I could see you from here.', 'وصلت للقمة! كنت شايفاك من هنا.'), sky: S('The sky island is free! The clouds are smiling.', 'الجزيرة الطايرة اتحررت! السحاب بيضحك.'), maze: S('You found all the lost spirits. They are so happy!', 'لقيت كل الأرواح التايهة. فرحانين قوي!'), hoops: S('What a flight!', 'إيه الطيران ده!'), park: S('You crossed the spinners! Brave Bolt.', 'عدّيت الدوّارات! بولت الشجاع.'), spirits: S('Your spirit friends love you.', 'أصحابك الأرواح بيحبوك.') }[id];
     const tip = nextMain ? S('Next you could try: ', 'الجاية ممكن تجرّب: ') + nextMain.name : S('All main missions are done! The arena gate in the north-east is open.', 'كل المهمات الأساسية خلصت! بوابة الساحة في الشمال الشرقي اتفتحت.');
@@ -445,10 +445,11 @@ export const story = {
 
 // ---------------------------------------------------------------- the boss: a big frog taken over by the darkness
 class FrogBoss {
-  constructor(m, x, y, z) {
-    this.m = m; this.o = SkeletonUtils.clone(M['mon/Frog'].scene); this.o.scale.setScalar(1.9); this.o.position.set(x, y, z); m.L.root.add(this.o);
-    this.mats = possess(this.o); this.mixer = new THREE.AnimationMixer(this.o); this.anims = M['mon/Frog'].animations;
-    this.hp = 6; this.max = 6; this.state = 'wait'; this.t = 0; this.y0 = y; this.home = V(x, y, z); this.dead = false; this.vy = 0; this.hits = 0; this.spawned = false;
+  constructor(m, x, y, z, opts = {}) {
+    this.opts = opts; const mdl = M['mon/' + (opts.model || 'Frog')];
+    this.m = m; this.o = SkeletonUtils.clone(mdl.scene); this.o.scale.setScalar(opts.s || 1.9); this.o.position.set(x, y, z); m.L.root.add(this.o);
+    this.mats = possess(this.o); this.mixer = new THREE.AnimationMixer(this.o); this.anims = mdl.animations;
+    this.hp = opts.hp || 6; this.max = this.hp; this.state = 'wait'; this.t = 0; this.y0 = y; this.home = V(x, y, z); this.dead = false; this.vy = 0; this.hits = 0; this.spawned = false;
     this.play('Idle');
     this.ring = new THREE.Mesh(new THREE.RingGeometry(0.9, 1.0, 40), new THREE.MeshBasicMaterial({ color: 0xff2244, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide })); this.ring.rotation.x = -PI / 2; m.L.root.add(this.ring);
     this.stars = new THREE.Group(); for (let k = 0; k < 3; k++) { const s = place('kk/star_yellow', Math.cos(k * 2.1) * 0.9, 0, Math.sin(k * 2.1) * 0.9, KS() * 0.8, 0, this.stars); s.userData.k = k; } this.stars.visible = false; m.L.root.add(this.stars);
@@ -460,13 +461,13 @@ class FrogBoss {
     this.hitCd = 0.45; this.hp -= n; this.hits++; this.play('HitReact', true); fx.burst(V(this.pos.x, this.pos.y + 2, this.pos.z), 0x220011, 14, 6); sfx.bat(); G.shake = 0.4;
     G.banner?.(Math.max(0, this.hp) + ' / ' + this.max, true);
     if (this.hp <= 0) return this.defeat();
-    if (this.hp <= 3 && !this.spawned) { this.spawned = true; for (let k = 0; k < 3; k++) this.m.blobs.push(new DarkBlob(this.m.L, pick(BLOBS), this.home.x + rand(-8, 8), this.y0, this.home.z + rand(-8, 8), { region: 'arena' })); toast(S('It called its little ones!', 'نادى على الصغيرين!'), 1.8); }
+    if (this.hp <= this.max / 2 && !this.spawned) { this.spawned = true; for (let k = 0; k < 3; k++) this.m.blobs.push(new DarkBlob(this.m.L, this.opts.minion || pick(BLOBS), this.home.x + rand(-8, 8), this.y0, this.home.z + rand(-8, 8), { region: this.opts.region || 'arena' })); toast(S('It called its little ones!', 'نادى على الصغيرين!'), 1.8); }
     if (this.hits >= 2) { this.hits = 0; this.state = 'wait'; this.t = 0.2; this.stars.visible = false; }
   }
   defeat() {
     this.dead = true; this.state = 'free'; this.t = 0; this.stars.visible = false; sfx.win(); G.shake = 0.8;
     for (let k = 0; k < 60; k++) puffs.emit({ pos: V(this.pos.x + rand(-1.5, 1.5), this.pos.y + rand(1, 3.5), this.pos.z + rand(-1.5, 1.5)), vel: V(rand(-4, 4), rand(3, 9), rand(-4, 4)), life: 1.6, size: 0.45, drag: 1.5, color: pick([0x111111, 0x2a0a18, 0xff2244]) });
-    this.m.bossDown?.(this);
+    (this.opts.onDown || this.m.bossDown)?.call(this.m, this);
   }
   update(dt) {
     this.mixer.update(dt); this.t += dt; this.hitCd = (this.hitCd || 0) - dt;
@@ -722,6 +723,139 @@ story.dropPiece = function (pos) {
   this.triggers.push({ x: g.position.x, z: g.position.z, r: 2.6, fn() { g.visible = false; st().pieces = Math.max(st().pieces, this.chapter); persist(); sfx.win(); fx.confetti(g.position.clone(), 220); G.banner?.(S('Crystal piece!', 'قطعة من البلّورة!'), true); this.complete('boss'); this.later(1.5, () => this.chapterDone()); } });
   toast(S('Grab the crystal piece!', 'خد قطعة البلّورة!'), 2.5);
 };
+
+// ---------------------------------------------------------------- chapter 2: the Forest
+const TRIBAL = () => S('Tribal', 'تريبال'), DK = () => S('Dark King', 'ملك الظلام');
+// a tree that is solid: you bump into its trunk
+story.tree = function (name, x, y, z, s, region) {
+  const o = place(name, x, y, z, s, rand(0, PI * 2), this.L.root); if (region) darken(regionMats(this.L, region), o);
+  const sz = bbox(o).getSize(V()); this.L.box(x, y + sz.y * 0.3, z, Math.max(0.35, sz.x * 0.09), sz.y * 0.3, Math.max(0.35, sz.z * 0.09)); return o;
+};
+story.forestRing = function (cx, cz, w, d, y, n, region) {
+  for (let k = 0; k < n; k++) {
+    const side = k % 4, f = rand(0.05, 0.95), x = side < 2 ? cx - w / 2 + f * w : cx + (side === 2 ? -1 : 1) * (w / 2 - rand(1, 4)), z = side < 2 ? cz + (side ? 1 : -1) * (d / 2 - rand(1, 4)) : cz - d / 2 + f * d;
+    this.tree(pick(['Tree', 'Tree', 'Tree_Fruit', 'Bush', 'Rock_1', 'Rock_2']), x, y, z, rand(0.7, 1.2), region);
+  }
+};
+CHAPTERS[2] = {
+  title: S('Chapter 2: The Forest', 'الفصل 2: الغابة'), darkAmt: 0.85,
+  spawn() { return { x: 0, y: 0, z: 18, facing: PI }; },
+  missions: [
+    { id: 'grove', main: true, region: 'grove', reward: 150, name: S('Wake the Old Grove', 'صحّي الغابة القديمة'), desc: S('Break the 4 dark crystals among the trees.', 'اكسر بلّورات الظلام الأربعة وسط الشجر.'),
+      prog() { return S('Crystals: ', 'البلّورات: ') + this.crystals.filter((c) => c.region === 'grove' && c.dead).length + ' / 4'; }, where() { return this.crystals.find((c) => c.region === 'grove' && !c.dead); } },
+    { id: 'river', main: true, region: 'river', reward: 180, name: S('Cross the Dark River', 'اعبر النهر المظلم'), desc: S('Ride the moving logs over the river and grab the star on the waterfall cliff.', 'اركب الجذوع اللي بتتحرك فوق النهر وخد النجمة اللي فوق جرف الشلال.'), where() { return this.cliffStar; } },
+    { id: 'village', main: true, region: 'village', reward: 180, name: S('The Lost Villagers', 'أهل القرية التايهين'), desc: S('Find the 5 lost spirits of the tree village (west).', 'لاقي الأرواح الخمسة التايهة بتاعة قرية الشجر (غرب).'),
+      prog() { return S('Found: ', 'لقيت: ') + (this.lostFound || 0) + ' / 5'; }, where() { const l = this.lost?.find((x) => !x.taken); return l ? l.o.position : null; } },
+    { id: 'mush', main: true, region: 'mush', reward: 220, name: S('The Mushroom Brute', 'وحش الفطر'), desc: S('In the mushroom valley (east), free the giant mushroom monster.', 'في وادي الفطر (شرق)، حرّر وحش الفطر العملاق.'), where() { return this.mushHome; } },
+    { id: 'fruit', reward: 120, name: S('Forest treats', 'خيرات الغابة'), desc: S('Collect 30 stars in the forest.', 'اجمع 30 نجمة في الغابة.'), prog() { return '⭐ ' + Math.min(30, this.L.coins.filter((c) => c.taken).length) + ' / 30'; }, where() { const c = this.L.coins.find((x) => !x.taken); return c || null; } },
+    { id: 'spirits', reward: 120, name: S('Spirit friends', 'أصحاب الأرواح'), desc: S('Free 10 spirits from monsters.', 'حرّر 10 أرواح من الوحوش.'), prog() { return S('Spirits: ', 'الأرواح: ') + Math.min(10, this.freed || 0) + ' / 10'; }, where() { const b = this.blobs.find((x) => !x.dead); return b ? b.pos : null; } },
+    { id: 'boss', hidden: true, show() { return this.bossOpen; }, name: S('The heart of the forest', 'قلب الغابة'), desc: S('The forest king waits for you in the north.', 'ملك الغابة مستنيك في الشمال.'), where() { return this.throne; } },
+  ],
+  build(L) {
+    const T = 6 * this.u; this.T = T;
+    // the old grove (start)
+    this.island(-3 * T, -3 * T, 6, 6, 0, { region: 'grove', colors: ['green', 'green'] });
+    this.island(-T, 3 * T, 2, 1, 0, { colors: ['green', 'yellow'] }); // where you arrive (clean)
+    this.forestRing(0, 0, 6 * T, 6 * T, 0, 34, 'grove');
+    for (let k = 0; k < 10; k++) this.tree(pick(['Tree', 'Tree_Fruit', 'Bush']), rand(-2.2, 2.2) * T, 0, rand(-2.2, 2.2) * T, rand(0.6, 1), 'grove');
+    [[-1.8, -1.6], [1.9, -1.2], [-1.5, 1.8], [1.6, 1.9]].forEach(([x, z]) => this.crystal(x * T, 0, z * T, 'grove'));
+    for (let k = 0; k < 6; k++) this.blobs.push(new DarkBlob(L, pick(['k/pet-Mushnub', 'k/pet-Cactoro', 'k/pet-GreenBlob']), rand(-2.4, 2.4) * T, 0, rand(-2.4, 2.4) * T, { region: 'grove' }));
+    for (let k = 0; k < 10; k++) L.coin(rand(-2.5, 2.5) * T, 1, rand(-2.5, 2.5) * T);
+    this.flag(-2 * T, 0, 2.6 * T, 'green');
+    // the dark river (north): a log bridge, moving logs, then the river bank with the waterfall cliff
+    this.bridge(-1.5 * T, -3 * T, -1.5 * T, -4.2 * T, 0, { region: 'river' });
+    for (let k = 0; k < 3; k++) L.mover(-1.5 * T + (k % 2 ? 4 : -4), 0.3, -(4.8 + k * 0.75) * T, { axis: 'x', amp: 6, sp: 0.7 + k * 0.15 });
+    this.island(-3 * T, -11 * T, 6, 4, 0, { region: 'river', colors: ['green', 'blue'] });
+    this.forestRing(0, -9 * T, 6 * T, 4 * T, 0, 18, 'river');
+    for (let k = 0; k < 5; k++) this.blobs.push(new DarkBlob(L, pick(['k/pet-Fish', 'k/pet-Mushnub', 'k/pet-Birb']), rand(-2.4, 2.4) * T, 0, -(8 + rand(-1.4, 1.4)) * T, { region: 'river' }));
+    // the waterfall cliff: steps up with springs
+    { const cx = 2 * T, cz = -9.5 * T; for (let i = 0; i < 6; i++) this.kk(i % 2 ? 'platform_4x4x1_green' : 'platform_4x4x1_blue', cx + (i % 2 ? 4 : -4), 1.9 * (i + 1) - this.u, cz - i * 2.2, 0, { region: 'river' });
+      L.spring(cx - 4, cz + 3, 0, 20); this.island(cx - 0.5 * T, cz - 2.2 * T, 1, 1, 13.4, { region: 'river', colors: ['blue', 'green'] });
+      this.cliffStar = { x: cx, y: 13.4, z: cz - 1.7 * T }; this.cliffStarO = place('kk/star_yellow', cx, 15, cz - 1.7 * T, KS() * 3, 0, L.root);
+      this.triggers.push({ x: cx, z: cz - 1.7 * T, y: 13.4, r: 2.8, fn() { this.cliffStarO.visible = false; fx.confetti(V(cx, 15, cz - 1.7 * T), 140); this.complete('river'); } }); }
+    this.flag(-2.4 * T, 0, -7.4 * T, 'blue');
+    // the tree village (west), with 5 lost spirits
+    { const vx = -10 * T; this.bridge(-3 * T, 0, -4 * T, 0, 0, { region: 'village' }); this.island(vx, -3 * T, 6, 6, 0, { region: 'village', colors: ['green', 'yellow'] });
+      this.forestRing(vx + 3 * T, 0, 6 * T, 6 * T, 0, 24, 'village');
+      for (const [hx, hz, n] of [[-1.5, -1.5, 'structure_A'], [1.6, -1.2, 'structure_B'], [-1.2, 1.7, 'structure_C'], [1.5, 1.6, 'structure_A']]) this.kk(n, vx + 3 * T + hx * T, 0, hz * T, rand(0, PI), { region: 'village' });
+      this.lost = [[-2.3, -2.4], [2.5, -2.1], [0.2, 0.1], [-2.4, 2.4], [2.4, 2.5]].map(([x, z], i) => { this.spawnSpirit(BLOBS[(i + 2) % BLOBS.length], vx + 3 * T + x * T, 0.6, z * T); const sp = this.spirits[this.spirits.length - 1]; sp.lost = true; sp.o.scale.setScalar(0.5); return sp; });
+      for (let k = 0; k < 5; k++) this.blobs.push(new DarkBlob(L, pick(BLOBS), vx + 3 * T + rand(-2.4, 2.4) * T, 0, rand(-2.4, 2.4) * T, { region: 'village' }));
+      for (let k = 0; k < 10; k++) L.coin(vx + 3 * T + rand(-2.5, 2.5) * T, 1, rand(-2.5, 2.5) * T); }
+    // the mushroom valley (east), home of the Mushroom Brute
+    { const mx = 4 * T; this.bridge(3 * T, 0, mx, 0, 0, { region: 'mush' }); this.island(mx, -4 * T, 7, 8, 0, { region: 'mush', colors: ['green', 'blue'] });
+      this.forestRing(mx + 3.5 * T, 0, 7 * T, 8 * T, 0, 22, 'mush');
+      for (let k = 0; k < 7; k++) this.blobs.push(new DarkBlob(L, 'k/pet-Mushnub', mx + rand(0.6, 6.4) * T, 0, rand(-3.4, 3.4) * T, { region: 'mush' }));
+      this.mushHome = { x: mx + 3.5 * T, y: 0, z: 0 }; this.mushBoss = null;
+      for (let k = 0; k < 10; k++) L.coin(mx + rand(0.5, 6.5) * T, 1, rand(-3.5, 3.5) * T);
+      this.triggers.push({ x: mx + 3.5 * T, z: 0, r: 20, fn() { if (this.isDone('mush')) return; const h = this.mushHome; this.boss = new FrogBoss(this, h.x, 0, h.z, { model: 'MushroomKing', hp: 6, s: 1.8, minion: 'k/pet-Mushnub', region: 'mush', onDown(b) { this.later(1.6, () => { this.say([[S('Mushroom Brute', 'وحش الفطر'), S('My head... it feels light again. Thank you, little one!', 'راسي... رجعت خفيفة تاني. شكرًا يا صغير!')]]); this.complete('mush'); this.boss = null; }); } });
+        this.say([[S('Mushroom Brute', 'وحش الفطر'), S('BOOOM! Nobody passes my valley!', 'بووووم! محدش يعدّي من الوادي بتاعي!')], [MIRA() + ' 📻', S('Same trick as the frog: dodge the jump, hit it while it is dizzy!', 'نفس حيلة الضفدع: اتفادى النطّة واضربه وهو دايخ!')]]); } }); }
+    // the heart of the forest (far north): the king's throne, locked until the main missions are done
+    { const tz = -15 * T; this.bridge(0, -11 * T, 0, tz + 2.5 * T, 0, { region: 'heart' }); this.island(-2.5 * T, tz - 2.5 * T, 5, 5, 0, { region: 'heart', colors: ['green', 'yellow'] });
+      this.forestRing(0, tz, 5 * T, 5 * T, 0, 20, 'heart');
+      this.throne = { x: 0, y: 0, z: tz - 1.2 * T };
+      this.kk('platform_4x4x2_green', 0, 0, tz - 1.6 * T, 0, { region: 'heart' }); this.kk('pillar_2x2x4', -6, 0, tz - 1.6 * T, 0, { region: 'heart' }); this.kk('pillar_2x2x4', 6, 0, tz - 1.6 * T, 0, { region: 'heart' });
+      this.tribal = SkeletonUtils.clone(M['mon/Tribal'].scene); this.tribal.scale.setScalar(1.25); this.tribal.position.set(0, 3.2, tz - 1.6 * T); this.tribal.rotation.y = 0; L.root.add(this.tribal);
+      this.tribalMix = new THREE.AnimationMixer(this.tribal); this.tribalPlay = (n, once) => { const c = M['mon/Tribal'].animations.find((a) => a.name === n); if (!c) return; this.tribalMix.stopAllAction(); const a = this.tribalMix.clipAction(c); if (once) { a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; } a.reset().play(); }; this.tribalPlay('Idle');
+      { this.bossGate = this.kk('barrier_4x1x4_red', 0, 0, tz + 2.4 * T, 0, { solid: false }); const bb = bbox(this.bossGate).getSize(V()); this.bossGate.scale.x *= 3 * T / bb.x; this.bossGate.userData.body = L.box(0, 3, tz + 2.4 * T, 1.5 * T, 3, 0.6); }
+      this.arch('arch_tall_green', 0, 0, tz + 2.5 * T, 0, 'heart'); }
+    this.onCrystal = (c) => { if (c.region === 'grove' && this.crystals.filter((x) => x.region === 'grove').every((x) => x.dead)) this.complete('grove'); };
+    this.onSpirit = (sp) => { if (sp.lost) { this.lostFound = (this.lostFound || 0) + 1; toast(S('A villager found!', 'لقيت واحد من أهل القرية!'), 1.6); if (this.lostFound >= 5) this.complete('village'); return; } this.freed = (this.freed || 0) + 1; if (this.freed >= 10) this.complete('spirits'); };
+    this.cp = null;
+    this.say([[MIRA() + ' 📻', S('Bolt, can you hear me? This is the Forest. The darkness made all the trees sick.', 'بولت، سامعني؟ دي الغابة. الظلام عيّا كل الشجر.')], [MIRA() + ' 📻', S('Clean it and find its king. They say he lives in the heart of the forest, up north. Pick a mission from 📜!', 'نضّفها ولاقي ملكها. بيقولوا ساكن في قلب الغابة في الشمال. اختار مهمة من 📜!')]]);
+  },
+  openBoss() {
+    if (this.bossOpen) return; this.bossOpen = true; const g = this.bossGate; g.visible = false; g.userData.body.collisionResponse = false; g.userData.body.position.y = -60;
+    this.missionId = 'boss'; this.refreshTrack(); toast(S('The path to the heart of the forest is open!', 'الطريق لقلب الغابة اتفتح!'), 3); sfx.win();
+    const th = this.throne; this.triggers.push({ x: th.x, z: th.z + 1.2 * this.T, r: 10, fn() { tribalScene.call(this); } });
+  },
+  hint() { const m = this.ch.missions.find((x) => x.main && !this.isDone(x.id)) || (this.bossOpen && !this.isDone('boss') && this.mission('boss')); return m?.where?.call(this) || null; },
+  update(dt) { this.tribalMix?.update(dt); if (this.scene) this.scene.update.call(this, dt); if (!this.isDone('fruit') && this.L.coins.filter((c) => c.taken).length >= 30) this.complete('fruit'); },
+};
+// the big moment: the only real king, the Dark King, and Bolt's first transformation
+function tribalScene() {
+  if (this.scene) return; const T = this.T, th = this.throne, p = G.player, tb = this.tribal;
+  for (const r of this.locals()) { r.body.velocity.set(0, 0, 0); }
+  this.talkQ.length = 0; this.talking = null; $('cine') && ($('cine').hidden = false);
+  this.shot(V(th.x + 9, 7, th.z + 13), V(th.x, 4, th.z));
+  this.say([[TRIBAL(), S('So you are Bolt... I knew you would come.', 'إنت بولت... كنت عارف إنك هتيجي.')], [TRIBAL(), S('Listen well: the other kings you meet... they are not what they seem.', 'اسمعني كويس: الملوك التانيين اللي هتقابلهم... مش زي ما هيبانوا.')], [TRIBAL(), S('I am the only one who... ugh! The dark magic inside me...', 'أنا الوحيد اللي... آه! السحر الشرير اللي جوايا...')]]);
+  const sc = { t: 0, step: 0 }; this.scene = sc;
+  sc.update = function (dt) {
+    sc.t += dt; const P = G.player?.pos || V();
+    for (const r of this.locals()) { r.input.x = r.input.z = 0; }
+    if (sc.step === 0 && sc.t > 9) { sc.step = 1; this.tribalPlay('HitReact', true); G.shake = 0.6; for (let k = 0; k < 40; k++) puffs.emit({ pos: V(tb.position.x + rand(-1, 1), tb.position.y + rand(1, 3), tb.position.z + rand(-1, 1)), vel: V(rand(-2, 2), rand(1, 4), rand(-2, 2)), life: 1.4, size: 0.4, drag: 1, color: pick([0x111111, 0x2a0a18, 0xff2244]) }); }
+    if (sc.step === 1 && sc.t > 11) { sc.step = 2; this.tribalPlay('Death', true); sfx.lose?.();
+      // the Dark King: a cloud of shadow with red eyes
+      const g = new THREE.Group(); for (let k = 0; k < 9; k++) { const m = new THREE.Mesh(new THREE.SphereGeometry(rand(1.2, 2.2), 12, 10), new THREE.MeshStandardMaterial({ color: 0x07040c, emissive: 0x1a0420, roughness: 1 })); m.position.set(rand(-2.5, 2.5), rand(-1.2, 1.2), rand(-1, 1)); g.add(m); }
+      for (const ex of [-0.9, 0.9]) { const e = new THREE.Mesh(new THREE.SphereGeometry(0.32, 12, 10), new THREE.MeshBasicMaterial({ color: 0xff1020 })); e.position.set(ex, 0.4, 2.1); g.add(e); }
+      g.position.set(th.x, 13, th.z - 4); this.L.root.add(g); sc.dk = g; G.shake = 0.8;
+      this.say([[DK(), S('Ha ha ha... the little delivery boy. You brought my darkness all the way here!', 'ها ها ها... صبي التوصيل الصغير. إنت اللي جبت الظلام بتاعي لحد هنا!')], [DK(), S('That king talked too much. And you... are next!', 'الملك ده اتكلم كتير. وإنت... الدور عليك!')]]);
+      this.shot(V(P.x + 6, P.y + 5, P.z + 10), V(th.x, 8, th.z)); }
+    if (sc.dk) { sc.dk.rotation.y = Math.sin(sc.t) * 0.3; sc.dk.position.y = 13 + Math.sin(sc.t * 1.6) * 0.5; if (Math.random() < 0.5) puffs.emit({ pos: sc.dk.position.clone().add(V(rand(-3, 3), rand(-2, 2), rand(-2, 2))), vel: V(rand(-1, 1), rand(-1, 0.5), rand(-1, 1)), life: 1.2, size: 0.5, drag: 1, color: pick([0x07040c, 0x2a0a18]) }); }
+    // the dark beam, and the king's spirit jumping in front of Bolt
+    if (sc.step === 2 && sc.t > 19) { sc.step = 3;
+      const ghost = SkeletonUtils.clone(M['mon/Tribal'].scene); ghost.traverse((o) => { if (o.isMesh) o.material = new THREE.MeshBasicMaterial({ color: 0xbfe8ff, transparent: true, opacity: 0.7, blending: THREE.AdditiveBlending, depthWrite: false }); });
+      ghost.scale.setScalar(1.0); ghost.position.copy(tb.position); this.L.root.add(ghost); sc.ghost = ghost; }
+    if (sc.step >= 3 && sc.ghost && sc.step < 5) { const want = V(P.x + (sc.dk.position.x - P.x) * 0.2, P.y + 1, P.z + (sc.dk.position.z - P.z) * 0.2); sc.ghost.position.lerp(want, 1 - Math.exp(-3 * dt)); }
+    if (sc.step === 3 && sc.t > 20.2) { sc.step = 4;
+      const from = sc.dk.position.clone(), to = sc.ghost.position.clone(), len = from.distanceTo(to);
+      const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.35, len, 10, 1, true), new THREE.MeshBasicMaterial({ color: 0xff1838, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false }));
+      beam.position.copy(from).lerp(to, 0.5); beam.quaternion.setFromUnitVectors(V(0, 1, 0), to.clone().sub(from).normalize()); this.L.root.add(beam); sc.beam = beam; G.shake = 1; sfx.boom?.(); }
+    if (sc.step === 4 && sc.t > 21.4) { sc.step = 5; sc.beam.removeFromParent(); fx.burst(sc.ghost.position.clone(), 0xbfe8ff, 80, 12); fx.confetti(sc.ghost.position.clone(), 120); sc.ghost.removeFromParent(); sc.ghost = null; G.shake = 1.2; sfx.win();
+      this.say([[TRIBAL() + ' ✨', S('Bolt... the forest... is yours now. Be strong...', 'بولت... الغابة... أمانة معاك. خليك قوي...')]]); }
+    // Bolt Zero!
+    if (sc.step === 5 && sc.t > 25) { sc.step = 6; st().zero = true; persist();
+      this.shot(V(P.x + 3.2, P.y + 2, P.z + 4.5), V(P.x, P.y + 1.2, P.z));
+      for (const r of this.locals()) { r.anger = 1; r.tryStorm(); fx.burst(V(r.pos.x, r.pos.y + 1, r.pos.z), 0xc58cff, 90, 14); }
+      for (let k = 0; k < 120; k++) puffs.emit({ pos: V(P.x, P.y + 1, P.z), vel: V(rand(-9, 9), rand(2, 12), rand(-9, 9)), life: 1.2, size: 0.18, drag: 1.2, color: pick([0xc58cff, 0xffffff, 0x8f5bff]) });
+      G.shake = 1.4; this.say([[S('Bolt', 'بولت'), S('...No. I will not let you hurt anyone else!', '...لأ. مش هسيبك تأذي حد تاني!')], [DK(), S('What?! That light... Grrr. We will meet again, little courier!', 'إيه؟! النور ده... جرررر. هنتقابل تاني يا موصّل يا صغير!')]]); }
+    if (sc.step === 6 && sc.dk) { sc.dk.position.y += dt * (sc.t > 30 ? 9 : 0); sc.dk.scale.multiplyScalar(sc.t > 30 ? 1 - dt * 0.8 : 1); }
+    if (sc.step === 6 && sc.t > 33) { sc.step = 7; sc.dk.removeFromParent(); sc.dk = null; this.shot(null); $('cine') && ($('cine').hidden = true);
+      for (const r of Object.keys(this.L.regions)) this.cleanse(r); fx.confetti(V(P.x, P.y + 3, P.z), 200);
+      G.banner?.(S('You are BOLT ZERO now!', 'إنت بقيت بولت زيرو!'), true);
+      this.say([[MIRA() + ' 📻', S('Bolt! The whole forest is green again! And you... you are purple and full of lightning!', 'بولت! الغابة كلها رجعت خضرا! وإنت... بقيت بنفسجي ومليان كهربا!')], [MIRA() + ' 📻', S('Press the lightning button (or T) to become Bolt Zero for a short time. Hit to shoot energy balls!', 'دوس زرار الكهربا (أو T) عشان تبقى بولت زيرو لوقت قصير. اضرب عشان تطلق كرات طاقة!')]]);
+      this.dropPiece(V(th.x - 3, 0, th.z + 6)); this.scene = null; }
+  };
+}
 
 MODES.story = story; MODE_LIST.push(story);
 export const STORY_CHAPTERS = [
