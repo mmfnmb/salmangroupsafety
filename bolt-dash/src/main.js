@@ -157,7 +157,7 @@ canvas.addEventListener('pointerup', (e) => {
   if (drag && drag.moved < 8) {
     if (flow.state === 'build') editor.tap(e.clientX, e.clientY);
     else if (flow.state === 'menu') heroEmote();
-    else if (flow.state === 'fly') flow.flyT = 99;
+    else if (flow.state === 'fly') { if (flow.roul && !flow.roul.landed) flow.roul.t = flow.roul.T; else flow.flyT = 99; }
     else if (flow.state === 'play' && !IS_TOUCH && !drag.p2) ctl.fire = true;
   }
   drag = null;
@@ -920,7 +920,9 @@ function startRound() {
   $('inGoal').textContent = md.team ? t('The winning team qualifies') : md.kind === 'race' ? t('First {n} to finish qualify', { n: flow.q }) : flow.q === 1 ? t('Last one standing wins') : t('Last {n} standing qualify', { n: flow.q });
   $('inWeap').textContent = md.weapons;
   $('inIcon').innerHTML = icon(md.icon || 'play');
-  show('intro', true); show('hud', false);
+  const roulOn = total > 1 && !flow.show.online;
+  if (roulOn) startRoul(md, total); else flow.roul = null;
+  show('intro', !roulOn); show('hud', false);
   flow.state = 'fly'; flow.flyT = 0;
   { const roundTxt = total > 1 ? (flow.round === total - 1 ? 'the final round of a tournament' : `round ${flow.round + 1} of ${total} in a tournament`) : 'a single live match';
     ann.match({ mode: md.name, desc: md.desc, round: roundTxt, kind: md.team ? 'team game' : md.kind === 'race' ? 'race' : 'survival', players: G.runners.map((r) => r.name), me: G.player?.name || save.name });
@@ -979,6 +981,7 @@ function beginPlay() {
   buildHud();
 }
 function cleanupRound() {
+  if (flow.roul) { flow.roul = null; show('roul', false); document.body.classList.remove('roulOn'); }
   if (flow.cine) { flow.cine = null; $('cine').hidden = true; }
   clearAbilities(); vfxClear(); $('abil').hidden = true;
   for (const r of G.runners) r.dispose(); G.runners = []; G.player = null; G.player2 = null; G.player3 = null; G.player4 = null; G.locals = [];
@@ -1274,7 +1277,7 @@ for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, () => sfx.unlo
 function toMenu() {
   ann.stop(); cleanupRound(); editor.close(); applyTime('day'); sfx.music('menu');
   flow.state = 'menu'; lobby.view = 'play'; lobby.root.visible = true; dive.root.visible = false;
-  for (const id of ['hud', 'result', 'pause', 'big', 'mm', 'intro', 'bui', 'banner', 'xhair']) show(id, false);
+  for (const id of ['hud', 'result', 'pause', 'big', 'mm', 'intro', 'roul', 'bui', 'banner', 'xhair', 'spec']) show(id, false);
   show('menu', true); setTab('play'); refreshMenu();
   const g = lobby.root.position; camPos.set(g.x, g.y + 3, g.z + 9); camLook.set(g.x, g.y + 1.3, g.z);
   if (!save.gift) { save.gift = true; save.coins += 500; persist2(); refreshMenu(); setTimeout(() => toast(t('Starter gift: 500 coins for the shop')), 700); }
@@ -1446,9 +1449,37 @@ function updateAim(aiming, dist) {
   lockMark.visible = !!G.lock;
   if (G.lock) { lockMark.position.set(G.lock.pos.x, G.lock.pos.y + 2.4 + Math.sin(G.t * 8) * 0.12, G.lock.pos.z); lockMark.rotation.y += 0.15; }
 }
+// ---------------------------------------------------------------- the round reel
+// Between Show rounds a slot-machine reel spins through the games and slows down onto the next one
+const ROUL_H = 84;
+function startRoul(md, total) {
+  const pool = Object.values(MODES).filter((m) => m?.name && m.id && m.id !== md.id && !['world', 'story', 'training', 'slasher', 'custom', 'community'].includes(m.id));
+  const n = 18, cards = []; for (let i = 0; i < n; i++) cards.push(pick(pool)); cards.push(md, pick(pool));
+  $('roulStrip').innerHTML = cards.map((m, i) => `<div class="rc" ${i === n ? 'id="roulWinner"' : ''}><span class="ic">${icon(m.icon || 'play')}</span><b>${m.short || m.name}</b></div>`).join('');
+  const last = flow.round === total - 1;
+  $('roulT').textContent = last ? t('Final round') : t('Round {n} of {m}', { n: flow.round + 1, m: total });
+  $('roulDots').innerHTML = Array.from({ length: total }, (_, i) => `<i class="${i < flow.round ? 'done' : i === flow.round ? 'now' : ''}${i === total - 1 ? ' fin' : ''}"></i>`).join('');
+  $('roulP').textContent = t('{n} players left', { n: G.runners.length });
+  $('roulWin').classList.remove('land');
+  flow.roul = { t: 0, T: 2.8, n, tick: -1, landed: false, hold: 0 };
+  show('roul', true); setRoul(0); document.body.classList.add('roulOn');
+}
+// card p sits in the middle of the window, under the yellow frame
+function setRoul(p) { $('roulStrip').style.transform = `translateY(${(-p * ROUL_H + ($('roulWin').clientHeight - ROUL_H) / 2).toFixed(1)}px)`; }
+function updateRoul(dt) {
+  const r = flow.roul; r.t += dt;
+  const k = clamp(r.t / r.T, 0, 1), p = r.n * (1 - Math.pow(1 - k, 3.2)); setRoul(p);
+  const c = Math.round(p); if (c !== r.tick) { r.tick = c; sfx.tick(); }
+  if (k >= 1 && !r.landed) { r.landed = true; $('roulWinner')?.classList.add('land'); $('roulWin').classList.add('land'); sfx.coin(); }
+  if (r.landed && (r.hold += dt) > 0.85) endRoul();
+}
+function endRoul() { flow.roul = null; show('roul', false); show('intro', true); document.body.classList.remove('roulOn'); }
+
 function flyCam(dt) {
   const f = G.modeObj.fly || [[0, 20, 20, 0, 0, 0]], T = 3.8;
-  flow.flyT += dt;
+  // the reel first; the camera waits at the start of the fly-over (a tap jumps the reel to its end)
+  if (flow.roul) { if (flow.flyT >= 99) endRoul(); else updateRoul(dt); }
+  if (!flow.roul) flow.flyT += dt;
   const k = clamp(flow.flyT / T, 0, 1), seg = Math.min(f.length - 2, Math.floor(k * (f.length - 1))), lk = k * (f.length - 1) - seg;
   const a = f[seg], b = f[Math.min(f.length - 1, seg + 1)], s = lk * lk * (3 - 2 * lk);
   camera.position.set(a[0] + (b[0] - a[0]) * s, a[1] + (b[1] - a[1]) * s, a[2] + (b[2] - a[2]) * s);

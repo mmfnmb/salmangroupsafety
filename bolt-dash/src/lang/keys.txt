@@ -1247,3 +1247,4 @@ Watching
 Previous player
 Next player
 Qualified so far
+{n} players left
