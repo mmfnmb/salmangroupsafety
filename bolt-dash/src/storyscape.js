@@ -9,7 +9,7 @@
 //   7 the dark country: a sea of glowing lava with black spikes
 // Everything is made here from simple shapes (or from models the game already has), drawn in a few instanced
 // batches. Weak phones ("Light" graphics) get fewer of everything.
-import { THREE, M, PI, rand, pick, save, sea } from './core.js';
+import { THREE, M, G, V, PI, rand, pick, save, sea, puffs, confetti } from './core.js';
 import { rockCone, floorsOf } from './skyland.js';
 
 const TH = {
@@ -203,6 +203,34 @@ export function storyscape(L, n) {
     const sp = []; for (let i = 0; i < q(36, 16); i++) { let x, z, k = 0; do { [x, z] = ring(R * 0.5, R + 140); } while (near(x, z, 16) && k++ < 8); const w = rand(4, 11); sp.push({ x, y: -39, z, sx: w, sy: w * rand(3.5, 7), sz: w, ry: rand(0, 6) }); }
     batch(g, peak('spike', [0x120608, 0x1e0a0e, 0x2a0c10, 0x8a1020, 0xff3030], 0.2, 7), vmat('spike', { emissive: 0x2a0000, emissiveIntensity: 1 }), sp);
   }
+  // 4. something always moving in the air round you
+  ambient(g, n, upd, { cx, cz, R, lite });
   if (upd.length) L.updaters.push((dt, tt) => { for (const f of upd) f(dt, tt); });
   return g;
+}
+
+// falling leaves (forest), rising embers (dark country), drifting sparkles (playground), paper lanterns floating up
+// (castle), seagulls circling (pirate island), shooting stars (space). Ice land already has its snow.
+function ambient(g, n, upd, { cx, cz, R, lite }) {
+  const me = () => G.player?.pos, rate = lite ? 0.45 : 1;
+  const around = (p, r, y0, y1) => V(p.x + rand(-r, r), p.y + rand(y0, y1), p.z + rand(-r, r));
+  if (n === 2) upd.push((dt) => { const p = me(); if (!p) return; if (Math.random() < dt * 9 * rate) confetti.emit({ pos: around(p, 16, 5, 11), vel: V(rand(-1.2, 1.2), -rand(0.7, 1.3), rand(-1.2, 1.2)), life: 7, size: rand(0.7, 1.1), drag: 0.25, color: pick([0x7fc04a, 0x5fa040, 0xe0a040, 0xd06a30, 0xb4d050]), spin: rand(1, 3) }); });
+  else if (n === 7) upd.push((dt) => { const p = me(); if (!p) return; if (Math.random() < dt * 20 * rate) puffs.emit({ pos: around(p, 20, -8, 1), vel: V(rand(-0.4, 0.4), rand(1.6, 3.2), rand(-0.4, 0.4)), life: rand(3, 5), size: rand(0.09, 0.18), drag: 0.1, color: pick([0xff8a3d, 0xffd23f, 0xff4a20]), shrink: true }); });
+  else if (n === 1) upd.push((dt) => { const p = me(); if (!p) return; if (Math.random() < dt * 7 * rate) puffs.emit({ pos: around(p, 14, 0, 8), vel: V(rand(-0.3, 0.3), rand(0.3, 0.8), rand(-0.3, 0.3)), life: 4, size: rand(0.08, 0.14), drag: 0.1, color: pick([0xffd23f, 0xff7ab8, 0x7fe0ff, 0xb07cff]), shrink: true }); });
+  else if (n === 4) { // paper lanterns: soft glowing boxes rising slowly all round, starting again at the bottom
+    const N = lite ? 24 : 54, L0 = [], geo = new THREE.BoxGeometry(0.9, 1.2, 0.9), mat = new THREE.MeshBasicMaterial({ color: 0xffb04a });
+    for (let i = 0; i < N; i++) { const a = rand(0, PI * 2), d = rand(30, R + 40); L0.push({ x: cx + Math.cos(a) * d, z: cz + Math.sin(a) * d, y0: rand(-30, 40), sp: rand(0.8, 1.6), ph: rand(0, 6) }); }
+    const im = new THREE.InstancedMesh(geo, mat, N), c = new THREE.Color(); L0.forEach((l, i) => im.setColorAt(i, c.setHex(pick([0xffb04a, 0xffd27a, 0xff8a6a])))); im.frustumCulled = false; g.add(im);
+    const o = new THREE.Object3D(); upd.push((dt, tt) => { L0.forEach((l, i) => { const y = -30 + ((l.y0 + 30 + tt * l.sp) % 80); o.position.set(l.x + Math.sin(tt * 0.4 + l.ph) * 1.5, y, l.z + Math.cos(tt * 0.3 + l.ph) * 1.5); o.rotation.y = tt * 0.3 + l.ph; o.updateMatrix(); im.setMatrixAt(i, o.matrix); }); im.instanceMatrix.needsUpdate = true; });
+  } else if (n === 5) { // seagulls: two thin wings that flap, circling high up
+    const N = lite ? 6 : 14, B = [], wing = new THREE.BoxGeometry(1.6, 0.08, 0.5); wing.translate(0.8, 0, 0);
+    const im = new THREE.InstancedMesh(wing, new THREE.MeshStandardMaterial({ color: 0xf4f4f8, roughness: 0.8 }), N * 2); im.frustumCulled = false; g.add(im);
+    for (let i = 0; i < N; i++) B.push({ r: rand(25, R), a: rand(0, PI * 2), y: rand(14, 34), w: rand(0.12, 0.22) * (i % 2 ? 1 : -1), ph: rand(0, 6) });
+    const o = new THREE.Object3D(); upd.push((dt, tt) => { B.forEach((b, i) => { b.a += b.w * dt; const x = cx + Math.cos(b.a) * b.r, z = cz + Math.sin(b.a) * b.r, fl = Math.sin(tt * 7 + b.ph) * 0.55, hd = -b.a + (b.w > 0 ? 0 : PI);
+      for (const [k, sd] of [[0, 1], [1, -1]]) { o.position.set(x, b.y + Math.sin(tt + b.ph) * 1.2, z); o.rotation.set(0, hd, sd * fl); o.scale.set(sd, 1, 1); o.updateMatrix(); im.setMatrixAt(i * 2 + k, o.matrix); } }); im.instanceMatrix.needsUpdate = true; });
+  } else if (n === 6) { // shooting stars: a bright streak across the sky now and then
+    const pool = []; for (let i = 0; i < 3; i++) { const m = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.4, 16), new THREE.MeshBasicMaterial({ color: 0xcfe0ff, transparent: true, opacity: 0, fog: false, depthWrite: false })); m.visible = false; g.add(m); pool.push({ m, t: 99, v: V() }); }
+    let next = 1; upd.push((dt) => { next -= dt; if (next <= 0) { next = rand(1.2, 3); const s = pool.find((x) => x.t > 1.2); if (s) { const a = rand(0, PI * 2), d = rand(120, 260); s.m.position.set(cx + Math.cos(a) * d, rand(70, 150), cz + Math.sin(a) * d); s.v.set(rand(-1, 1), rand(-0.35, -0.15), rand(-1, 1)).normalize().multiplyScalar(130); s.m.lookAt(s.m.position.clone().add(s.v)); s.t = 0; s.m.visible = true; } }
+      for (const s of pool) { if (s.t > 1.2) continue; s.t += dt; s.m.position.addScaledVector(s.v, dt); s.m.material.opacity = Math.sin(Math.min(1, s.t / 1.2) * PI) * 0.9; if (s.t > 1.2) s.m.visible = false; } });
+  }
 }
