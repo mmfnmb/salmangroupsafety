@@ -1,5 +1,5 @@
 // Game flow: lobby menu, matchmaking, show rounds, HUD, camera, input, build mode.
-import { applyTime, randomTime, camera2, camera3, camera4, renderSplit, THREE, CANNON, M, G, V, PI, rand, pick, clamp, damp, $, IS_TOUCH, store, save, persist, sfx, toast, renderer, scene, camera, canvas, sky, sun, world, puffs, confetti, fx, loadAssets, place, instanced, SkeletonUtils, renderScene, applyQuality, loadExtras } from './core.js';
+import { applyTime, randomTime, camera2, camera3, camera4, renderSplit, THREE, CANNON, M, G, V, PI, rand, pick, clamp, damp, $, IS_TOUCH, store, save, persist, sfx, toast, renderer, scene, camera, canvas, sky, sun, world, puffs, confetti, fx, loadAssets, place, instanced, SkeletonUtils, renderScene, applyQuality, loadExtras, autoResReset } from './core.js';
 import { useAbility, abilitiesOn, abilityText, clearAbilities, CINE, cineTick } from './abilities.js';
 import { vfxUpdate, vfxClear, feel } from './vfx.js';
 import { ann } from './announcer.js';
@@ -888,6 +888,10 @@ function startRound() {
   G.player2 = flow.local2 ? G.runners.find((r) => r.isPlayer2 && r.localIdx === 1) || null : null;
   G.player3 = flow.local2 ? G.runners.find((r) => r.isPlayer2 && r.localIdx === 2) || null : null; G.player4 = flow.local2 ? G.runners.find((r) => r.isPlayer2 && r.localIdx === 3) || null : null;
   G.locals = [G.player, G.player2, G.player3, G.player4];
+  // get every shader of the new map ready now, behind the intro card, so the match doesn't stutter the first time
+  // each new thing comes into view; the smoothness check starts counting again from here
+  try { renderer.compileAsync(scene, camera).catch(() => {}); } catch { /* older browsers: they build shaders as they go */ }
+  autoResReset();
   for (let k = 1; k < 4; k++) { const lr = G.locals[k]; if (!lr) continue; const c = CAMS[k]; CTLS[k].yaw = lr.facing + PI; c.pos.set(lr.pos.x, lr.pos.y + 4, lr.pos.z + 5); c.look.copy(lr.pos); }
   if (G.player2) setTimeout(() => toast(flow.nLocal > 2 ? t('P1: WASD + Space · P2: arrows + Enter · P3: IJKL + U · P4: numpad 8456 + 0 (or game controllers)') : t('Player 1: WASD + Space · Player 2: arrows + Enter'), 5), 1500);
   if (md.id !== 'world' && G.player) { const b = useBuff(); if (b) { G.player.food = b.kind; setTimeout(() => toast(t('Food power for this match'), 2), 1500); } }
@@ -1138,7 +1142,7 @@ function worldPanel(title, items, onPick) {
 const thumbCache = {};
 function thumbOf(name) {
   if (thumbCache[name]) return thumbCache[name]; if (!M[name]) return null;
-  const size = 96, rt = thumbOf.rt || (thumbOf.rt = new THREE.WebGLRenderTarget(size, size)), ts = thumbOf.sc || (thumbOf.sc = (() => { const s = new THREE.Scene(); s.add(new THREE.HemisphereLight(0xffffff, 0x8899bb, 2.6)); const d = new THREE.DirectionalLight(0xffffff, 2); d.position.set(2, 3, 4); s.add(d); return s; })());
+  const size = 96, rt = thumbOf.rt || (thumbOf.rt = new THREE.WebGLRenderTarget(size, size, { samples: 4 })), ts = thumbOf.sc || (thumbOf.sc = (() => { const s = new THREE.Scene(); s.add(new THREE.HemisphereLight(0xffffff, 0x8899bb, 2.6)); const d = new THREE.DirectionalLight(0xffffff, 2); d.position.set(2, 3, 4); s.add(d); return s; })());
   const o = M[name].scene.clone(); ts.add(o); const b = new THREE.Box3().setFromObject(o), c = b.getCenter(V()), r = b.getSize(V()).length() || 1;
   const cam = new THREE.PerspectiveCamera(30, 1, 0.01, 100); cam.position.set(c.x + r * 0.9, c.y + r * 0.7, c.z + r * 1.5); cam.lookAt(c);
   renderer.setRenderTarget(rt); renderer.setClearColor(0x000000, 0); renderer.clear(); renderer.render(ts, cam);

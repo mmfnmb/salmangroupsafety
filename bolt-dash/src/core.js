@@ -127,7 +127,7 @@ export const sfx = (() => {
 
 // ---------------------------------------------------------------- renderer / scene
 // quality presets: low (no post effects), med, high
-export const QUALITY = { low: { pr: 1, shadow: 0, bloom: false, extras: false }, med: { pr: 1.5, shadow: 1024, bloom: true, extras: true }, high: { pr: 2, shadow: 2048, bloom: true, extras: true } };
+export const QUALITY = { low: { pr: 1, shadow: 0, bloom: false, extras: false }, med: { pr: 1.75, shadow: 1024, bloom: true, extras: true }, high: { pr: 2, shadow: 2048, bloom: true, extras: true } };
 if (!save.quality) save.quality = IS_TOUCH ? 'med' : 'high';
 export const canvas = $('c');
 export const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
@@ -240,7 +240,10 @@ export const motes = (() => {
 })();
 
 // post effects: bloom and a colour grade (saturation, warmth, vignette)
-export const composer = new EffectComposer(renderer);
+// the effects draw into a multisampled picture (4x anti-aliasing), so edges stay smooth with the glow on
+// (without it every edge was jagged and the game looked pixelated); half-float keeps the glow's colours clean
+const composerRT = new THREE.WebGLRenderTarget(innerWidth, innerHeight, { type: THREE.HalfFloatType, samples: 4 });
+export const composer = new EffectComposer(renderer, composerRT);
 composer.addPass(new RenderPass(scene, camera));
 export const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.3, 0.35, 1.0);
 composer.addPass(bloom);
@@ -303,10 +306,10 @@ export function randomTime() {
 }
 function stepTime(dt) { if (tod.p < 1 && !G.paused) { tod.p = Math.min(1, tod.p + dt / tod.secs); setPreset(tod.a, tod.b, tod.p * tod.p * (3 - 2 * tod.p)); } }
 
-const AR = { t: performance.now(), n: 0, slow: 0, fast: 0, pr: 0, noBloom: false, last: 0, hitch: false };
+const AR = { t: performance.now(), n: 0, slow: 0, fast: 0, pr: 0, noBloom: false, last: 0, spikes: 0, spikeMs: 0 };
 export function applyQuality() {
   const q = QUALITY[save.quality] || QUALITY.med;
-  renderer.setPixelRatio(Math.min(devicePixelRatio, q.pr)); AR.pr = 0; AR.noBloom = false; AR.slow = AR.fast = 0;
+  renderer.setPixelRatio(Math.min(devicePixelRatio, q.pr)); AR.pr = 0; AR.noBloom = false; AR.noPost = false; AR.slow = AR.fast = 0;
   renderer.shadowMap.enabled = q.shadow > 0; sun.castShadow = q.shadow > 0;
   if (q.shadow) { sun.shadow.mapSize.set(q.shadow, q.shadow); sun.shadow.map?.dispose(); sun.shadow.map = null; }
   motes.visible = q.extras;
@@ -340,24 +343,37 @@ export function renderSplit(dt = 0, n = 2) {
 }
 export const autoResState = AR;
 // keeps the game smooth on slow devices: first the glow effect is turned off, then the picture is drawn a little smaller,
-// but never below one pixel per screen pixel (so it never looks blocky). Seconds with a long stall in them (a model pack
-// being unpacked, the tab coming back) are not counted, and it goes back up as soon as the device keeps up again.
-export function autoResReset() { AR.t = performance.now(); AR.n = 0; AR.slow = 0; AR.fast = 0; AR.hitch = false; }
+// but never so small that it looks blocky (at least one pixel per screen pixel, more on sharp phone screens). Seconds
+// with a long stall in them (a model pack being unpacked, the tab coming back) are not counted. It goes back up when
+// the device keeps up again, but slowly, and if going up made it slow again it stays down for a minute (no flicker).
+export function autoResReset() { AR.t = performance.now(); AR.n = 0; AR.slow = 0; AR.fast = 0; AR.spikes = 0; AR.spikeMs = 0; AR.last = 0; }
 function autoRes() {
-  if (AR.off) return; const now = performance.now(); if (AR.last && now - AR.last > 160) AR.hitch = true; AR.last = now; AR.n++; if (now - AR.t < 1000) return;
-  const fps = AR.n * 1000 / (now - AR.t), hitch = AR.hitch || BD.loading > 0; AR.t = now; AR.n = 0; AR.hitch = false; if (document.hidden || hitch) return;
-  const q = QUALITY[save.quality] || QUALITY.med, max = Math.min(devicePixelRatio, q.pr), floor = Math.min(max, Math.max(1, devicePixelRatio * 0.5)), want = save.fpsCap ? save.fpsCap * 0.8 : 42;
+  if (AR.off) return; const now = performance.now(), fd = AR.last ? now - AR.last : 0; AR.last = now; AR.n++;
+  if (fd > 160) { AR.spikes = (AR.spikes || 0) + 1; AR.spikeMs = (AR.spikeMs || 0) + fd; }
+  if (now - AR.t < 1000) return;
+  // a couple of long stalls among normal frames (loading, building shaders) are left out of the count; a device that is
+  // slow on every frame is still seen as slow
+  const few = AR.spikes && AR.spikes <= 2 && AR.n >= 12, span = now - AR.t - (few ? AR.spikeMs : 0), fps = (AR.n - (few ? AR.spikes : 0)) * 1000 / Math.max(1, span);
+  AR.t = now; AR.n = 0; AR.spikes = 0; AR.spikeMs = 0; if (document.hidden) return;
+  const q = QUALITY[save.quality] || QUALITY.med, max = Math.min(devicePixelRatio, q.pr), floor = Math.min(max, Math.max(1, Math.min(1.5, devicePixelRatio * 0.6)));
+  const want = save.fpsCap ? save.fpsCap * 0.8 : 42;
   if (!AR.pr) AR.pr = renderer.getPixelRatio();
   if (fps < want) { AR.slow++; AR.fast = 0; } else if (fps > want + 8) { AR.fast++; AR.slow = 0; } else { AR.slow = 0; AR.fast = 0; }
-  if (AR.slow >= 3) { AR.slow = 0; if (!AR.noBloom && q.bloom) AR.noBloom = true; else if (AR.pr > floor + 0.01) { AR.pr = Math.max(floor, AR.pr - 0.25); renderer.setPixelRatio(AR.pr); resize(); } }
-  else if (AR.fast >= 3) { AR.fast = 0; if (AR.pr < max - 0.01) { AR.pr = Math.min(max, AR.pr + 0.25); renderer.setPixelRatio(AR.pr); resize(); } else if (AR.noBloom) AR.noBloom = false; }
+  if (AR.slow >= 3) {
+    AR.slow = 0; if (now - (AR.upT || 0) < 12000) AR.hold = now + 60000; AR.downT = now;
+    if (!AR.noBloom && q.bloom) AR.noBloom = true; else if (AR.pr > floor + 0.01) { AR.pr = Math.max(floor, AR.pr - 0.25); renderer.setPixelRatio(AR.pr); resize(); } else AR.noPost = true;
+  } else if (AR.fast >= 4 && now > (AR.hold || 0) && now - (AR.downT || 0) > 8000) {
+    AR.fast = 0; AR.upT = now;
+    if (AR.noPost) AR.noPost = false; else if (AR.pr < max - 0.01) { AR.pr = Math.min(max, AR.pr + 0.25); renderer.setPixelRatio(AR.pr); resize(); } else if (AR.noBloom) AR.noBloom = false;
+  }
 }
 export function renderScene(dt = 0) {
   stepTime(dt); skyU.time.value += dt; seaU.time.value += dt * (G.paused ? 0 : 1); meteors.userData.step(dt, camera.position); autoRes();
   sky.position.copy(camera.position); motes.material.uniforms.center.value.copy(camera.position);
   sea.position.x = Math.round(camera.position.x / 50) * 50; sea.position.z = Math.round(camera.position.z / 50) * 50;
   for (const h of BD.hooks) h(dt); // the extra quality files (world/gfx.js, world/life.js) hook in here
-  if ((QUALITY[save.quality] || QUALITY.med).bloom && !AR.noBloom) composer.render(); else renderer.render(scene, camera);
+  // with the glow switched off to save time, the colour grade still runs (otherwise the colours go pale)
+  if ((QUALITY[save.quality] || QUALITY.med).bloom && !AR.noPost) { bloom.enabled = !AR.noBloom; composer.render(); } else renderer.render(scene, camera);
 }
 
 export function resize() {
