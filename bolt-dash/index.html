@@ -545,7 +545,30 @@ body.split2 .abilsplit{display:flex}
   .play{font-size:38px;padding:2px 16px 8px;border-radius:22px}
   .modebtn{padding:6px 12px}
 }
-@media (max-height:520px) and (max-width:760px) and (orientation:landscape){.tab{font-size:0;padding:6px 10px}.tab svg.i{width:20px;height:20px}.me-card > div:last-child{display:none}.me-card{padding:3px}.topbtns .iconbtn{width:34px;height:34px}.stats .pill{padding:0 8px}}
+@media (max-height:520px) and (max-width:960px) and (orientation:landscape){.tab{font-size:0;padding:6px 10px}.tab svg.i{width:20px;height:20px}.me-card > div:last-child{display:none}.me-card{padding:3px}.topbtns .iconbtn{width:34px;height:34px}.stats .pill{padding:0 8px}}
+/* phones: keep the middle clear for your character. The season, daily reward and challenges cards fold into three
+   round buttons (with a dot when something is ready); the emotes sit in a corner, away from the Play button */
+@media (max-height:520px) and (orientation:landscape){
+  .colL{display:none}.dock{display:grid;position:absolute;inset-inline-start:0;top:4px;gap:7px}.dock .iconbtn{width:42px;height:42px}
+  .emotes{top:auto;left:auto;transform:none;flex-direction:row;inset-inline-start:0;bottom:0;padding:5px;gap:5px;border-radius:16px}
+  .emotes button{width:38px;height:38px;border-radius:12px}.emotes svg.i{width:21px;height:21px}
+  /* the right column: Online and players side by side, the mode's long line hidden, so it all fits under the top bar */
+  .colR{grid-template-columns:1fr 1fr;align-items:end}.colR > *{grid-column:1 / -1}.colR > .chipbtn{grid-column:auto;margin:0;align-self:stretch;text-align:center;padding:7px 8px}
+  #modeSub{display:none}.storybtn{font-size:19px;padding:6px 12px}
+}
+@media (max-width:760px) and (orientation:portrait){
+  .me-card > div:last-child{display:none}.me-card{padding:3px}.me-card .av{width:40px;height:40px}
+  .stats{gap:4px;min-width:0}.topbtns{gap:3px}.topbtns .iconbtn{width:34px;height:34px}.stats .pill{padding:0 8px 0 3px;font-size:16px}
+  .tab{min-width:0;font-size:13px;padding:5px 2px 4px}
+  .dock{top:4px}.dock .iconbtn{width:42px;height:42px}
+  .emotes{top:4px;bottom:auto;padding:4px;gap:4px;border-radius:14px}.emotes button{width:36px;height:36px;border-radius:11px}.emotes svg.i{width:20px;height:20px}
+  .colR .event{display:none}
+}
+/* a tablet or small laptop: a tighter top bar so it never runs off the edge */
+@media (min-width:761px) and (max-width:1120px) and (min-height:521px){
+  .tab{padding:7px 11px 6px;font-size:18px;gap:5px}.topbtns{gap:4px}.topbtns .iconbtn{width:40px;height:40px}.stats{gap:6px}.stats .pill{font-size:19px;padding:4px 12px 4px 7px}
+  .me-card{padding:5px 12px 5px 5px}.xp{width:90px}
+}
 </style>
 </head>
 <body>
