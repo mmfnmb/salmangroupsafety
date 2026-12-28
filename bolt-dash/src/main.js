@@ -17,6 +17,7 @@ import './maze.js';
 import './clouds.js';
 import './slide.js';
 import './pipenet.js';
+import './tower.js';
 import './slasher.js';
 import { net, openOnline, nameOf, equipOf, stateOf, sendMe, mulberry, backToRoom, seekMatch, joinMatch, leaveRoom , cleanName } from './net.js';
 import { story, loadStoryPacks, loadKK, storyState, storyHas, STORY_CHAPTERS, S as SS } from './story.js';
@@ -826,7 +827,7 @@ function newShow(choice) {
   if (flow.local2) for (let k = 1; k < flow.nLocal; k++) players[k] = { name: t('Player ' + (k + 1)), equip: randomEquip(false), isPlayer: false, isPlayer2: true, localIdx: k };
   let rounds;
   // the Show: 7 rounds, 16 players -> 12 -> 6 (teams) -> 5 -> 4 -> 3 -> 2 -> 1 crown
-  if (choice === 'show') { const surv = ['cannons', 'arena', 'lava', 'bomb', 'rising', 'chairs', 'sumo', 'bigslide', 'bigslide'], s1 = pick(surv), s2 = pick(surv.filter((x) => x !== s1)), r2 = pick(['climb', 'sprint', 'golf', 'maze', 'hill']);
+  if (choice === 'show') { const surv = ['cannons', 'arena', 'lava', 'bomb', 'rising', 'chairs', 'sumo', 'bigslide', 'bigslide'], s1 = pick(surv), s2 = pick(surv.filter((x) => x !== s1)), r2 = pick(['climb', 'sprint', 'golf', 'maze', 'hill', 'seatower', 'seatower']);
     rounds = [{ m: pick(['race', 'pipes', 'pipes', 'clouds', 'clouds', 'bigmaze', 'pipenet', 'sprint', 'maze', 'treasure']), q: 12 }, { m: pick(['stars', 'ball', 'volley', 'football', 'puck', 'flag']) }, { m: s1, q: 5 }, { m: r2, q: 4 }, { m: s2, q: 3 }, { m: pick(['race', 'climb', 'treasure'].filter((x) => x !== r2)), q: 2 }, { m: 'fall', q: 1 }]; }
   else if (choice === 'custom') rounds = [{ m: 'custom', q: 3 }];
   else if (choice === 'slasher') rounds = [{ m: 'slasher', q: 0 }];
@@ -990,7 +991,7 @@ G.finish = (r) => {
   fx.confetti(V(r.pos.x, r.pos.y + 1, r.pos.z), r.isPlayer ? 140 : 30);
   if (r.isPlayer) { banner(r.place <= flow.q ? t('Qualified!') : t('A bit too late'), r.place <= flow.q); sfx.win(); }
   ann.say(r.place === 1 ? 'first' : 'finish', { p: r.name, n: r.place }, r.place === 1 || r.isPlayer ? 3 : 1);
-  if (flow.q && flow.finishedCount >= flow.q) setTimeout(() => G.endRound(), 900);
+  if ((flow.q && flow.finishedCount >= flow.q) || G.runners.every((o) => o.out || o.finished)) setTimeout(() => G.endRound(), 900);
 };
 G.eliminate = (r) => {
   if (r.out) return;
@@ -999,7 +1000,9 @@ G.eliminate = (r) => {
   if (r.isPlayer) { banner(t('Eliminated!'), false); sfx.lose(); }
   const left = G.runners.filter((o) => !o.out).length;
   if (r.isPlayer) ann.say('outMe', { p: r.name }, 3); else if (left <= 3 && left > 1) ann.say('left', { n: left }, 2); else ann.say('out', { p: r.name }, 1);
-  if (flow.q && left <= flow.q) setTimeout(() => G.endRound(), 900);
+  // (a race with drop-outs, like the Sea Tower, goes on until everyone still in it has finished; other rounds end when only the qualifiers are left)
+  if (G.modeObj?.kind === 'race') { if (G.runners.every((o) => o.out || o.finished)) setTimeout(() => G.endRound(), 900); else if ((r.isPlayer || r.isPlayer2) && flow.show.rounds.length) setTimeout(() => { if (!flow.done && G.player?.out && (!flow.local2 || G.locals.every((l) => !l || l.out))) G.endRound(); }, 1800); }
+  else if (flow.q && left <= flow.q) setTimeout(() => G.endRound(), 900);
   else if ((r.isPlayer || r.isPlayer2) && flow.show.rounds.length) setTimeout(() => { if (!flow.done && G.player?.out && (!flow.local2 || G.locals.every((l) => !l || l.out))) G.endRound(); }, 1800);
 };
 G.endRound = () => {
@@ -1262,7 +1265,7 @@ function buildHud() {
 $('bStorm').addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); ctl.storm = true; });
 // Storm Bolt button: the ring fills as you get angry; it glows when you can transform
 function updateStorm() {
-  const p = G.player, b = $('bStorm'), on = flow.state === 'play' && !!p && !p.out && G.modeObj && !['training', 'slasher', 'world'].includes(G.modeObj.id) && !(G.modeObj.id === 'story' && !G.modeObj.zeroOK);
+  const p = G.player, b = $('bStorm'), on = flow.state === 'play' && !!p && !p.out && G.modeObj && !['training', 'slasher', 'world'].includes(G.modeObj.id) && !(G.modeObj.id === 'story' && !G.modeObj.zeroOK) && !(G.modeObj.noAbilities && G.modeObj.id !== 'story');
   b.hidden = !on; if (!on) return;
   b.style.setProperty('--p', p.anger.toFixed(3));
   const ready = p.anger >= 1 && p.storm <= 0, ok = ready && p.canStorm();

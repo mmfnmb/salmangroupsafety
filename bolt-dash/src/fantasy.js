@@ -109,10 +109,10 @@ export function arch(L, name, x, y, z, s, ry = 0) {
 // that lands on that spot (you can't steer until the top of the jump)
 export function springPad(L, x, z, y, vy = 21, color = 'red', to = null) {
   const o = piece(L, 'spring_pad_' + color, x, y - 1.0, z);
-  const lo = { x, z, y, r: 1.25, vy, t: 0, onUse() { lo.t = 0.35; } };
+  const lo = { x, z, y, r: 1.25, vy, t: 0, usedAt: -9, onUse() { lo.t = 0.35; lo.usedAt = G.t ?? 0; } };
   if (to) {
     const dy = to.y - y, disc = vy * vy - 60 * dy, tt = (vy + Math.sqrt(Math.max(1, disc))) / 30;
-    lo.fx = (to.x - x) / tt; lo.fz = (to.z - z) / tt; lo.lock = vy / 30 + 0.1; lo.to = to;
+    lo.fx = (to.x - x) / tt; lo.fz = (to.z - z) / tt; lo.lock = Math.max(vy / 30 + 0.1, tt * 0.9); lo.to = to; // hold the aim for (almost) the whole flight
   }
   L.launchers.push(lo);
   L.updaters.push((dt) => { lo.t = Math.max(0, lo.t - dt); o.scale.y = U * (1 + Math.sin(lo.t * 18) * lo.t * 1.4); });
@@ -437,7 +437,8 @@ export class Nav {
   steer(r, dt, opts = {}) {
     const ai = r.ai, p = r.pos;
     let st = ai.nav;
-    if (!st || st.t <= 0 || st.k >= st.path.length) {
+    // think again when the plan runs out or gets old, but never in mid-air (from up there the nearest spot can be the wrong one)
+    if (!st || st.k >= st.path.length || (st.t <= 0 && (r.grounded || st.t < -1.5))) {
       const from = opts.from ? opts.from(p) : this.nearest(p); if (from < 0) return { x: p.x, z: p.z - 4 };
       const seed = ai.navSeed ??= rand(0, 1);
       const path = this.path(from, (opts.noise ?? 0.4) * (1.2 - ai.skill) + seed * 0.05, ai.avoid);
@@ -451,13 +452,22 @@ export class Nav {
     const passed = q.pass && p.z < q.z - 0.5 && p.y > q.y - 1.5 && r.grounded;
     if (e.type !== 'pipe' && e.type !== 'pad' && ((level && d < (q.r ?? 1.3)) || passed)) { st.k++; if (st.k >= st.path.length) ai.nav = null; return this.steer(r, 0, opts); }
     // when the next spot is a spring or a pipe mouth, walk straight onto it
-    if (e.type === 'spring') { const lo = e.lo; const gx = lo ? lo.x : this.n[st.from]?.x; if (lo && Math.hypot(lo.x - p.x, lo.z - p.z) > 0.4 && p.y < lo.y + 1) return { x: lo.x, z: lo.z, near: 0.2, noJump: true }; }
+    if (e.type === 'spring') {
+      const lo = e.lo, dd = lo ? Math.hypot(lo.x - p.x, lo.z - p.z) : 0;
+      // wait your turn: don't step on while someone else is on it or has only just gone up (you'd crash into them in the air)
+      if (lo && dd > 1.4 && dd < 3.4 && p.y < lo.y + 1 && ((G.t ?? 0) - lo.usedAt < 0.8 || G.runners.some((o) => o !== r && !o.out && Math.hypot(o.pos.x - lo.x, o.pos.z - lo.z) < 1.4 && Math.abs(o.pos.y - lo.y) < 1.6))) return { x: p.x, z: p.z, stop: true };
+      if (lo && dd > 0.4 && p.y < lo.y + 1) return { x: lo.x, z: lo.z, near: 0.2, noJump: true };
+    }
     if (e.type === 'pipe' && e.net) { const m = e.net.mouth, o = e.net.out; const h = Math.hypot(o.x, o.z) || 1; return { x: m.x - o.x / h * 0.6, z: m.z - o.z / h * 0.6, near: 0.05, noJump: true, push: true }; }
     if (e.type === 'pad' && e.pad) return { x: e.pad.x, z: e.pad.z, near: 0.1, noJump: true };
     if (e.type === 'slide' && e.sl) return { x: e.sl.start.x, z: e.sl.start.z, near: 0.1, noJump: true };
     // fell below the plan: think again soon
-    if (q.y - p.y > 2.6 && r.grounded) st.t = Math.min(st.t, 0.3);
-    return { x: q.x, z: q.z, near: 0.3, noJump: e.type === 'walk' && !e.jump && !opts.jumpy, jump: !!e.jumpNow && d < 2.2 };
+    if (r.grounded && q.y - p.y > (e.jumpNow || e.jump ? 2.6 : 1.7)) st.t = Math.min(st.t, 0.3);
+    if (r.state === 'tumble') st.t = Math.min(st.t, 0.2);
+    // jumpNow: jump once this close to the next spot (jd, default 2.2), going at a fraction sp of full speed (for stairs)
+    // (close to a hop, slow down so the jump lands in the middle of the next step, not past it: a hop takes ~0.7 s)
+    const sp = e.jumpNow && d < (e.jd ?? 2.2) + 1 ? clamp(d / 7.5, 0.28, e.sp ?? 1) : e.sp;
+    return { x: q.x, z: q.z, near: 0.3, noJump: e.type === 'walk' && !e.jump && !opts.jumpy, jump: !!e.jumpNow && d < (e.jd ?? 2.2) && q.y > p.y - 0.5, speed: sp };
   }
 }
 const hash = (n) => { const s = Math.sin(n * 12.9898) * 43758.5453; return s - Math.floor(s); };

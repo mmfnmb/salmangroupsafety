@@ -1235,3 +1235,8 @@ Tangled Pipes
 Lots of tangled pipes and only one goes on. Follow them with your eyes and pick the right one!
 Wrong pipe! Try another one
 Right pipe!
+Sea Tower
+The sea is rising! Climb the giant lighthouse to the lamp at the top before the water catches you
+The sea is rising! Climb!
+Freeze
+No powers in this round

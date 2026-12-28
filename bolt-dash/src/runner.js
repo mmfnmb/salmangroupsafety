@@ -204,7 +204,7 @@ export class Runner {
         let tx = ix * speed + gvx + zx, tz = iz * speed + gvz + zz;
         if (this.boostT > 0) { tx += this.boostDir.x * 8; tz += this.boostDir.z * 8; if (Math.random() < dt * 25) puffs.emit({ pos: V(b.position.x, b.position.y + 0.3, b.position.z), vel: V(rand(-1, 1), rand(0.5, 1.5), rand(-1, 1)), life: 0.35, size: 0.14, drag: 2, color: 0xffd23f }); }
         const acc = (this.grounded ? (this.slipT > 0 ? 9 : GROUND_ACC) : AIR_ACC * (this.launchT > 0 ? 0.15 : 1)) * dt;
-        if (this.launchT > 0) { v.x += clamp(tx - v.x, -acc * 3, acc * 3); }
+        if (this.launchT > 0) { v.x += clamp(tx - v.x, -acc * 3, acc * 3); v.z += clamp(tz - v.z, -acc * 3, acc * 3); }
         else { const dx = tx - v.x, dz = tz - v.z, dl = Math.hypot(dx, dz); if (dl > 0) { const k = Math.min(1, acc / dl); v.x += dx * k; v.z += dz * k; } }
         if (il > 0.1) this.facing = Math.atan2(ix, iz);
       }
@@ -348,7 +348,7 @@ export class Runner {
   get formMulStorm() { return this.storm > 0 ? (this.anger > 0.3 ? 1.06 : 1.03) : 1; }
   canStorm() {
     if (this.out || this.finished || this.storm > 0 || this.anger < 1 || this.state === 'tumble') return false;
-    const md = G.modeObj; if (!md || ['training', 'slasher', 'world'].includes(md.id)) return false;
+    const md = G.modeObj; if (!md || (md.noAbilities && md.id !== 'story') || ['training', 'slasher', 'world'].includes(md.id)) return false; // (the story has its own rule below)
     if (md.id === 'story' && !md.zeroOK) return false; // in the story you can only transform after the forest
     if (md.kind === 'race' && md.progress) { // never from first place: you must be 2nd or lower
       const order = G.runners.filter((o) => !o.out).sort((a, b) => (a.finished && b.finished ? a.place - b.place : a.finished ? -1 : b.finished ? 1 : md.progress(b) - md.progress(a)));
@@ -357,7 +357,7 @@ export class Runner {
     return true;
   }
   tryStorm() {
-    if (!this.canStorm()) { if (this.isPlayer && this.anger >= 1) toast(t('Storm Bolt needs you to be 2nd place or lower'), 2); return false; }
+    if (!this.canStorm()) { if (this.isPlayer && this.anger >= 1) toast(G.modeObj?.noAbilities && G.modeObj.id !== 'story' ? t('No powers in this round') : t('Storm Bolt needs you to be 2nd place or lower'), 2); return false; }
     const md = G.modeObj; this.storm = md?.stormTime || STORM_TIME; this.anger = 1;
     dress(this.model, { ...this.equip, skin: md?.stormSkin || 'skin-storm' }, { bat: !!G.modeObj?.bats });
     fx.burst(V(this.pos.x, this.pos.y + 1, this.pos.z), 0xc58cff, 50, 11); sfx.boom?.();
@@ -426,7 +426,8 @@ export function think(r, dt) {
     }
   }
   // see cannonballs and rolling balls coming and step out of the way (dive if it is very close)
-  if (!tgt.noDodge && G.level?.balls?.length && Math.random() < ai.skill + 0.1) for (const b of G.level.balls) {
+  const dodge = mode.dodge?.length ? mode.dodge : G.level?.balls; // (a mode can list its own rolling things)
+  if (!tgt.noDodge && dodge?.length && Math.random() < ai.skill + 0.1) for (const b of dodge) {
     const v = b.body.velocity, sp = Math.hypot(v.x, v.z); if (sp < 4) continue;
     const rx = p.x - b.body.position.x, rz = p.z - b.body.position.z, along = (rx * v.x + rz * v.z) / sp;
     if (along < 0 || along > 8 || Math.abs(b.body.position.y - p.y) > 2) continue;
@@ -472,5 +473,5 @@ export function think(r, dt) {
   if (tgt.jump && r.grounded) inp.jump = true;
   if (r.weapon) { ai.aimT -= dt; if (ai.aimT <= 0) { ai.aimT = rand(0.6, 1.6); G.botFire?.(r); } }
   if (tgt.dive && !r.dived && r.grounded && Math.random() < dt * 2) inp.dive = true;
-  else if (!r.dived && r.grounded && d > 6 && Math.random() < dt * 0.06) inp.dive = true;
+  else if (!mode.noDive && !r.dived && r.grounded && d > 6 && Math.random() < dt * 0.06) inp.dive = true;
 }
