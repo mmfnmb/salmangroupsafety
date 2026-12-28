@@ -1210,3 +1210,4 @@ White Beard
 Knight Armor
 Knight Legs
 Knight Helm
+Vibration

@@ -10,6 +10,7 @@ import { LANG } from './i18n.js';
 import { Level } from './level.js';
 import { MODES, MODE_LIST } from './modes.js';
 import { dress } from './cosmetics.js';
+import { feel } from './vfx.js';
 
 // text in Arabic for Arabic players, English for everyone else (the story is long: it lives here, not in the lang files)
 export const S = (en, ar) => (LANG === 'ar' ? ar : en);
@@ -166,8 +167,11 @@ class DarkBlob {
   get pos() { return this.o.position; }
   hurt(n, dir) {
     if (this.dead || this.hitT > 0) return; this.hp -= n; this.hitT = 0.15;
-    this.pos.x += (dir?.x || 0) * 0.7; this.pos.z += (dir?.z || 0) * 0.7; this.vy = 5;
-    fx.burst(V(this.pos.x, this.pos.y + 0.6, this.pos.z), 0x220011, 8, 4); sfx.bat();
+    // knocked back: it flies away from the hit, flashes white and squashes, then waits a moment before hopping again
+    const kb = 7 + n * 2.5; this.kv = { x: (dir?.x || 0) * kb, z: (dir?.z || 0) * kb }; this.vy = dir ? 5.5 : 2; this.hopT = Math.max(this.hopT, 0.45); this.lungeT = 0;
+    this.flashT = 0.09; for (const m of this.mats) m.emissive?.setHex?.(0xffffff);
+    if (dir) this.o.scale.set(this.s * 0.75, this.s * 1.3, this.s * 0.75); else this.o.scale.set(this.s * 1.45, this.s * 0.5, this.s * 1.45);
+    const hp = V(this.pos.x, this.pos.y + 0.7, this.pos.z); fx.burst(hp, 0x220011, 8, 4); sfx.bat(); feel.hit(hp, Math.min(1, 0.3 + n * 0.25 + (this.hp <= 0 ? 0.3 : 0)), true);
     if (this.hp <= 0) this.die();
   }
   die() {
@@ -184,6 +188,8 @@ class DarkBlob {
     if (!story.near(this.pos, 55)) return true; // far away: it waits, still as a statue
     if (this.frozenT > 0) { this.frozenT -= dt; this.o.traverse((m) => { if (m.isMesh && m.material.userData.poss) m.material.emissive?.setHex?.(this.frozenT > 0 ? 0x2a6cff : 0); }); return true; }
     this.hitT -= dt; this.hopT -= dt;
+    if (this.kv) { this.pos.x += this.kv.x * dt; this.pos.z += this.kv.z * dt; const f = Math.exp(-7 * dt); this.kv.x *= f; this.kv.z *= f; if (Math.abs(this.kv.x) + Math.abs(this.kv.z) < 0.25) this.kv = null; }
+    if (this.flashT > 0) { this.flashT -= dt; if (this.flashT <= 0) for (const m of this.mats) m.emissive?.setHex?.(0); }
     let best = null, bd = 13;
     for (const r of G.runners) { if (r.out) continue; const d = Math.hypot(r.pos.x - this.pos.x, r.pos.z - this.pos.z); if (d < bd && Math.abs(r.pos.y - this.pos.y) < 4) { bd = d; best = r; } }
     // hop: towards you when you are close, around home otherwise
@@ -525,7 +531,7 @@ export const story = {
     for (const c of this.crystals) if (!c.dead && Math.hypot(c.x - p.x, c.z - p.z) < R + 0.8 && Math.abs(c.y - p.y) < 2.6) this.hitCrystal(c, slam ? 2 : 1);
     if (this.boss && !this.boss.dead && Math.hypot(this.boss.pos.x - p.x, this.boss.pos.z - p.z) < R + 1.6) this.boss.hurt(1, { x: 0, z: 0 });
     for (let k = 0; k < 18; k++) { const a = (k / 18) * PI * 2; puffs.emit({ pos: V(p.x + Math.cos(a) * 0.6, p.y + (slam ? 0.2 : 0.9), p.z + Math.sin(a) * 0.6), vel: V(Math.cos(a) * R * 2.4, slam ? 1.5 : 0.4, Math.sin(a) * R * 2.4), life: 0.4, size: 0.3, drag: 3, color: slam ? 0xffd23f : 0x9fe8ff }); }
-    if (slam) { G.shake = 0.45; sfx.boom?.(); fx.burst(V(p.x, p.y + 0.3, p.z), 0xffd23f, 16, 6); }
+    if (slam) { G.shake = 0.45; feel.buzz(30); sfx.boom?.(); fx.burst(V(p.x, p.y + 0.3, p.z), 0xffd23f, 16, 6); }
   },
   moveTip() { if (this.tipShown) return; this.tipShown = true; },
   moveHelp() { if (st().movesTip >= 2) return; st().movesTip = (st().movesTip || 0) + 1; persist(); toast(S('New moves! Hit 3 times fast = SPIN ATTACK · Jump, then hit = GROUND SLAM', 'حركات جديدة! اضرب 3 مرات بسرعة = ضربة لفّة · اقفز وبعدين اضرب = ضربة أرضية'), 5); },
@@ -684,7 +690,7 @@ class FrogBoss {
   play(n, once) { const c = this.anims.find((a) => a.name === n || a.name.endsWith('|' + n)); if (!c) return; const a = this.mixer.clipAction(c); if (this.cur === a && !once) return; if (once) { a.reset(); a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; } a.reset().play(); if (this.cur && this.cur !== a) this.cur.fadeOut(0.15); a.fadeIn(0.15); this.cur = a; }
   hurt(n, dir) {
     if (this.dead || this.state !== 'dizzy' || this.hitCd > 0) { if (!this.dead && this.state !== 'dizzy') { toast(S('Wait until it is dizzy!', 'استنى لما يدوخ!'), 1.2); } return; }
-    this.hitCd = 0.45; this.hp -= n; this.hits++; story.send('h', { n }); this.play('HitReact', true); fx.burst(V(this.pos.x, this.pos.y + 2, this.pos.z), 0x220011, 14, 6); sfx.bat(); G.shake = 0.4;
+    this.hitCd = 0.45; this.hp -= n; this.hits++; story.send('h', { n }); this.play('HitReact', true); fx.burst(V(this.pos.x, this.pos.y + 2, this.pos.z), 0x220011, 14, 6); sfx.bat(); feel.hit(V(this.pos.x, this.pos.y + 2, this.pos.z), 1, true); G.shake = Math.max(G.shake, 0.4);
     G.banner?.(Math.max(0, this.hp) + ' / ' + this.max, true);
     if (this.hp <= 0) return this.defeat();
     if (this.hp <= this.max / 2 && !this.spawned) { this.spawned = true; for (let k = 0; k < 3; k++) this.m.blobs.push(new DarkBlob(this.m.L, this.opts.minion || pick(BLOBS), this.home.x + rand(-8, 8), this.y0, this.home.z + rand(-8, 8), { region: this.opts.region || 'arena' })); toast(S('It called its little ones!', 'نادى على الصغيرين!'), 1.8); }

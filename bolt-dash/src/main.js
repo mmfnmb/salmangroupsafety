@@ -1,7 +1,7 @@
 // Game flow: lobby menu, matchmaking, show rounds, HUD, camera, input, build mode.
 import { applyTime, randomTime, camera2, camera3, camera4, renderSplit, THREE, CANNON, M, G, V, PI, rand, pick, clamp, damp, $, IS_TOUCH, store, save, persist, sfx, toast, renderer, scene, camera, canvas, sky, sun, world, puffs, confetti, fx, loadAssets, place, instanced, SkeletonUtils, renderScene, applyQuality, loadExtras } from './core.js';
 import { useAbility, abilitiesOn, abilityText, clearAbilities, CINE, cineTick } from './abilities.js';
-import { vfxUpdate, vfxClear } from './vfx.js';
+import { vfxUpdate, vfxClear, feel } from './vfx.js';
 import { ann } from './announcer.js';
 import { makeBody, loadChars, charsReady, kkBoneFix, TIER, CHAR } from './chars.js';
 import { t, LANG, LANGS, setLang, translateDom } from './i18n.js';
@@ -565,11 +565,12 @@ async function openOv(kind) {
       <b>${t('Music')}</b>${seg('sM', [['on', t('On')], ['off', t('Off')]], save.music === false ? 'off' : 'on')}
       <b>${t('Announcer')}</b>${seg('sA', [['on', t('On')], ['off', t('Off')]], save.announcer !== false ? 'on' : 'off')}
       <div class="annRow"><button class="btn alt" id="sAT">${t('Test the announcer voice')}</button><small id="sAS"></small></div>
+      <b>${t('Vibration')}</b>${seg('sV', [['on', t('On')], ['off', t('Off')]], save.buzz === false ? 'off' : 'on')}
       <b>${t('Camera speed')}</b>${seg('sC', [[0.6, t('Slow')], [1, t('Normal')], [1.6, t('Fast')]], save.sens)}
       <b>${t('Language')}</b><select id="sLang">${LANGS.filter(([c]) => c === 'en' || (globalThis.__BD_LANG?.langs || {})[c]).map(([c, n]) => `<option value="${c}" ${c === LANG ? 'selected' : ''}>${n}</option>`).join('')}</select>
     <button class="btn alt" id="sIntro">${t('Watch the intro film again')}</button>`;
     const bind = (id, fn) => $(id).addEventListener('click', (e) => { const b = e.target.closest('[data-v]'); if (!b) return; fn(b.dataset.v); persist2(); sfx.click(); openOv('settings'); });
-    bind('sQ', (v) => { save.quality = v; applyQuality(); }); bind('sF', (v) => { save.fps = parseInt(v, 10) || 0; }); bind('sS', (v) => { save.muted = v === 'off'; sfx.musicRefresh(); }); bind('sM', (v) => { save.music = v === 'on'; sfx.musicRefresh(); }); bind('sC', (v) => { save.sens = parseFloat(v); }); bind('sA', (v) => { ann.set(v === 'on'); if (v === 'on') ann.say('quip', {}, 3); });
+    bind('sQ', (v) => { save.quality = v; applyQuality(); }); bind('sF', (v) => { save.fps = parseInt(v, 10) || 0; }); bind('sS', (v) => { save.muted = v === 'off'; sfx.musicRefresh(); }); bind('sM', (v) => { save.music = v === 'on'; sfx.musicRefresh(); }); bind('sC', (v) => { save.sens = parseFloat(v); }); bind('sV', (v) => { save.buzz = v === 'on'; if (save.buzz) feel.buzz(60); }); bind('sA', (v) => { ann.set(v === 'on'); if (v === 'on') ann.say('quip', {}, 3); });
     $('sAT').addEventListener('click', () => { if (!ann.on) ann.set(true); ann.test(); setTimeout(showVoice, 2500); });
     const showVoice = () => ann.status().then((st) => { const el = $('sAS'); if (!el) return; el.textContent = { claude: t('Voice: Claude'), recorded: t('Voice: recorded commentators'), live: t('Voice: live AI voice on this device'), device: t('Voice: this device'), 'device-nolang': t('This device has no voice for this language'), off: t('Reading aloud is turned off for this game in its Permissions menu'), none: t('This device can\'t speak: captions only') }[st.kind] + (st.err && st.kind === 'claude' ? ' (' + st.err + ')' : ''); });
     showVoice();
@@ -1530,14 +1531,16 @@ let lastFrameT = 0;
 function frame(now = performance.now()) {
   requestAnimationFrame(frame);
   if (save.fps && now - lastFrameT < 1000 / save.fps - 2) return; lastFrameT = now; // frame-rate cap from the settings (0 = no limit)
-  const dt = Math.min(clock.getDelta(), 1 / 20);
+  const rdt = Math.min(clock.getDelta(), 1 / 20);
+  // hit-stop: the game nearly freezes for a blink when you land a hit (the camera keeps moving)
+  let dt = rdt; if (G.hitStop > 0) { G.hitStop -= rdt; dt = rdt * 0.06; }
   if (flow.state !== 'menu' && camera.view?.enabled) { camera.clearViewOffset(); lobbyOff.x = lobbyOff.y = 0; }
   if (flow.state === 'menu') { updateLobby(dt); lobbyCam(dt); }
   else if (flow.state === 'ceremony') updateCeremony(dt);
   else if (flow.state === 'mm') updateMatchmaking(dt);
   else if (flow.state === 'fly') flyCam(dt);
   else if (flow.cine && !G.paused) updateCine(dt);
-  else if ((flow.state === 'count' || flow.state === 'play' || flow.state === 'result') && !G.paused && G.modeObj) { stepRound(dt); playCam(dt); }
+  else if ((flow.state === 'count' || flow.state === 'play' || flow.state === 'result') && !G.paused && G.modeObj) { stepRound(dt); playCam(rdt); }
   else if (flow.state === 'build') { editor.updateCamera(dt); }
   if (!G.paused) { puffs.update(dt); confetti.update(dt); vfxUpdate(dt); }
   ann.update(dt, flow.state === 'play' && !G.paused && !flow.cine);

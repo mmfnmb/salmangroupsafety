@@ -2,6 +2,7 @@
 import { THREE, CANNON, M, G, V, PI, rand, clamp, scene, world, fx, puffs, sfx, toast, G_STATIC, G_HAZARD } from './core.js';
 import { t } from './i18n.js';
 import { holdItem } from './cosmetics.js';
+import { feel } from './vfx.js';
 
 export const WEAPONS = {
   push: { name: t('Push Blaster'), model: 'k/blaster-a', proj: 'dart', speed: 44, ammo: 3, cd: 0.45, color: 0xff8a3d, assist: 0.45 },
@@ -83,7 +84,7 @@ function hitRunner(p, a, b) {
 }
 function dartHit(p, r) {
   const d = p.vel.clone().setY(0).normalize(), id = p.w === WEAPONS.push ? 'push' : Object.keys(WEAPONS).find((k) => WEAPONS[k] === p.w);
-  fx.burst(V(r.pos.x, r.pos.y + 1, r.pos.z), p.w.color, 8, 4);
+  fx.burst(V(r.pos.x, r.pos.y + 1, r.pos.z), p.w.color, 8, 4); if (id !== 'rapid') feel.hit(V(r.pos.x, r.pos.y + 1, r.pos.z), 0.5, feel.mine(r, p.owner));
   if (id === 'push') r.knock(d.multiplyScalar(13).add(V(0, 7, 0)));
   else if (id === 'rapid') {
     const v = r.body.velocity; v.x += d.x * 3.2; v.z += d.z * 3.2;

@@ -4,6 +4,7 @@ import { t } from './i18n.js';
 import { Level } from './level.js';
 import { groundAt } from './runner.js';
 import { ITEM, BATS } from './cosmetics.js';
+import { feel } from './vfx.js';
 
 const alive = () => G.runners.filter((r) => !r.out);
 const playerLabel = (r) => (r.isPlayer ? t('You') : r.name);
@@ -433,14 +434,14 @@ const ballClassic = {
       this.ball.velocity.set(dir.x * pw, up, dir.z * pw);
       this.curve = bat.special === 'curve' ? { x: -dir.z * (Math.random() < 0.5 ? 1 : -1) * 9, z: dir.x * 9, t: 1 } : null;
       fx.burst(V(bp.x, bp.y, bp.z), 0xffffff, 10, 5); sfx.bat(); if (bat.special === 'stun') sfx.pan();
-      if (r.isPlayer) G.shake = 0.2;
+      if (feel.mine(r)) feel.hit(null, 0.35, true);
     }
     for (const o of G.runners) {
       if (o === r || o.out || o.team === r.team) continue;
       const ox = o.pos.x - r.pos.x, oz = o.pos.z - r.pos.z, od = Math.hypot(ox, oz);
       const rr = bat.special === 'slam' ? 2.8 : reach;
       if (od < rr && (bat.special === 'slam' || (ox * fx_ + oz * fz) / (od || 1) > 0.3)) {
-        const k = (4 + bat.power * 1.6) * r.formMul, dir = V(ox, 0, oz).normalize();
+        const k = (4 + bat.power * 1.6) * r.formMul, dir = V(ox, 0, oz).normalize(); feel.hit(V(o.pos.x, o.pos.y + 1, o.pos.z), Math.min(1, 0.35 + bat.power * 0.1 + (bat.special === 'slam' ? 0.3 : 0)), feel.mine(r, o));
         if (bat.special === 'stun') { o.stun(1.3); sfx.pan(); o.knock(dir.multiplyScalar(3).add(V(0, 3, 0)), false); }
         else if (bat.special === 'sticky') { o.slow(1.4); o.knock(dir.multiplyScalar(k).add(V(0, 5, 0))); }
         else if (bat.special === 'slip' || bat.special === 'banana') { o.slip(2); o.knock(dir.multiplyScalar(k).add(V(0, 5, 0))); }

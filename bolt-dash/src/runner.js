@@ -1,6 +1,7 @@
 // The character: physics body, movement, status effects, animation, bot brain.
 import { camera, THREE, CANNON, M, G, V, PI, rand, pick, clamp, boneOffset, damp, scene, world, sfx, fx, puffs, SkeletonUtils, G_STATIC, G_RUNNER, G_HAZARD, G_BALL, G_PROJ, matRunner } from './core.js';
 import { abilityUpdate, useAbility, useUlt } from './abilities.js';
+import { feel } from './vfx.js';
 import { toast } from './core.js';
 import { t } from './i18n.js';
 const STORM_TIME = 14;
@@ -130,7 +131,7 @@ export class Runner {
     this.stars.visible = true;
     fx.burst(V(this.pos.x, this.pos.y + 1.2, this.pos.z), 0xffd23f, 12, 6);
     G.modeObj?.onHit?.(this);
-    if (this.isPlayer) { sfx.hit(); G.shake = 0.45; if (navigator.vibrate) try { navigator.vibrate(40); } catch { /* no vibration */ } }
+    if (feel.mine(this)) { if (this.isPlayer) sfx.hit(); feel.hit(V(this.pos.x, this.pos.y + 1.1, this.pos.z), 0.75, true, false); G.shake = Math.max(G.shake, 0.45); }
   }
   recover() {
     this.state = 'run'; this.stateT = 0; this.hitCool = 0.6;
@@ -251,10 +252,20 @@ export class Runner {
       if (inp.storm) { inp.storm = false; this.tryStorm(); }
       this.grabUpdate(dt, inp.grab);
 
+      if (!this.grounded) this.fallV = Math.min(this.fallV || 0, v.y);
       if (this.grounded && !this.wasGrounded) {
-        this.squash = 0.72; this.dived = false;
-        fx.dust(V(b.position.x, b.position.y + 0.1, b.position.z), 6);
-        if (this.isPlayer) sfx.land();
+        const hard = clamp((-(this.fallV || 0) - 9) / 16, 0, 1); this.fallV = 0;
+        this.squash = 0.72 - hard * 0.14; this.dived = false;
+        fx.dust(V(b.position.x, b.position.y + 0.1, b.position.z), 6 + Math.round(hard * 10), 0xf3ecdf, 2 + hard * 3);
+        if (this.isPlayer) sfx.land(); if (hard > 0.45) feel.thud(hard, feel.mine(this));
+      }
+      // little puffs of dust from your feet when you run fast, and streaks behind a dive
+      this.stepT = (this.stepT || 0) - dt;
+      if (this.stepT <= 0 && camera.position.distanceToSquared(b.position) < 26 * 26) {
+        const hsp = Math.hypot(v.x, v.z), fxs = Math.sin(this.facing), fzs = Math.cos(this.facing);
+        if (this.grounded && this.state === 'run' && hsp > 6.5) { this.stepT = 0.24; puffs.emit({ pos: V(b.position.x - fxs * 0.3 + rand(-0.15, 0.15), b.position.y + 0.08, b.position.z - fzs * 0.3), vel: V(-fxs * 1.2 + rand(-0.4, 0.4), rand(0.5, 1.1), -fzs * 1.2 + rand(-0.4, 0.4)), life: 0.35, size: rand(0.13, 0.2), drag: 3, color: 0xf3ecdf }); }
+        else if (this.state === 'dive' && !this.grounded) { this.stepT = 0.03; puffs.emit({ pos: V(b.position.x - fxs * 0.4 + rand(-0.3, 0.3), b.position.y + 0.5 + rand(-0.2, 0.3), b.position.z - fzs * 0.4 + rand(-0.3, 0.3)), vel: V(-fxs * 2, 0, -fzs * 2), life: 0.22, size: 0.09, drag: 4, color: 0xffffff }); }
+        else this.stepT = 0.08;
       }
       if (this.state === 'run' && this.swingT <= 0) {
         const hs = Math.hypot(v.x - gvx, v.z - gvz);
@@ -307,7 +318,7 @@ export class Runner {
     const o = this.nearest(1.8); if (!o) return;
     const a = Math.atan2(o.pos.x - this.pos.x, o.pos.z - this.pos.z), v = o.body.velocity;
     const pw = (this.food === 'power' ? 13.5 : 11) * this.formMul; v.x = Math.sin(a) * pw; v.z = Math.cos(a) * pw; v.y = Math.max(v.y, 3.5); o.grounded = false; if (this.storm > 0) { v.x = Math.sin(a) * 2; v.z = Math.cos(a) * 2; v.y = 17; o.stun(0.9); fx.burst(V(o.pos.x, o.pos.y + 1, o.pos.z), 0xc58cff, 24, 9); } else o.stun(0.35);
-    fx.burst(V(o.pos.x, o.pos.y + 0.8, o.pos.z), 0xffffff, 10, 5); sfx.bat();
+    fx.burst(V(o.pos.x, o.pos.y + 0.8, o.pos.z), 0xffffff, 10, 5); sfx.bat(); feel.hit(V(o.pos.x, o.pos.y + 1, o.pos.z), this.storm > 0 ? 1 : 0.45, feel.mine(this, o));
     if (o.grabbed?.grabbed === this) o.grabbed = null;
   }
   // Grab (hold): hang on to the player in front of you; they slow down and get pulled back, max 2.5 s
@@ -383,7 +394,7 @@ export class Runner {
     if (this.pet) { const v = this.body.velocity; this.pet.o.visible = !this.out && this.root.visible && !this.model.userData.invisible; this.pet.update(dt, p.x, p.y, p.z, this.facing, Math.hypot(v.x, v.z) > 1.5); this.petAct(dt); }
     // reaching out: arms stretch forward while grabbing or carrying something
     if (!this.kk) { this.armB ||= ['UpperArmL', 'UpperArmR'].map((n) => this.model.getObjectByName(n)); const on = this.input.grab || this.carrying, up = !on ? 0 : this.carrying === 'lift' ? 1.9 : this.carrying === 'drag' ? 1.0 : 1.4; boneOffset(this.armB[0], 'z', -up); boneOffset(this.armB[1], 'z', up); }
-    this.squash = damp(this.squash, 1, 12, dt);
+    this.squash = damp(this.squash, this.grounded || this.state === 'tumble' ? 1 : 1 + Math.min(0.1, Math.abs(this.body.velocity.y) / 60), 12, dt);
     const s = this.base; this.model.scale.set(s / Math.sqrt(this.squash), s * this.squash, s / Math.sqrt(this.squash));
   }
   dispose() { if (this.tag) { this.tag.material.map.dispose(); this.tag.material.dispose(); } this.pet?.o.removeFromParent(); this.root.removeFromParent(); if (!this.out) world.removeBody(this.body); this.out = true; }
