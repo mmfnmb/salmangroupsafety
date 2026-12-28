@@ -61,7 +61,7 @@ function regionMats(L, id) {
 }
 function darkMat(reg, m) {
   if (!m) return m; let c = reg.mats.get(m.uuid);
-  if (!c) { c = m.clone(); c.userData.orig = m.color.clone(); c.userData.origE = (m.emissive || new THREE.Color(0)).clone(); reg.mats.set(m.uuid, c); tint(c, reg.d); }
+  if (!c) { c = m.clone(); c.userData.orig = m.color.clone(); { const h = {}; c.userData.orig.getHSL(h); c.userData.orig.setHSL(h.h, Math.min(1, h.s * 1.25 + 0.05), Math.min(0.85, h.l * 1.08)); } c.userData.origE = (m.emissive || new THREE.Color(0)).clone(); reg.mats.set(m.uuid, c); tint(c, reg.d); }
   return c;
 }
 function tint(c, d) {
@@ -383,6 +383,8 @@ export const story = {
     scene.fog.color.setRGB(0.11 - d * 0.06, 0.05 - d * 0.03, 0.19 - d * 0.09); hemi.intensity = 1.25 - d * 0.35; sun.intensity = 2.0 - d * 0.6;
     if (Math.random() < dt * 10 * d && G.player) { const p = G.player.pos, a = rand(0, PI * 2), rr = rand(8, 20); puffs.emit({ pos: V(p.x + Math.cos(a) * rr, p.y + rand(0, 7), p.z + Math.sin(a) * rr), vel: V(rand(-0.3, 0.3), rand(0.4, 1), rand(-0.3, 0.3)), life: 2.5, size: 0.1, drag: 0.5, color: pick([0x2a0a18, 0x7a0a22, 0x110011]) }); }
 
+    // sparkles over clean places (the world is magic again)
+    if (G.player && Math.random() < dt * 14 * (1 - this.dark)) { const p = G.player.pos, a = rand(0, PI * 2), rr = rand(4, 16); puffs.emit({ pos: V(p.x + Math.cos(a) * rr, p.y + rand(0.5, 5), p.z + Math.sin(a) * rr), vel: V(0, rand(0.3, 0.9), 0), life: 2.2, size: 0.09, drag: 0.4, color: pick([0xffe066, 0x7af0ff, 0xff7ab8, 0xb48cff, 0x7dff9a]) }); }
     this.blobs = this.blobs.filter((b) => b.update(dt));
     for (const c of this.crystals) if (!c.dead) { c.o.rotation.y += dt * 1.2; c.o.position.y = c.y + 1.2 + Math.sin(this.t * 2 + c.x) * 0.2; if (Math.random() < dt * 6) puffs.emit({ pos: V(c.x + rand(-0.6, 0.6), c.y + 0.6, c.z + rand(-0.6, 0.6)), vel: V(0, rand(1, 2.5), 0), life: 1, size: 0.18, color: pick([0x220011, 0xff2244]) }); }
     // spirits float, and follow the one who freed them
@@ -873,41 +875,44 @@ function themed(cfg) {
     spawn() { return { x: 0, y: 0, z: 3 * 9.6, facing: PI }; },
     missions: cfg.missions,
     build(L) {
-      const T = 6 * this.u; this.T = T; this.cfg = cfg;
-      const C = cfg.colors;
-      this.island(-3.5 * T, -3.5 * T, 7, 7, 0, { region: 'hub', colors: C });                 // the hub
+      const T = 6 * this.u; this.T = T; this.cfg = cfg; const C = cfg.colors;
+      if (cfg.sky) { TIMES['sky' + cfg.n] = { ...TIMES.storyNight, ...cfg.sky }; applyTime('sky' + cfg.n); }
+      this.island(-3.5 * T, -3.5 * T, 7, 7, 0, { region: 'hub', colors: C });
       this.island(-T, 3.5 * T, 2, 1, 0, { colors: C });
-      cfg.decor?.call(this, L, 0, 0, 3.5 * T, 'hub');
-      // regions around the hub, each joined by a bridge
+      this.ring(0, 0, 7 * T, 7 * T, 0, 26, 'hub');
       this.places = {};
-      cfg.regions.forEach((rg, i) => {
-        const a = rg.a, R = rg.r * T, cx = Math.sin(a) * R, cz = -Math.cos(a) * R, w = (rg.w || 6) * T, d = (rg.d || 6) * T, y = rg.y || 0;
-        this.island(cx - w / 2, cz - d / 2, rg.w || 6, rg.d || 6, y, { region: rg.id, colors: rg.colors || C });
+      cfg.regions.forEach((rg) => {
+        const a = rg.a, R = rg.r * T, cx = Math.sin(a) * R, cz = -Math.cos(a) * R, nw = rg.w || 6, nd = rg.d || 6, w = nw * T, d = nd * T, y = rg.y || 0;
+        this.island(cx - w / 2, cz - d / 2, nw, nd, y, { region: rg.id, colors: rg.colors || C });
         const hx = Math.sin(a) * 3.5 * T, hz = -Math.cos(a) * 3.5 * T, ex = cx - Math.sin(a) * Math.min(w, d) / 2, ez = cz + Math.cos(a) * Math.min(w, d) / 2;
-        if (!rg.noBridge) this.bridge(hx, hz, ex, ez, Math.min(y, 0), { region: rg.id });
-        this.places[rg.id] = { x: cx, y, z: cz, w, d };
-        cfg.decor?.call(this, L, cx, cz, Math.min(w, d) / 2, rg.id, y);
-        const P = this.places[rg.id];
+        this.bridge(hx, hz, ex, ez, Math.min(y, 0), { region: rg.id });
+        // cracking ice: pieces of this bridge sink for a moment when you step on them
+        if (rg.crack) for (let k = 1; k < 4; k++) { const f = k / 4; L.mover(hx + (ex - hx) * f, y - 0.2, hz + (ez - hz) * f, { axis: 'y', amp: 0.9, sp: 1.3 + k * 0.2 }); }
+        const P = this.places[rg.id] = { x: cx, y, z: cz, w, d };
+        this.ring(cx, cz, w, d, y, rg.decor ?? 24, rg.id);
         if (rg.crystals) for (let k = 0; k < rg.crystals; k++) { const aa = k / rg.crystals * PI * 2; this.crystal(cx + Math.cos(aa) * w * 0.3, y, cz + Math.sin(aa) * d * 0.3, rg.id); }
-        if (rg.blobs) for (let k = 0; k < rg.blobs; k++) this.blobs.push(new DarkBlob(L, pick(cfg.blobs || BLOBS), cx + rand(-0.4, 0.4) * w, y, cz + rand(-0.4, 0.4) * d, { region: rg.id }));
-        if (rg.lost) { P.lost = []; for (let k = 0; k < rg.lost; k++) { this.spawnSpirit(pick(BLOBS), cx + rand(-0.42, 0.42) * w, y + 0.6, cz + rand(-0.42, 0.42) * d); const sp = this.spirits[this.spirits.length - 1]; sp.lost = rg.id; sp.o.scale.setScalar(0.5); P.lost.push(sp); } }
-        if (rg.tower) { let last; for (let k = 0; k < rg.tower; k++) { const aa = k * 0.72, x = cx + Math.cos(aa) * 8, z = cz + Math.sin(aa) * 8, yy = y + 1.9 * (k + 1); this.kk(k % 2 ? 'platform_4x4x1_' + C[0] : 'platform_4x4x1_' + C[1], x, yy - this.u, z, -aa, { region: rg.id }); last = { x, y: yy, z, aa }; }
+        if (rg.blobs) for (let k = 0; k < rg.blobs; k++) this.blobs.push(new DarkBlob(L, pick(cfg.blobs || BLOBS), cx + rand(-0.38, 0.38) * w, y, cz + rand(-0.38, 0.38) * d, { region: rg.id }));
+        if (rg.lost) { P.lost = []; for (let k = 0; k < rg.lost; k++) { this.spawnSpirit(pick(BLOBS), cx + rand(-0.4, 0.4) * w, y + 0.6, cz + rand(-0.4, 0.4) * d); const sp = this.spirits[this.spirits.length - 1]; sp.lost = rg.id; sp.o.scale.setScalar(0.5); P.lost.push(sp); } }
+        if (rg.tower) { let last; for (let k = 0; k < rg.tower; k++) { const aa = k * 0.72, x = cx + Math.cos(aa) * 8, z = cz + Math.sin(aa) * 8, yy = y + 1.9 * (k + 1); this.kk('platform_4x4x1_' + C[k % 2], x, yy - this.u, z, -aa, { region: rg.id }); if (k % 5 === 4) L.coin(x, yy + 1.2, z); last = { x, y: yy, z, aa }; }
+          this.kk('pillar_2x2x8', cx, y, cz, 0, { region: rg.id }); this.kk('pillar_2x2x8', cx, y + 12.8, cz, 0, { region: rg.id });
           const ox = cx + Math.cos(last.aa + 0.72) * 8, oz = cz + Math.sin(last.aa + 0.72) * 8, ty = last.y + 1.9; this.island(ox - 0.5 * T, oz - 0.5 * T, 1, 1, ty, { region: rg.id, colors: C });
           P.star = { x: ox, y: ty, z: oz }; P.starO = place('kk/star_yellow', ox, ty + 1.6, oz, KS() * 3, 0, L.root);
           this.triggers.push({ x: ox, z: oz, y: ty, r: 2.6, fn() { P.starO.visible = false; fx.confetti(V(ox, ty + 2, oz), 140); this.complete(rg.id); } }); }
         if (rg.hoops) { P.hoops = []; for (let k = 0; k < rg.hoops; k++) { const aa = k / rg.hoops * PI * 2, x = cx + Math.cos(aa) * w * 0.33, z = cz + Math.sin(aa) * d * 0.33, hy = y + 3 + (k % 3) * 2; const o = place('kk/hoop_' + C[0], x, hy - 1.5, z, KS() * 2.2, aa + PI / 2, L.root); P.hoops.push({ o, x, y: hy, z }); if (k % 2 === 0) L.spring(x - Math.sin(aa) * 6, z + Math.cos(aa) * 6, y, 22); } P.hoopN = 0; }
-        for (let k = 0; k < 6; k++) L.coin(cx + rand(-0.4, 0.4) * w, y + 1, cz + rand(-0.4, 0.4) * d);
-        if (k0(i)) this.flag(cx + w * 0.38, y, cz + d * 0.38, C[0]);
+        if (rg.mini) { const M0 = rg.mini; this.triggers.push({ x: cx, z: cz, r: 18, fn() { if (this.isDone(rg.id) || this.boss) return; this.boss = new FrogBoss(this, cx, y, cz, { model: M0.model, hp: M0.hp || 6, s: M0.s || 1.8, region: rg.id, onDown() { this.later(1.6, () => { this.say([[M0.name, M0.thanks]]); this.complete(rg.id); this.boss = null; }); } }); this.say(M0.lines); } }); }
+        rg.extra?.call(this, L, P, rg);
+        for (let k = 0; k < 7; k++) L.coin(cx + rand(-0.4, 0.4) * w, y + 1, cz + rand(-0.4, 0.4) * d);
+        this.flag(cx + w * 0.38, y, cz + d * 0.38, C[0]);
       });
-      function k0(i) { return true; }
       // the boss arena (north), locked
       const az = -cfg.bossR * T; this.bridge(0, -3.5 * T, 0, az + 3 * T, 0, { region: 'arena' });
-      this.island(-3 * T, az - 3 * T, 6, 6, 0, { region: 'arena', colors: C }); cfg.decor?.call(this, L, 0, az, 3 * T, 'arena');
-      { this.bossGate = this.kk('barrier_4x1x4_red', 0, 0, az + 3.1 * T, 0, { solid: false }); const bb = bbox(this.bossGate).getSize(V()); this.bossGate.scale.x *= 2 * T / bb.x; this.bossGate.userData.body = L.box(0, 3, az + 3.1 * T, T, 3, 0.6); }
-      this.arch('arch_tall_' + C[0], 0, 0, az + 3.15 * T, 0, 'arena');
+      this.island(-3.5 * T, az - 3.5 * T, 7, 7, 0, { region: 'arena', colors: C }); this.ring(0, az, 7 * T, 7 * T, 0, 26, 'arena');
+      cfg.arena?.call(this, L, 0, az);
+      { this.bossGate = this.kk('barrier_4x1x4_red', 0, 0, az + 3.6 * T, 0, { solid: false }); const bb = bbox(this.bossGate).getSize(V()); this.bossGate.scale.x *= 2 * T / bb.x; this.bossGate.userData.body = L.box(0, 3, az + 3.6 * T, T, 3, 0.6); }
+      this.arch('arch_tall_' + C[0], 0, 0, az + 3.65 * T, 0, 'arena');
       this.bossHome = { x: 0, y: 0, z: az };
-      for (let k = 0; k < 4; k++) this.blobs.push(new DarkBlob(L, pick(cfg.blobs || BLOBS), rand(-2.5, 2.5) * T, 0, rand(-2.5, 2.5) * T, { region: 'hub' }));
-      for (let k = 0; k < 10; k++) L.coin(rand(-3, 3) * T, 1, rand(-3, 3) * T);
+      for (let k = 0; k < 5; k++) this.blobs.push(new DarkBlob(L, pick(cfg.blobs || BLOBS), rand(-2.5, 2.5) * T, 0, rand(-2.5, 2.5) * T, { region: 'hub' }));
+      for (let k = 0; k < 12; k++) L.coin(rand(-3, 3) * T, 1, rand(-3, 3) * T);
       this.onCrystal = (c) => { const rg = cfg.regions.find((r) => r.id === c.region); if (rg?.crystals && this.crystals.filter((x) => x.region === c.region).every((x) => x.dead)) this.complete(c.region); };
       this.onSpirit = (sp) => { if (sp.lost) { const P = this.places[sp.lost]; P.found = (P.found || 0) + 1; toast(S('Found one!', 'لقيت واحد!'), 1.4); if (P.found >= P.lost.length) this.complete(sp.lost); return; } this.freed = (this.freed || 0) + 1; if (this.freed >= 10) this.complete('spirits'); };
       cfg.build?.call(this, L);
@@ -916,8 +921,13 @@ function themed(cfg) {
     openBoss() {
       if (this.bossOpen) return; this.bossOpen = true; const g = this.bossGate; g.visible = false; g.userData.body.collisionResponse = false; g.userData.body.position.y = -60;
       this.missionId = 'boss'; this.refreshTrack(); toast(S('The boss gate is open!', 'بوابة الزعيم اتفتحت!'), 3); sfx.win();
-      const h = this.bossHome, B = cfg.boss; this.boss = new FrogBoss(this, h.x, 0, h.z, { model: B.model, hp: B.hp || 8, s: B.s || 1.9, onDown: B.onDown }); this.boss.state = 'sleep';
-      this.triggers.push({ x: h.x, z: h.z, r: 22, fn() { this.say(B.lines); this.boss.state = 'wait'; this.boss.t = 0; } });
+      const h = this.bossHome, B = cfg.boss;
+      this.triggers.push({ x: h.x, z: h.z, r: 24, fn() {
+        if (this.boss) return; this.boss = new FrogBoss(this, h.x, 0, h.z, { model: B.model, hp: B.hp || 8, s: B.s || 1.9, onDown: B.onDown }); this.boss.state = 'sleep';
+        // a little scene: the king shows up
+        this.talkQ.length = 0; this.talking = null; this.shot(V(h.x + 9, 6, h.z + 12), V(h.x, 3, h.z)); fx.burst(V(h.x, 3, h.z), 0x220011, 60, 10); G.shake = 0.8;
+        this.say(B.lines); this.later(5, () => { this.shot(null); this.boss.state = 'wait'; this.boss.t = 0; });
+      } });
     },
     hint() { const m = this.ch.missions.find((x) => x.main && !this.isDone(x.id)) || (this.bossOpen && !this.isDone('boss') && this.mission('boss')); return m?.where?.call(this) || null; },
     update(dt) {
@@ -926,10 +936,20 @@ function themed(cfg) {
     },
   };
 }
+// a ring of the world's own trees, rocks and props around a place (all solid)
+story.ring = function (cx, cz, w, d, y, n, region) {
+  const list = this.cfg?.props || ['Tree', 'Tree_Fruit', 'Bush', 'Rock_1', 'Rock_2'];
+  for (let k = 0; k < n; k++) {
+    const side = k % 4, f = rand(0.05, 0.95), x = side < 2 ? cx - w / 2 + f * w : cx + (side === 2 ? -1 : 1) * (w / 2 - rand(1, 4)), z = side < 2 ? cz + (side ? 1 : -1) * (d / 2 - rand(1, 4)) : cz - d / 2 + f * d;
+    const name = pick(list);
+    if (name.startsWith('kk/')) this.kk(name.slice(3), x, y, z, rand(0, PI * 2), { region }); else if (name.startsWith('k/')) { const o = this.L.model(name, x, y, z, rand(2.2, 3.2), rand(0, PI * 2)); if (region) darken(regionMats(this.L, region), o); } else this.tree(name, x, y, z, rand(0.7, 1.2), region);
+  }
+};
 // a region mission in the plan: what it asks, where it points
 const RM = (id, kind, name, desc, extra = {}) => ({ id, main: !extra.side, region: id, reward: extra.reward || 180, name, desc, ...(kind === 'crystals' ? { prog() { return S('Crystals: ', 'البلّورات: ') + this.crystals.filter((c) => c.region === id && c.dead).length + ' / ' + this.crystals.filter((c) => c.region === id).length; }, where() { return this.crystals.find((c) => c.region === id && !c.dead); } }
   : kind === 'lost' ? { prog() { const P = this.places[id]; return S('Found: ', 'لقيت: ') + (P.found || 0) + ' / ' + P.lost.length; }, where() { const P = this.places[id]; const l = P.lost.find((x) => !x.taken); return l ? l.o.position : P; } }
   : kind === 'star' ? { where() { return this.places[id].star; } }
+  : kind === 'mini' ? { where() { return this.places[id]; } }
   : kind === 'hoops' ? { prog() { const P = this.places[id]; return S('Hoops: ', 'الحلقات: ') + P.hoopN + ' / ' + P.hoops.length; }, where() { const P = this.places[id]; return P.hoops[P.hoopN] || P; } }
   : kind === 'clear' ? { clearAll: true, prog() { const r = this.L.regions[id]; return S('Darkness left: ', 'الظلام الباقي: ') + (r ? r.left : 0); }, where() { const b = this.blobs.find((x) => x.region === id && !x.dead); return b ? b.pos : this.places[id]; } } : {}) });
 const SPIRITS10 = { id: 'spirits', reward: 120, name: S('Spirit friends', 'أصحاب الأرواح'), desc: S('Free 10 spirits from monsters.', 'حرّر 10 أرواح من الوحوش.'), prog() { return S('Spirits: ', 'الأرواح: ') + Math.min(10, this.freed || 0) + ' / 10'; }, where() { const b = this.blobs.find((x) => !x.dead); return b ? b.pos : null; } };
@@ -946,65 +966,84 @@ function fakeKing(name, gift, thanks) {
     });
   };
 }
+const MINI = (model, name, lines, thanks, hp = 6) => ({ model, name, lines, thanks, hp });
 // Ice Land
 CHAPTERS[3] = themed({
-  title: S('Chapter 3: Ice Land', 'الفصل 3: أرض الجليد'), colors: ['blue', 'blue'], bossR: 14, blobs: ['k/pet-Birb', 'k/pet-Pigeon', 'k/pet-Dog', 'k/pet-GreenBlob'],
-  regions: [{ id: 'caves', a: -1.3, r: 13, crystals: 5, blobs: 6 }, { id: 'peak', a: 1.2, r: 13, tower: 16, blobs: 3 }, { id: 'lake', a: 2.4, r: 12, lost: 4, blobs: 4 }, { id: 'slide', a: -2.4, r: 12, hoops: 8, blobs: 2 }],
-  missions: [RM('caves', 'crystals', S('The frozen caves', 'الكهوف المتجمدة'), S('Break the dark crystals in the caves (west).', 'اكسر بلّورات الظلام في الكهوف (غرب).')),
-    RM('peak', 'star', S('Snow Peak', 'قمة التلج'), S('Climb the icy blocks (east) to the star.', 'اطلع المكعبات المتلّجة (شرق) لحد النجمة.')),
-    RM('lake', 'lost', S('Lost on the lake', 'تايهين على البحيرة'), S('The ice lake is slippery! Find the 4 lost spirits (south-east).', 'البحيرة بتزحلق! لاقي الأرواح الأربعة التايهة (جنوب شرق).')),
-    RM('slide', 'hoops', S('Snowball slide', 'زحليقة كورة التلج'), S('Slide and fly through all the hoops (south-west).', 'اتزحلق وعدّي من كل الحلقات (جنوب غرب).'), { side: true, reward: 150 }), SPIRITS10,
+  n: 3, title: S('Chapter 3: Ice Land', 'الفصل 3: أرض الجليد'), colors: ['blue', 'blue'], bossR: 15, blobs: ['k/pet-Birb', 'k/pet-Pigeon', 'k/pet-Dog', 'k/pet-GreenBlob'],
+  sky: { top: 0x020a1a, mid: 0x0a2a4a, hor: 0x2a8ab0, low: 0x082040, fog: 0x0c2a40, rc: 0x7af0ff, aur: 2.4 }, props: ['Tree', 'Tree', 'Rock_1', 'Rock_2', 'Bush', 'k/block-snow-low-hexagon'],
+  regions: [{ id: 'caves', a: -1.0, r: 13, crystals: 5, blobs: 6 }, { id: 'peak', a: 1.0, r: 13, tower: 18, blobs: 3 }, { id: 'lake', a: 1.95, r: 13, lost: 4, blobs: 4, crack: true }, { id: 'den', a: -1.95, r: 13, blobs: 3, mini: MINI('Bunny', S('Snow Bunny', 'أرنب التلج'), [[S('Snow Bunny', 'أرنب التلج'), S('Hop hop! My snow, my rules!', 'هوب هوب! تلجي، قواعدي!')]], S('Hop... I feel warm again. Thank you!', 'هوب... حاسس بالدفا تاني. شكرًا!')) },
+    { id: 'village', a: 2.75, r: 13, blobs: 8 }, { id: 'slide', a: -2.75, r: 13, hoops: 8, blobs: 2 }],
+  missions: [RM('caves', 'crystals', S('The frozen caves', 'الكهوف المتجمدة'), S('Break the dark crystals in the caves.', 'اكسر بلّورات الظلام في الكهوف.')),
+    RM('peak', 'star', S('Snow Peak', 'قمة التلج'), S('Climb the icy blocks to the star.', 'اطلع المكعبات المتلّجة لحد النجمة.')),
+    RM('lake', 'lost', S('Lost on the lake', 'تايهين على البحيرة'), S('The lake is slippery and the bridge cracks! Find the 4 lost spirits.', 'البحيرة بتزحلق والكوبري بيتكسر! لاقي الأرواح الأربعة التايهة.')),
+    RM('den', 'mini', S('The Snow Bunny', 'أرنب التلج'), S('Free the giant bunny in its den.', 'حرّر الأرنب العملاق في وكره.')),
+    RM('village', 'clear', S('The frozen village', 'القرية المتجمدة'), S('Free every monster in the village.', 'حرّر كل الوحوش في القرية.')),
+    RM('slide', 'hoops', S('Snowball slide', 'زحليقة كورة التلج'), S('Slide and fly through all the hoops.', 'اتزحلق وعدّي من كل الحلقات.'), { side: true, reward: 150 }), SPIRITS10,
     BOSSM(S('The Yeti King', 'ملك اليتي'), S('Free the Yeti in the north.', 'حرّر اليتي في الشمال.'))],
-  intro: [[MIRA() + ' 📻', S('Brrr! Ice Land. Careful: the ice is slippery and the darkness froze everything.', 'بررر! أرض الجليد. خلي بالك: الجليد بيزحلق والظلام جمّد كل حاجة.')], [MIRA() + ' 📻', S('Remember what the forest king said... be careful with the other kings.', 'افتكر ملك الغابة قال إيه... خلي بالك من الملوك التانيين.')]],
-  decor(L, cx, cz, r, region, y = 0) { for (let k = 0; k < 7; k++) { const a = rand(0, PI * 2), d = rand(0.55, 0.95) * r; this.tree(pick(['Tree', 'Rock_1', 'Rock_2', 'Bush']), cx + Math.cos(a) * d, y, cz + Math.sin(a) * d, rand(0.6, 1.1), region); } },
-  build() { this.snowT = 0; },
+  intro: [[MIRA() + ' 📻', S('Brrr! Ice Land. The ice is slippery and the darkness froze everything.', 'بررر! أرض الجليد. الجليد بيزحلق والظلام جمّد كل حاجة.')], [MIRA() + ' 📻', S('Remember what the forest king said... be careful with the other kings.', 'افتكر ملك الغابة قال إيه... خلي بالك من الملوك التانيين.')]],
   update(dt) {
-    // snow, and slippery ice on the lake and the slide
-    if (Math.random() < dt * 30 && G.player) { const p = G.player.pos; puffs.emit({ pos: V(p.x + rand(-16, 16), p.y + rand(6, 12), p.z + rand(-16, 16)), vel: V(rand(-0.5, 0.5), -rand(1, 2), rand(-0.5, 0.5)), life: 4, size: 0.12, drag: 0.2, color: 0xffffff }); }
+    if (Math.random() < dt * 34 && G.player) { const p = G.player.pos; puffs.emit({ pos: V(p.x + rand(-18, 18), p.y + rand(6, 13), p.z + rand(-18, 18)), vel: V(rand(-0.5, 0.5), -rand(1, 2), rand(-0.5, 0.5)), life: 4, size: 0.12, drag: 0.2, color: 0xffffff }); }
     for (const r of this.locals()) for (const id of ['lake', 'slide']) { const P = this.places[id]; if (Math.abs(r.pos.x - P.x) < P.w / 2 && Math.abs(r.pos.z - P.z) < P.d / 2 && r.grounded) r.slipT = Math.max(r.slipT || 0, 0.3); }
   },
   boss: { model: 'Yeti', hp: 8, s: 2, lines: [[S('Yeti King', 'ملك اليتي'), S('ROAAAR! Who dares climb my mountain?', 'رووووار! مين اللي يجرؤ يطلع جبلي؟')]], onDown: fakeKing(S('Yeti King', 'ملك اليتي'), 'ice', S('Oh... thank you, little hero. The darkness is gone from my heart.', 'آه... شكرًا يا بطل يا صغير. الظلام خرج من قلبي.')) },
 });
 // The Castle
 CHAPTERS[4] = themed({
-  title: S('Chapter 4: The Castle', 'الفصل 4: القلعة'), colors: ['red', 'yellow'], bossR: 15, blobs: ['k/pet-Cat', 'k/pet-Dog', 'k/pet-Cactoro', 'k/pet-PinkBlob'],
-  regions: [{ id: 'walls', a: -1.25, r: 13, crystals: 5, blobs: 6 }, { id: 'keep', a: 1.25, r: 13, tower: 18, blobs: 3 }, { id: 'yard', a: 2.5, r: 12, clear: true, blobs: 8 }, { id: 'moat', a: -2.5, r: 12, lost: 4, blobs: 3 }],
-  missions: [RM('walls', 'crystals', S('Dark walls', 'الأسوار المظلمة'), S('Break the dark crystals on the walls (west).', 'اكسر بلّورات الظلام على الأسوار (غرب).')),
-    RM('keep', 'star', S('The high keep', 'البرج العالي'), S('Climb the keep (east) to the star at the top.', 'اطلع البرج (شرق) لحد النجمة اللي فوق.')),
-    RM('yard', 'clear', S('The training yard', 'ساحة التدريب'), S('Free every monster in the yard (south-east).', 'حرّر كل الوحوش في الساحة (جنوب شرق).')),
-    RM('moat', 'lost', S('Spirits in the moat', 'أرواح في الخندق'), S('Find the 4 lost spirits around the moat (south-west).', 'لاقي الأرواح الأربعة التايهة حوالين الخندق (جنوب غرب).'), { side: true, reward: 150 }), SPIRITS10,
+  n: 4, title: S('Chapter 4: The Castle', 'الفصل 4: القلعة'), colors: ['red', 'yellow'], bossR: 15, blobs: ['k/pet-Cat', 'k/pet-Dog', 'k/pet-Cactoro', 'k/pet-PinkBlob'],
+  sky: { top: 0x12030e, mid: 0x3a0a30, hor: 0xb04a6a, low: 0x2a0820, fog: 0x2a0a22, rc: 0xffc04a, aur: 1.8 }, props: ['k/bannerTowerRed', 'k/bannerTowerGreen', 'Rock_1', 'Tree', 'kk/pillar_2x2x4', 'kk/barrier_2x1x2_red'],
+  regions: [{ id: 'walls', a: -1.0, r: 13, crystals: 5, blobs: 6 }, { id: 'keep', a: 1.0, r: 13, tower: 20, blobs: 3 }, { id: 'yard', a: 1.95, r: 13, blobs: 9, extra(L, P) { for (let k = 0; k < 3; k++) L.cannon(P.x - P.w / 2 + 4, P.z - P.d / 3 + k * P.d / 3, P.y, 1, 0, 2.6, k * 0.8, 15); } },
+    { id: 'dungeon', a: -1.95, r: 13, blobs: 3, mini: MINI('Ninja', S('Shadow Knight', 'فارس الظل'), [[S('Shadow Knight', 'فارس الظل'), S('...You shall not pass.', '...مش هتعدّي.')]], S('...I was lost in the dark. Thank you.', '...كنت تايه في الظلام. شكرًا.')) },
+    { id: 'gate', a: 2.75, r: 13, lost: 4, blobs: 3, extra(L, P) { for (let k = 0; k < 3; k++) L.mover(P.x + (k - 1) * 9, P.y + 2, P.z, { axis: 'y', amp: 2.2, sp: 0.8 + k * 0.2 }); } }, { id: 'moat', a: -2.75, r: 13, hoops: 8, blobs: 2 }],
+  missions: [RM('walls', 'crystals', S('Dark walls', 'الأسوار المظلمة'), S('Break the dark crystals on the walls.', 'اكسر بلّورات الظلام على الأسوار.')),
+    RM('keep', 'star', S('The high keep', 'البرج العالي'), S('Climb the keep to the star at the top.', 'اطلع البرج لحد النجمة اللي فوق.')),
+    RM('yard', 'clear', S('The cannon yard', 'ساحة المدافع'), S('Dodge the soft cannon balls and free every monster.', 'اتفادى كور المدافع الطرية وحرّر كل الوحوش.')),
+    RM('dungeon', 'mini', S('The Shadow Knight', 'فارس الظل'), S('Free the knight in the dungeon.', 'حرّر الفارس في السجن.')),
+    RM('gate', 'lost', S('The moving gate', 'البوابة المتحركة'), S('The drawbridges go up and down! Find the 4 lost spirits.', 'الكباري بتطلع وتنزل! لاقي الأرواح الأربعة التايهة.')),
+    RM('moat', 'hoops', S('Moat jumper', 'نطّاط الخندق'), S('Jump through all the hoops over the moat.', 'انط من كل الحلقات فوق الخندق.'), { side: true, reward: 150 }), SPIRITS10,
     BOSSM(S('The Orc King', 'ملك الأورك'), S('Free the Orc in the throne yard (north).', 'حرّر الأورك في ساحة العرش (شمال).'))],
-  intro: [[MIRA() + ' 📻', S('A big castle! Banners, towers... and a lot of darkness.', 'قلعة كبيرة! رايات وأبراج... وظلام كتير.')]],
-  decor(L, cx, cz, r, region, y = 0) { for (let k = 0; k < 4; k++) { const a = k / 4 * PI * 2 + 0.6, d = r * 0.85; this.L.model(k % 2 ? 'k/bannerTowerRed' : 'k/bannerTowerGreen', cx + Math.cos(a) * d, y, cz + Math.sin(a) * d, 3.2, -a); } if (region === 'arena') this.L.model('k/castle', 0, 0, cz - r - 14, 9); },
+  intro: [[MIRA() + ' 📻', S('A huge castle! Banners, towers, cannons... and a lot of darkness.', 'قلعة ضخمة! رايات وأبراج ومدافع... وظلام كتير.')]],
+  arena(L, x, z) { this.L.model('k/castle', x, 0, z - 40, 10); },
   boss: { model: 'Orc', hp: 9, s: 2, lines: [[S('Orc King', 'ملك الأورك'), S('Hrrm! A tiny knight! Show me what you can do!', 'هررم! فارس صغنن! وريني هتعمل إيه!')]], onDown: fakeKing(S('Orc King', 'ملك الأورك'), 'sword', S('Ha... you are strong for a little one. Thank you.', 'ها... إنت قوي بالنسبة لواحد صغير. شكرًا.')) },
 });
 // Pirate Island
 CHAPTERS[5] = themed({
-  title: S('Chapter 5: Pirate Island', 'الفصل 5: جزيرة القراصنة'), colors: ['yellow', 'green'], bossR: 15, blobs: ['k/pet-Fish', 'k/pet-Glub', 'k/pet-Chicken', 'k/pet-Birb'],
-  regions: [{ id: 'docks', a: -1.3, r: 13, crystals: 5, blobs: 5 }, { id: 'mast', a: 1.3, r: 13, tower: 16, blobs: 3 }, { id: 'reef', a: 2.4, r: 13, hoops: 8, blobs: 3 }, { id: 'cove', a: -2.4, r: 12, lost: 5, blobs: 4 }],
-  missions: [RM('docks', 'crystals', S('The dark docks', 'الميناء المظلم'), S('Break the dark crystals on the docks (west).', 'اكسر بلّورات الظلام في الميناء (غرب).')),
-    RM('mast', 'star', S('Up the big mast', 'فوق الصاري الكبير'), S('Climb up to the crow\'s nest (east) and grab the star.', 'اطلع لحد عش المراقبة (شرق) وخد النجمة.')),
-    RM('cove', 'lost', S('The hidden cove', 'الخليج المستخبي'), S('Find the 5 lost spirits in the cove (south-west).', 'لاقي الأرواح الخمسة التايهة في الخليج (جنوب غرب).')),
-    RM('reef', 'hoops', S('Wave jumper', 'نطّاط الموج'), S('Jump through every hoop over the reef (south-east).', 'انط من كل الحلقات فوق الشعاب (جنوب شرق).'), { side: true, reward: 150 }), SPIRITS10,
-    BOSSM(S('Captain Fin', 'القبطان زعنفة'), S('Free the captain on his ship (north).', 'حرّر القبطان على سفينته (شمال).'))],
-  intro: [[MIRA() + ' 📻', S('Ahoy! Pirate Island. Watch out for the waves, the floors go up and down!', 'أهلًا! جزيرة القراصنة. خلي بالك من الموج، الأرض بتطلع وتنزل!')]],
-  decor(L, cx, cz, r, region, y = 0) { for (let k = 0; k < 5; k++) { const a = rand(0, PI * 2), d = rand(0.5, 0.9) * r; this.tree(pick(['Tree_Fruit', 'Bush', 'Rock_1']), cx + Math.cos(a) * d, y, cz + Math.sin(a) * d, rand(0.6, 1), region); } for (let k = 0; k < 3; k++) this.kk(pick(['floor_wood_2x6', 'platform_wood_1x1x1']), cx + rand(-r, r) * 0.6, y, cz + rand(-r, r) * 0.6, rand(0, PI), { region }); },
-  build(L) { const T = this.T; for (let k = 0; k < 6; k++) L.mover(rand(-1, 1) * 6 * T, 0.2, rand(-1, 1) * 6 * T + (k % 2 ? 6 : -6) * T, { axis: 'y', amp: 1.4, sp: 0.9 + k * 0.1 }); },
+  n: 5, title: S('Chapter 5: Pirate Island', 'الفصل 5: جزيرة القراصنة'), colors: ['yellow', 'green'], bossR: 15, blobs: ['k/pet-Fish', 'k/pet-Glub', 'k/pet-Chicken', 'k/pet-Birb'],
+  sky: { top: 0x020e12, mid: 0x063a40, hor: 0x2ab0a0, low: 0x082a2a, fog: 0x0a2a2a, rc: 0xffd27a, aur: 1.6 }, props: ['Tree_Fruit', 'Tree_Fruit', 'Bush', 'Rock_1', 'kk/floor_wood_2x2', 'k/crate'],
+  regions: [{ id: 'docks', a: -1.0, r: 13, crystals: 5, blobs: 5 }, { id: 'mast', a: 1.0, r: 13, tower: 18, blobs: 3 }, { id: 'cove', a: 1.95, r: 13, lost: 5, blobs: 4 },
+    { id: 'ship', a: -1.95, r: 13, blobs: 3, mini: MINI('Monkroose', S('Monkey Mate', 'القرد البحّار'), [[S('Monkey Mate', 'القرد البحّار'), S('Ooh ooh! Captain says nobody comes aboard!', 'أوو أوو! القبطان قال محدش يطلع السفينة!')]], S('Ooh... thank you! Bananas for everyone!', 'أوو... شكرًا! موز للكل!')),
+      extra(L, P) { for (let k = 0; k < 4; k++) this.kk('pillar_1x1x8', P.x + (k - 1.5) * 8, P.y, P.z, 0, { region: 'ship' }); for (let k = 0; k < 4; k++) { const f = this.kk('flag_C_yellow', P.x + (k - 1.5) * 8, P.y + 12, P.z, 0, { solid: false, region: 'ship' }); f.scale.multiplyScalar(2.2); } for (let k = 0; k < 2; k++) L.cannon(P.x - P.w / 2 + 3, P.z + (k ? 8 : -8), P.y, 1, 0, 3, k, 14); } },
+    { id: 'beach', a: 2.75, r: 13, blobs: 8 }, { id: 'reef', a: -2.75, r: 13, hoops: 8, blobs: 2 }],
+  missions: [RM('docks', 'crystals', S('The dark docks', 'الميناء المظلم'), S('Break the dark crystals on the docks.', 'اكسر بلّورات الظلام في الميناء.')),
+    RM('mast', 'star', S('Up the big mast', 'فوق الصاري الكبير'), S('Climb to the crow\'s nest and grab the star.', 'اطلع لحد عش المراقبة وخد النجمة.')),
+    RM('cove', 'lost', S('The hidden cove', 'الخليج المستخبي'), S('Find the 5 lost spirits in the cove.', 'لاقي الأرواح الخمسة التايهة في الخليج.')),
+    RM('ship', 'mini', S('The Monkey Mate', 'القرد البحّار'), S('Free the monkey on the big ship.', 'حرّر القرد اللي على السفينة الكبيرة.')),
+    RM('beach', 'clear', S('Sunny beach', 'الشط المشمس'), S('Free every monster on the beach.', 'حرّر كل الوحوش على الشط.')),
+    RM('reef', 'hoops', S('Wave jumper', 'نطّاط الموج'), S('Jump through every hoop over the reef.', 'انط من كل الحلقات فوق الشعاب.'), { side: true, reward: 150 }), SPIRITS10,
+    BOSSM(S('Captain Fin', 'القبطان زعنفة'), S('Free the captain (north).', 'حرّر القبطان (شمال).'))],
+  intro: [[MIRA() + ' 📻', S('Ahoy! Pirate Island. Watch out for the waves: the floors go up and down!', 'أهلًا! جزيرة القراصنة. خلي بالك من الموج: الأرض بتطلع وتنزل!')]],
+  build(L) { const T = this.T; for (let k = 0; k < 10; k++) { const a = k / 10 * PI * 2; L.mover(Math.sin(a) * 8.5 * T, 0.2, -Math.cos(a) * 8.5 * T, { axis: 'y', amp: 1.4, sp: 0.9 + k * 0.07 }); } },
   boss: { model: 'Fish', hp: 9, s: 2, lines: [[S('Captain Fin', 'القبطان زعنفة'), S('Arrr! No one boards my ship without a fight!', 'أررر! محدش يطلع سفينتي من غير خناقة!')]], onDown: fakeKing(S('Captain Fin', 'القبطان زعنفة'), 'ship', S('Arrr... thank ye, matey. Ye freed old Fin.', 'أررر... شكرًا يا صاحبي. إنت حرّرت زعنفة العجوز.')) },
 });
 // Space Station
 CHAPTERS[6] = themed({
-  title: S('Chapter 6: Space Station', 'الفصل 6: محطة الفضاء'), colors: ['blue', 'yellow'], bossR: 15, blobs: ['k/pet-Glub', 'k/pet-Armabee', 'k/pet-GreenBlob', 'k/pet-PinkBlob'],
-  regions: [{ id: 'labs', a: -1.3, r: 13, crystals: 5, blobs: 6 }, { id: 'antenna', a: 1.3, r: 13, tower: 18, blobs: 3 }, { id: 'pods', a: 2.4, r: 13, lost: 5, blobs: 4 }, { id: 'rings', a: -2.4, r: 13, hoops: 8, blobs: 2 }],
-  missions: [RM('labs', 'crystals', S('Dark labs', 'المعامل المظلمة'), S('Break the dark crystals in the labs (west).', 'اكسر بلّورات الظلام في المعامل (غرب).')),
-    RM('antenna', 'star', S('The big antenna', 'الهوائي الكبير'), S('Float up the antenna (east). Jumps are long in space!', 'اطلع على الهوائي (شرق). القفز طويل في الفضاء!')),
-    RM('pods', 'lost', S('Lost in the pods', 'تايهين في الكبسولات'), S('Find the 5 lost spirits in the sleep pods (south-east).', 'لاقي الأرواح الخمسة التايهة في كبسولات النوم (جنوب شرق).')),
-    RM('rings', 'hoops', S('Star rings', 'حلقات النجوم'), S('Fly through every ring (south-west).', 'طير من كل الحلقات (جنوب غرب).'), { side: true, reward: 150 }), SPIRITS10,
+  n: 6, title: S('Chapter 6: Space Station', 'الفصل 6: محطة الفضاء'), colors: ['blue', 'yellow'], bossR: 15, blobs: ['k/pet-Glub', 'k/pet-Armabee', 'k/pet-GreenBlob', 'k/pet-PinkBlob'],
+  sky: { top: 0x000005, mid: 0x0a0630, hor: 0x5a2aa0, low: 0x050220, fog: 0x080420, rc: 0x7ab0ff, aur: 3, stars: 5 }, props: ['kk/pillar_2x2x8', 'kk/pillar_1x1x4', 'kk/structure_A', 'kk/barrier_2x1x2_blue', 'Rock_2'],
+  regions: [{ id: 'labs', a: -1.0, r: 13, crystals: 5, blobs: 6 }, { id: 'antenna', a: 1.0, r: 13, tower: 20, blobs: 3 }, { id: 'pods', a: 1.95, r: 13, lost: 5, blobs: 4 },
+    { id: 'reactor', a: -1.95, r: 13, blobs: 3, mini: MINI('Dino', S('Space Dino', 'ديناصور الفضاء'), [[S('Space Dino', 'ديناصور الفضاء'), S('RAWR! The reactor is mine!', 'رااور! المفاعل بتاعي!')]], S('Rawr... thanks, tiny astronaut!', 'رااور... شكرًا يا رائد الفضاء الصغير!')) },
+    { id: 'bridge', a: 2.75, r: 13, blobs: 8, extra(L, P) { for (let k = 0; k < 4; k++) L.laserBar(P.x, P.z - P.d / 3 + k * P.d / 4.5, P.y, P.w * 0.8, k % 2 === 1); } }, { id: 'rings', a: -2.75, r: 13, hoops: 8, blobs: 2 }],
+  missions: [RM('labs', 'crystals', S('Dark labs', 'المعامل المظلمة'), S('Break the dark crystals in the labs.', 'اكسر بلّورات الظلام في المعامل.')),
+    RM('antenna', 'star', S('The big antenna', 'الهوائي الكبير'), S('Float up the antenna. Jumps are long in space!', 'اطلع على الهوائي. القفز طويل في الفضاء!')),
+    RM('pods', 'lost', S('Lost in the pods', 'تايهين في الكبسولات'), S('Find the 5 lost spirits in the sleep pods.', 'لاقي الأرواح الخمسة التايهة في كبسولات النوم.')),
+    RM('reactor', 'mini', S('The Space Dino', 'ديناصور الفضاء'), S('Free the dino in the reactor room.', 'حرّر الديناصور في غرفة المفاعل.')),
+    RM('bridge', 'clear', S('The laser bridge', 'كوبري الليزر'), S('Jump the lasers and free every monster on the bridge.', 'نط فوق الليزر وحرّر كل الوحوش على الكوبري.')),
+    RM('rings', 'hoops', S('Star rings', 'حلقات النجوم'), S('Fly through every ring.', 'طير من كل الحلقات.'), { side: true, reward: 150 }), SPIRITS10,
     BOSSM(S('The Alien King', 'ملك الفضائيين'), S('Free the alien in the control room (north).', 'حرّر الفضائي في غرفة التحكم (شمال).'))],
-  intro: [[MIRA() + ' 📻', S('You flew the ship to space! Jumps are longer here: the gravity is low.', 'طيّرت السفينة للفضاء! القفز هنا أطول: الجاذبية خفيفة.')]],
-  decor(L, cx, cz, r, region, y = 0) { for (let k = 0; k < 4; k++) { const a = k / 4 * PI * 2 + 0.4, d = r * 0.8; this.kk('pillar_2x2x8', cx + Math.cos(a) * d, y, cz + Math.sin(a) * d, 0, { region }); } },
-  build() { this.oldG = world.gravity.y; world.gravity.y = -16; },
-  update() {},
+  intro: [[MIRA() + ' 📻', S('You flew the ship to space! Jumps are longer here: the gravity is low.', 'طيّرت السفينة للفضاء! القفز هنا أطول: الجاذبية خفيفة.')], [MIRA() + ' 📻', S('The green pipes on the hub take you around the station.', 'الأنابيب الخضرا اللي في الساحة بتلفّك في المحطة.')]],
+  build(L) {
+    this.oldG = world.gravity.y; world.gravity.y = -16;
+    // air tubes from the hub to every region
+    Object.entries(this.places).forEach(([id, P], i) => { const a = this.cfg.regions[i].a; this.pipe(Math.sin(a) * 2.6 * this.T, 0, -Math.cos(a) * 2.6 * this.T, 'green', 'hub' + id, 'to' + id); this.pipe(P.x + 6, P.y, P.z + 6, 'green', 'to' + id, 'hub' + id); });
+  },
   boss: { model: 'Alien', hp: 10, s: 2, lines: [[S('Alien King', 'ملك الفضائيين'), S('Bleep bloop! Intruder! Intruder!', 'بليب بلوب! دخيل! دخيل!')]], onDown: fakeKing(S('Alien King', 'ملك الفضائيين'), 'suit', S('Bloop... thank you, Earth friend.', 'بلوب... شكرًا يا صاحبي الأرضي.')) },
 });
 { const c = story.cleanup; story.cleanup = function () { if (this.cfg && CHAPTERS[6].missions === this.ch?.missions && this.oldG) world.gravity.y = this.oldG; c.call(this); }; }
