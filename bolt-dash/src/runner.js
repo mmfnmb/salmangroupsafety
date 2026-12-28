@@ -157,7 +157,7 @@ export class Runner {
   update(dt) {
     if (this.out) return;
     // riding through a pipe: the pipe moves us (see party4.js)
-    if (this.rideFn && this.rideFn(dt)) return;
+    if (this.rideFn && this.rideFn(dt)) { if (this.frozenT <= 0) this.mixer.update(dt); return; }
     const b = this.body, v = b.velocity, inp = this.input, L = G.level;
     this.stateT += dt; this.hitCool = Math.max(0, this.hitCool - dt);
     for (const k of ['boostT', 'launchT', 'confuseT', 'slowT', 'slipT', 'stunT', 'swingT', 'swingCd']) this[k] = Math.max(0, this[k] - dt);
@@ -378,6 +378,8 @@ export class Runner {
       const lean = this.state === 'dive' ? 1.25 : this.state === 'getup' ? 1.2 : 0;
       this.model.rotation.x = damp(this.model.rotation.x, lean, 14, dt);
       this.model.position.y = this.state === 'dive' || this.state === 'getup' ? 0.35 : 0;
+      // lying on a water slide: the slide sets the whole body's turn (see fantasy.js)
+      if (this.slidePose) { this.model.quaternion.copy(this.slidePose.q); this.model.position.copy(this.slidePose.off); }
     }
     if (this.stars.visible) {
       this.stars.rotation.y += dt * 8; this.stars.position.set(0, 1.85, 0);
@@ -395,7 +397,7 @@ export class Runner {
     if (this.model.userData.fx && !this.out) { const v = this.body.velocity; skinFx(this.model, dt, this.body.position, { moving: Math.hypot(v.x, v.z) > 1.5, grounded: this.grounded, puffs, scene }); }
     if (this.pet) { const v = this.body.velocity; this.pet.o.visible = !this.out && this.root.visible && !this.model.userData.invisible; this.pet.update(dt, p.x, p.y, p.z, this.facing, Math.hypot(v.x, v.z) > 1.5); this.petAct(dt); }
     // reaching out: arms stretch forward while grabbing or carrying something
-    if (!this.kk) { this.armB ||= ['UpperArmL', 'UpperArmR'].map((n) => this.model.getObjectByName(n)); const on = this.input.grab || this.carrying, up = !on ? 0 : this.carrying === 'lift' ? 1.9 : this.carrying === 'drag' ? 1.0 : 1.4; boneOffset(this.armB[0], 'z', -up); boneOffset(this.armB[1], 'z', up); }
+    if (!this.kk) { this.armB ||= ['UpperArmL', 'UpperArmR'].map((n) => this.model.getObjectByName(n)); const on = this.input.grab || this.carrying || this.armsUp, up = !on ? 0 : this.armsUp ? this.armsUp : this.carrying === 'lift' ? 1.9 : this.carrying === 'drag' ? 1.0 : 1.4; boneOffset(this.armB[0], 'z', -up); boneOffset(this.armB[1], 'z', up); }
     this.squash = damp(this.squash, this.grounded || this.state === 'tumble' ? 1 : 1 + Math.min(0.1, Math.abs(this.body.velocity.y) / 60), 12, dt);
     const s = this.base; this.model.scale.set(s / Math.sqrt(this.squash), s * this.squash, s / Math.sqrt(this.squash));
   }

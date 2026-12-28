@@ -2,7 +2,7 @@
 // (Platformer, Marble, Coaster and Minigolf kits, CC0), plus the things these maps have in common:
 // pipes you ride through (you can see yourself inside), water slides you sit and slide down, magic pads that
 // send you to their twin, springs aimed at a landing spot, and a route map the bots use to find their way.
-import { THREE, CANNON, M, G, V, PI, rand, pick, clamp, place, sfx, fx, puffs, sea, world, matGround, G_STATIC, G_RUNNER, G_BALL, G_PROJ } from './core.js';
+import { THREE, CANNON, M, G, V, PI, rand, pick, clamp, damp, camera, place, sfx, fx, puffs, sea, world, matGround, G_STATIC, G_RUNNER, G_BALL, G_PROJ } from './core.js';
 import { loadKK, loadKN } from './story.js';
 
 export const U = 1.6; // metres per KayKit unit
@@ -247,7 +247,7 @@ export function rideTick(mode, dt) {
   padTick(mode);
 }
 export function rideCleanup() {
-  for (const r of G.runners || []) if (r.ride) { r.ride = null; r.rideFn = null; r.body.collisionResponse = true; r.root.visible = !r.out; }
+  for (const r of G.runners || []) { if (r.ride) { r.ride = null; r.rideFn = null; r.body.collisionResponse = true; r.root.visible = !r.out; } if (r.model) standUp(r); }
 }
 
 // ---------------------------------------------------------------- water slides
@@ -302,10 +302,16 @@ export function waterSlide(L, mode, pts, opts = {}) {
   (mode.slides ||= []).push(sl);
   return sl;
 }
+// how far the middle of the body sits above the water when lying on your back (Bolt's size)
+const SLIDE_BACK = 0.34;
+function standUp(r) { r.armsUp = 0; if (r.slidePose) { r.slidePose = null; r.model.position.set(0, 0, 0); r.model.rotation.set(-1.2, r.facing, 0); } }
 function startSlide(mode, r, sl) {
   r.ride = { slide: sl, s: 0.5, v: Math.max(sl.speed0, Math.hypot(r.body.velocity.x, r.body.velocity.z)), th: 0, w: 0 };
-  r.body.collisionResponse = false; r.input.jump = r.input.dive = false; r.play('Sit', 0.12);
-  if (isLocal(r)) sfx.boing();
+  r.body.collisionResponse = false; r.input.jump = r.input.dive = false;
+  // lying on your back on the water, feet first, arms up over your head (the body is turned to lie on the
+  // slide surface every frame, see slidePose in runner.sync)
+  r.play('Idle', 0.12); r.armsUp = 0.01; r.slideT = 0;
+  fx.burst(sl.start.clone().add(V(0, 0.4, 0)), 0xbfe9ff, 14, 5); if (isLocal(r)) sfx.boing();
   r.rideFn = (dt) => slideStep(r, dt);
 }
 function slideStep(r, dt) {
@@ -320,14 +326,25 @@ function slideStep(r, dt) {
   if (st.s >= sl.len) { endSlide(r, sl, st); return false; }
   const k = (u * (sl.frames.length - 1)) - i, p = f.p.clone().lerp(f2.p, k), c = f.c.clone().lerp(f2.c, k);
   const q = c.clone().addScaledVector(side, Math.sin(st.th) * sl.R).addScaledVector(f.up, -Math.cos(st.th) * sl.R);
-  r.body.position.set(q.x, q.y + 0.05, q.z); r.body.velocity.set(tg.x * st.v, tg.y * st.v, tg.z * st.v);
+  r.body.position.set(q.x, q.y, q.z); r.body.velocity.set(tg.x * st.v, tg.y * st.v, tg.z * st.v);
   r.facing = Math.atan2(tg.x, tg.z); void p;
-  if (Math.random() < dt * 30) puffs.emit({ pos: V(q.x + rand(-0.3, 0.3), q.y + 0.2, q.z + rand(-0.3, 0.3)), vel: V(rand(-1, 1), 1.5, rand(-1, 1)), life: 0.4, size: 0.2, color: 0xbfe9ff });
+  // the Bolt enjoys it: arms go up and wave, the body leans with the slide wall, faster = more spray
+  r.slideT += dt; const sp = st.v / sl.max, near = camera.position.distanceToSquared(r.body.position) < 30 * 30;
+  r.armsUp = damp(r.armsUp, 2.7 + Math.sin(r.slideT * 9) * 0.2, 6, dt);
+  const nrm = c.clone().sub(q).normalize(), yA = tg.clone().negate(), xA = new THREE.Vector3().crossVectors(yA, nrm);
+  const ps = r.slidePose ||= { q: new THREE.Quaternion(), off: V(), m: new THREE.Matrix4() };
+  ps.q.setFromRotationMatrix(ps.m.makeBasis(xA, yA, nrm)); ps.off.copy(nrm).multiplyScalar(SLIDE_BACK * (r.base / 0.42));
+  if (near) {
+    const n = Math.random() < dt * (18 + 40 * sp) ? 2 : 0;
+    for (let k = 0; k < n; k++) { const sd = k ? 1 : -1, s2 = sd * (0.5 + rand(0, 0.3)); puffs.emit({ pos: V(q.x + side.x * s2, q.y + 0.15, q.z + side.z * s2), vel: V(side.x * sd * rand(1.5, 3.5) - tg.x * 2, rand(2, 4) * (0.6 + sp), side.z * sd * rand(1.5, 3.5) - tg.z * 2), life: 0.45, size: rand(0.14, 0.26), drag: 1.5, g: 14, color: pick([0xbfe9ff, 0xffffff, 0x8fd6ff]) }); }
+    if (Math.abs(st.th) > 0.55 && Math.random() < dt * 20) puffs.emit({ pos: V(q.x, q.y + 0.3, q.z), vel: V(-side.x * Math.sign(st.th) * 3, 3, -side.z * Math.sign(st.th) * 3), life: 0.5, size: 0.3, drag: 1, g: 10, color: 0xffffff });
+  }
   return true;
 }
 function endSlide(r, sl, st) {
-  r.ride = null; r.rideFn = null; r.body.collisionResponse = true;
+  r.ride = null; r.rideFn = null; r.body.collisionResponse = true; standUp(r);
   const d = sl.endDir, h = Math.hypot(d.x, d.z) || 1, sp = st.v * sl.exitBoost;
+  if (camera.position.distanceToSquared(r.body.position) < 40 * 40) for (let k = 0; k < 22; k++) { const a = rand(0, PI * 2), u = rand(2, 6); puffs.emit({ pos: V(sl.end.x, sl.end.y + 0.3, sl.end.z), vel: V(Math.cos(a) * u, rand(3, 7), Math.sin(a) * u), life: 0.7, size: rand(0.18, 0.34), drag: 1.2, g: 16, color: pick([0xbfe9ff, 0xffffff, 0x8fd6ff]) }); }
   r.body.position.set(sl.end.x, sl.end.y + 0.3, sl.end.z); r.body.velocity.set(d.x / h * sp, 6, d.z / h * sp);
   r.grounded = false; r.coyote = 0; r.state = 'run'; r.stateT = 0; r.squash = 1.4; r.launchT = 0.5; r.play('Jump', 0.05); r.rideCd = (r.rideCd || 0);
   fx.burst(sl.end.clone(), 0xbfe9ff, 20, 7); if (isLocal(r)) sfx.boing();
