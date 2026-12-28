@@ -14,6 +14,7 @@ import './party2.js';
 import './party3.js';
 import './party4.js';
 import './maze.js';
+import './clouds.js';
 import './slasher.js';
 import { net, openOnline, nameOf, equipOf, stateOf, sendMe, mulberry, backToRoom, seekMatch, joinMatch, leaveRoom , cleanName } from './net.js';
 import { story, loadStoryPacks, loadKK, storyState, storyHas, STORY_CHAPTERS, S as SS } from './story.js';

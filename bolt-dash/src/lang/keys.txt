@@ -1225,3 +1225,5 @@ Team games
 Sports
 The Big Maze
 Find the way out first! Dead ends hide pipes and magic symbols that take you somewhere else
+Cloud Islands
+Islands in the sky! Bounce on the clouds, dodge the windmill, take the big springs and reach the castle

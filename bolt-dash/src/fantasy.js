@@ -107,7 +107,9 @@ export function hoop(L, mode, x, y, z, color = 'yellow', dir = { x: 0, z: -1 }) 
 export function cloudsAround(L, opts = {}) {
   const n = opts.n ?? 20, clouds = [];
   for (let i = 0; i < n; i++) clouds.push({ x: (opts.cx ?? 0) + pick([-1, 1]) * rand(opts.near ?? 45, opts.far ?? 130), y: rand(opts.y0 ?? 30, opts.y1 ?? 55), z: rand(opts.z0 ?? -300, opts.z1 ?? 60), s: rand(3, 6), ry: rand(0, 6) });
-  ['Cloud_1', 'Cloud_2', 'Cloud_3'].forEach((n2, k) => { if (M[n2]) L.inst(n2, clouds.filter((_, i) => i % 3 === k), false); });
+  ['Cloud_1', 'Cloud_2', 'Cloud_3'].forEach((n2, k) => {
+    if (M[n2]) L.inst(n2, clouds.filter((_, i) => i % 3 === k), false);
+  });
 }
 // the sea comes up (or down) to this height for the level; it goes back when the level is thrown away
 export function seaAt(L, y) {
@@ -423,9 +425,11 @@ export class Nav {
       st = ai.nav = { path, k: 0, t: opts.replan ?? 5, from };
     }
     st.t -= dt;
-    const step = st.path[st.k], q = this.n[step.node], e = step.edge, d = Math.hypot(q.x - p.x, q.z - p.z);
+    const step = st.path[st.k], q0 = this.n[step.node], e = step.edge, q = q0.dyn ? { ...q0, ...q0.dyn() } : q0, d = Math.hypot(q.x - p.x, q.z - p.z);
     const level = Math.abs(q.y - p.y) < (e.type === 'walk' ? 1.4 : 2.5);
-    if (e.type !== 'pipe' && e.type !== 'pad' && level && d < (q.r ?? 1.3)) { st.k++; if (st.k >= st.path.length) ai.nav = null; return this.steer(r, 0, opts); }
+    // reached it (or, for a 'pass' spot, already gone past it in the race direction)
+    const passed = q.pass && p.z < q.z - 0.5 && p.y > q.y - 1.5 && r.grounded;
+    if (e.type !== 'pipe' && e.type !== 'pad' && ((level && d < (q.r ?? 1.3)) || passed)) { st.k++; if (st.k >= st.path.length) ai.nav = null; return this.steer(r, 0, opts); }
     // when the next spot is a spring or a pipe mouth, walk straight onto it
     if (e.type === 'spring') { const lo = e.lo; const gx = lo ? lo.x : this.n[st.from]?.x; if (lo && Math.hypot(lo.x - p.x, lo.z - p.z) > 0.4 && p.y < lo.y + 1) return { x: lo.x, z: lo.z, near: 0.2, noJump: true }; }
     if (e.type === 'pipe' && e.net) { const m = e.net.mouth, o = e.net.out; const h = Math.hypot(o.x, o.z) || 1; return { x: m.x - o.x / h * 0.6, z: m.z - o.z / h * 0.6, near: 0.05, noJump: true, push: true }; }

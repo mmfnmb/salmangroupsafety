@@ -406,7 +406,9 @@ export const M = {};
 export async function loadAssets(onProgress) {
   const loader = new GLTFLoader();
   let done = 0;
-  const finish = (n, g) => { g.scene.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } }); M[n] = g; done++; onProgress(done / MODEL_NAMES.length); };
+  // clouds are soft and matte white (not shiny like metal at sunset or at night)
+  const soft = (n, o) => { if (n.startsWith('Cloud_') && o.material) { o.material.color?.set(0xffffff); o.material.metalness = 0; o.material.roughness = 1; if (o.material.emissive) { o.material.emissive.set(0xdfe8f5); o.material.emissiveIntensity = 0.3; } } };
+  const finish = (n, g) => { g.scene.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; soft(n, o); } }); M[n] = g; done++; onProgress(done / MODEL_NAMES.length); };
   const bundleUrl = document.querySelector('meta[name="bolt-bundle"]')?.content;
   if (window.__BD_MODELS || bundleUrl) {
     const bundle = window.__BD_MODELS || await (await fetch(bundleUrl)).json();
