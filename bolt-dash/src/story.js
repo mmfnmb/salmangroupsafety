@@ -137,7 +137,7 @@ function pushOut(x, y, z, R, h = 1.4) {
 const BLOBS = ['k/pet-GreenBlob', 'k/pet-PinkBlob', 'k/pet-Mushnub', 'k/pet-Cactoro', 'k/pet-Cat', 'k/pet-Dog', 'k/pet-Chicken', 'k/pet-Birb'];
 class DarkBlob {
   constructor(L, kind, x, y, z, opts = {}) {
-    this.kind = kind; this.hp = opts.hp ?? (1 + Math.round(DIFF() * 3)); this.atkCd = rand(0.6, 1.4); this.lungeT = 0; this.home = V(x, y, z); this.y0 = y; this.vy = 0; this.hopT = rand(0.3, 1.2); this.dead = false; this.hitT = 0; this.region = opts.region;
+    this.id = story.nid++; this.kind = kind; this.hp = opts.hp ?? (1 + Math.round(DIFF() * 3)); this.atkCd = rand(0.6, 1.4); this.lungeT = 0; this.home = V(x, y, z); this.y0 = y; this.vy = 0; this.hopT = rand(0.3, 1.2); this.dead = false; this.hitT = 0; this.region = opts.region;
     this.L = L; if (this.region) { const rg = regionMats(L, this.region); rg.total++; rg.left++; }
     this.s = opts.s ?? 0.9; this.o = place(kind, x, y, z, this.s, rand(0, PI * 2), L.root); this.mats = possess(this.o); this.r = opts.r ?? 0.8;
     this.aura = new THREE.Mesh(new THREE.RingGeometry(0.55, 0.85, 24), new THREE.MeshBasicMaterial({ color: 0xff2244, transparent: true, opacity: 0.45, depthWrite: false, side: THREE.DoubleSide }));
@@ -151,7 +151,7 @@ class DarkBlob {
     if (this.hp <= 0) this.die();
   }
   die() {
-    this.dead = true; this.aura.removeFromParent();
+    this.dead = true; this.aura.removeFromParent(); story.send('b', { i: this.id });
     // the darkness leaves in a black puff, then the happy spirit floats out
     for (let k = 0; k < 18; k++) puffs.emit({ pos: V(this.pos.x, this.pos.y + 0.5, this.pos.z), vel: V(rand(-3, 3), rand(2, 6), rand(-3, 3)), life: 0.9, size: 0.3, drag: 2, color: pick([0x111111, 0x2a0a18, 0xff2244]) });
     fx.burst(V(this.pos.x, this.pos.y + 0.6, this.pos.z), 0xffd23f, 16, 6); sfx.pop?.(); sfx.coin();
@@ -213,7 +213,7 @@ export const story = {
   build() {
     const L = new Level({ killY: -14 }); G.level = L; this.L = L;
     applyTime('storyNight');
-    this.t = 0; this.blobs = []; this.spirits = []; this.followers = []; this.crystals = []; this.pipes = []; this.switches = []; this.flags = []; this.triggers = [];
+    this.nid = 0; this.doneHere = new Set(); this.t = 0; this.blobs = []; this.spirits = []; this.followers = []; this.crystals = []; this.pipes = []; this.switches = []; this.flags = []; this.triggers = [];
     this.talkQ = []; this.talkT = 0; this.talking = null; this.cam = null; this.missionId = null; this.over = false; this.boss = null; this.ui = { last: '' };
     // metres per KayKit unit, measured from the 1x1x1 block
     const b = bbox(M['kk/platform_1x1x1_blue'].scene).getSize(V()); st()._ks = 1.6 / b.x; this.u = 1.6;
@@ -327,10 +327,10 @@ export const story = {
     const L = this.L, o = place('kk/diamond_red', x, y + 1.2, z, KS() * 2.4, 0, L.root);
     o.traverse((m) => { if (m.isMesh) { m.material = m.material.clone(); m.material.color.set(0x1a0612); m.material.emissive = new THREE.Color(0xff1030); m.material.emissiveIntensity = 0.55; } });
     const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.6, 26, 10, 1, true), new THREE.MeshBasicMaterial({ color: 0xff2040, transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })); beam.position.set(x, y + 13, z); L.root.add(beam);
-    const c = { o, beam, x, y, z, hp, max: hp, region, dead: false }; this.crystals.push(c); if (region) { const rg = regionMats(this.L, region); rg.total += 2; rg.left += 2; } return c;
+    const c = { id: this.nid++, o, beam, x, y, z, hp, max: hp, region, dead: false }; this.crystals.push(c); if (region) { const rg = regionMats(this.L, region); rg.total += 2; rg.left += 2; } return c;
   },
   hitCrystal(c, n = 1) {
-    if (c.dead) return; c.hp -= n; c.o.scale.multiplyScalar(0.92); fx.burst(V(c.x, c.y + 1.3, c.z), 0xff2a4a, 10, 5); sfx.bat(); G.shake = 0.25;
+    if (c.dead) return; this.send('c', { i: c.id, n }); c.hp -= n; c.o.scale.multiplyScalar(0.92); fx.burst(V(c.x, c.y + 1.3, c.z), 0xff2a4a, 10, 5); sfx.bat(); G.shake = 0.25;
     if (c.hp > 0) return;
     c.dead = true; c.o.removeFromParent(); c.beam?.removeFromParent(); sfx.win(); fx.confetti(V(c.x, c.y + 1.5, c.z), 60);
     for (let k = 0; k < 26; k++) puffs.emit({ pos: V(c.x, c.y + 1.2, c.z), vel: V(rand(-5, 5), rand(3, 8), rand(-5, 5)), life: 1, size: 0.35, drag: 2, color: pick([0x111111, 0x2a0a18, 0xff2244]) });
@@ -358,8 +358,25 @@ export const story = {
     const o = place(kind, x, y, z, 0.3, 0, this.L.root);
     const halo = new THREE.Mesh(new THREE.TorusGeometry(0.5, 0.05, 6, 24), new THREE.MeshBasicMaterial({ color: 0xfff3b0, transparent: true, opacity: 0.8 })); halo.rotation.x = PI / 2; halo.position.y = 0.9; o.add(halo);
     o.traverse((m) => { if (m.isMesh && m !== halo) { m.material = m.material.clone(); m.material.emissive = new THREE.Color(0xfff0c0); m.material.emissiveIntensity = 0.12; } });
-    this.spirits.push({ o, kind, y0: y, t: 0, taken: false });
+    this.spirits.push({ id: this.nid++, o, kind, y0: y, t: 0, taken: false });
   },
+  // ---------------- online: the same world for everyone in the room
+  send(k, d) { if (this.netSend && !this.fromNet) this.netSend(k, d); },
+  applyNet(d) {
+    if (!d || !this.L) return; this.fromNet = true;
+    try {
+      const k = d.k;
+      if (k === 'b') { const b = this.blobs.find((x) => x.id === d.i); if (b && !b.dead) b.die(); }
+      else if (k === 'c') { const c = this.crystals.find((x) => x.id === d.i); if (c && !c.dead) this.hitCrystal(c, d.n | 0 || 1); }
+      else if (k === 'm') { const id = String(d.id); if (id === 'boss' && !this.isDoneHere('boss')) { if (this.piece) this.piece.visible = false; st().pieces = Math.max(st().pieces, this.chapter); persist(); this.complete('boss'); this.later(1.5, () => this.chapterDone()); }
+        else { if (this.boss && this.boss.opts?.region === id && !this.boss.dead) { this.boss.o.removeFromParent(); this.boss = null; } this.complete(id); } }
+      else if (k === 'h') { const b = this.boss; if (b && !b.dead) { b.hp -= d.n | 0 || 1; fx.burst(V(b.pos.x, b.pos.y + 2, b.pos.z), 0x220011, 10, 5); if (b.hp <= 0) b.defeat(); } }
+      else if (k === 'l') { const sp = this.spirits.find((x) => x.id === d.i); if (sp && !sp.taken) { sp.taken = true; sp.o.visible = false; this.onSpirit?.(sp); } }
+      else if (k === 's') { const sw = this.switches.find((x) => x.id === d.i); if (sw && !sw.on) { sw.on = true; sw.o.position.y -= 0.15; sfx.win(); this.onSwitch?.(sw); } }
+      else if (k === 'sc' && this.chapter === 2) tribalScene.call(this);
+    } finally { this.fromNet = false; }
+  },
+  isDoneHere(id) { return !!this.doneHere?.has(id); },
   // ---------------- talking
   say(lines) { for (const l of lines) this.talkQ.push(l); },
   talkUpdate(dt) {
@@ -372,7 +389,7 @@ export const story = {
   },
   // ---------------- missions
   mission(id) { return this.ch.missions.find((m) => m.id === id); },
-  isDone(id) { return !!st().done[this.chapter + ':' + id]; },
+  isDone(id) { return this.online ? !!this.doneHere?.has(id) : !!st().done[this.chapter + ':' + id]; },
   advice(id) {
     if (this.chapter !== 1 || !this.mira) { const nm = this.ch.missions.find((x) => x.main && !this.isDone(x.id)); if (nm) this.say([[MIRA() + ' 📻', S('Well done! Next you could try: ', 'برافو! الجاية ممكن تجرّب: ') + nm.name]]); return; }
     const nextMain = this.ch.missions.find((x) => x.main && !this.isDone(x.id));
@@ -381,7 +398,7 @@ export const story = {
     this.say([[MIRA(), (say ? say + ' ' : '') + tip]]);
   },
   complete(id) {
-    const key = this.chapter + ':' + id; if (st().done[key]) return; st().done[key] = 1; persist();
+    const key = this.chapter + ':' + id; if (st().done[key] && !this.online) return; if (this.doneHere?.has(id)) return; (this.doneHere ||= new Set()).add(id); st().done[key] = 1; persist(); this.send('m', { id });
     const m = this.mission(id); if (!m) return;
     sfx.win(); G.banner?.(S('Mission complete!', 'المهمة خلصت!'), true); fx.confetti(V(G.player.pos.x, G.player.pos.y + 2, G.player.pos.z), 120);
     if (m.reward) { save.coins += m.reward; persist(); setTimeout(() => toast('+' + m.reward + ' 🪙', 2), 900); }
@@ -489,7 +506,7 @@ export const story = {
       if (!s.taken) {
         s.o.position.y = s.y0 + 0.8 + Math.sin(s.t * 2.4) * 0.3; s.o.rotation.y += dt * 1.5;
         for (const r of me) if (Math.hypot(r.pos.x - s.o.position.x, r.pos.z - s.o.position.z) < 1.8 && Math.abs(r.pos.y + 1 - s.o.position.y) < 2) {
-          s.taken = r; const sp = st().spirits; const k = s.kind.replace('k/pet-', ''); sp[k] = (sp[k] || 0) + 1; persist(); sfx.coin(); fx.burst(s.o.position.clone(), 0xfff3b0, 14, 5);
+          s.taken = r; if (s.lost) this.send('l', { i: s.id }); const sp = st().spirits; const k = s.kind.replace('k/pet-', ''); sp[k] = (sp[k] || 0) + 1; persist(); sfx.coin(); fx.burst(s.o.position.clone(), 0xfff3b0, 14, 5);
           toast(S('Spirit freed! It will follow you', 'روح اتحررت! هتمشي وراك'), 1.6); this.followers.push(s); if (this.followers.length > 3) { const old = this.followers.shift(); old.o.removeFromParent(); }
           this.onSpirit?.(s); break;
         }
@@ -512,7 +529,7 @@ export const story = {
     }
     // switches and flags
     for (const s of this.switches) if (!s.on) for (const r of me) if (Math.hypot(r.pos.x - s.x, r.pos.z - s.z) < 1.2 && Math.abs(r.pos.y - s.y) < 1.2) {
-      s.on = true; s.o.position.y -= 0.15; s.o.traverse((m) => { if (m.isMesh) { m.material = m.material.clone(); m.material.emissive = new THREE.Color(0x2ee66a); m.material.emissiveIntensity = 0.8; } }); sfx.win(); fx.confetti(V(s.x, s.y + 1, s.z), 40); this.onSwitch?.(s); break;
+      s.on = true; this.send('s', { i: s.id }); s.o.position.y -= 0.15; s.o.traverse((m) => { if (m.isMesh) { m.material = m.material.clone(); m.material.emissive = new THREE.Color(0x2ee66a); m.material.emissiveIntensity = 0.8; } }); sfx.win(); fx.confetti(V(s.x, s.y + 1, s.z), 40); this.onSwitch?.(s); break;
     }
     for (const f of this.flags) if (!f.on) for (const r of me) if (Math.hypot(r.pos.x - f.x, r.pos.z - f.z) < 2.2 && Math.abs(r.pos.y - f.y) < 2) { f.on = true; this.cp = { x: f.x, y: f.y, z: f.z }; for (const o of this.flags) if (o !== f) o.on = o.on; toast(S('Checkpoint! You come back here if you fall', 'نقطة حفظ! لو وقعت هترجع هنا'), 1.8); sfx.coin(); fx.burst(V(f.x, f.y + 2, f.z), 0x6fb0ff, 20, 6); this.onFlag?.(f); break; }
     // area triggers
@@ -538,7 +555,8 @@ export const story = {
     document.body.appendChild(el); sfx.win();
     el.querySelector('#stStay').onclick = () => { sfx.click(); el.remove(); this.over = false; };
     el.querySelector('#stMenu').onclick = () => { sfx.click(); el.remove(); G.toMenu?.(); };
-    el.querySelector('#stNext').onclick = () => { sfx.click(); el.remove(); G.enterStory?.(Math.min(this.chapter + 1, 7)); };
+    el.querySelector('#stNext').onclick = () => { sfx.click(); el.remove(); if (this.online) G.afterOnline?.(); else G.enterStory?.(Math.min(this.chapter + 1, 7)); };
+    if (this.online) el.querySelector('#stNext').textContent = S('Back to the room', 'ارجع للروم');
   },
   look(target, secs = 2.4) { const p = G.player; if (!p || !target) return; const t = V(target.x, (target.y || 0) + 1.5, target.z), dir = V(p.pos.x - t.x, 0, p.pos.z - t.z).normalize(); this.shot(V(p.pos.x + dir.x * 4.5, p.pos.y + 3.2, p.pos.z + dir.z * 4.5), t); this.later(secs, () => { if (!this.scene) this.shot(null); }); },
   // camera shots for little scenes: G.camShot is read by the play camera
@@ -562,7 +580,7 @@ class FrogBoss {
   play(n, once) { const c = this.anims.find((a) => a.name === n || a.name.endsWith('|' + n)); if (!c) return; const a = this.mixer.clipAction(c); if (this.cur === a && !once) return; if (once) { a.reset(); a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; } a.reset().play(); if (this.cur && this.cur !== a) this.cur.fadeOut(0.15); a.fadeIn(0.15); this.cur = a; }
   hurt(n, dir) {
     if (this.dead || this.state !== 'dizzy' || this.hitCd > 0) { if (!this.dead && this.state !== 'dizzy') { toast(S('Wait until it is dizzy!', 'استنى لما يدوخ!'), 1.2); } return; }
-    this.hitCd = 0.45; this.hp -= n; this.hits++; this.play('HitReact', true); fx.burst(V(this.pos.x, this.pos.y + 2, this.pos.z), 0x220011, 14, 6); sfx.bat(); G.shake = 0.4;
+    this.hitCd = 0.45; this.hp -= n; this.hits++; story.send('h', { n }); this.play('HitReact', true); fx.burst(V(this.pos.x, this.pos.y + 2, this.pos.z), 0x220011, 14, 6); sfx.bat(); G.shake = 0.4;
     G.banner?.(Math.max(0, this.hp) + ' / ' + this.max, true);
     if (this.hp <= 0) return this.defeat();
     if (this.hp <= this.max / 2 && !this.spawned) { this.spawned = true; for (let k = 0; k < 3; k++) this.m.blobs.push(new DarkBlob(this.m.L, this.opts.minion || pick(BLOBS), this.home.x + rand(-8, 8), this.y0, this.home.z + rand(-8, 8), { region: this.opts.region || 'arena' })); toast(S('It called its little ones!', 'نادى على الصغيرين!'), 1.8); }
@@ -605,7 +623,7 @@ const MIRA = () => S('Mira', 'ميرا');
 const CHAPTERS = {
   1: {
     title: S('Chapter 1: The Cubes Playground', 'الفصل 1: ملعب المكعبات'), darkAmt: 0.8,
-    spawn() { const T = 6 * 1.6; return st().tut ? { x: 0, y: 0, z: -20.65 * T + 2 * T, facing: PI } : { x: 0, y: 0, z: 4, facing: PI }; },
+    spawn() { const T = 6 * 1.6; return st().tut || story.online ? { x: 0, y: 0, z: -20.65 * T + 2 * T, facing: PI } : { x: 0, y: 0, z: 4, facing: PI }; },
     missions: [
       { id: 'dark', main: true, region: 'field', reward: 150, name: S('Clean the Dark Field', 'نضّف الحقل المظلم'), desc: S('Break the 5 dark crystals in the west field.', 'اكسر بلّورات الظلام الخمسة في الحقل اللي في الغرب.'),
         prog() { const n = this.crystals.filter((c) => c.region === 'field' && c.dead).length; return S('Crystals: ', 'البلّورات: ') + n + ' / 5'; },
@@ -759,8 +777,8 @@ const CHAPTERS = {
         this.freed = (this.freed || 0) + 1; if (this.freed >= 8) this.complete('spirits');
       };
       this.miraHub = V(7, 0, hz + 1.5 * T);
-      this.cp = null; this.tut = st().tut ? 99 : 0; this.tutT = 0;
-      if (st().tut) { this.gate.visible = false; this.gate.userData.body.collisionResponse = false; this.gate.userData.body.position.y = -60; }
+      this.cp = null; this.tut = st().tut || this.online ? 99 : 0; this.tutT = 0;
+      if (st().tut || this.online) { this.gate.visible = false; this.gate.userData.body.collisionResponse = false; this.gate.userData.body.position.y = -60; }
       this.chapterIntro();
     },
     openBoss() {
@@ -918,7 +936,7 @@ CHAPTERS[2] = {
 };
 // the big moment: the only real king, the Dark King, and Bolt's first transformation
 function tribalScene() {
-  if (this.scene) return; const T = this.T, th = this.throne, p = G.player, tb = this.tribal;
+  if (this.scene) return; this.send('sc', {}); const T = this.T, th = this.throne, p = G.player, tb = this.tribal;
   for (const r of this.locals()) { r.body.velocity.set(0, 0, 0); }
   this.talkQ.length = 0; this.talking = null; $('cine') && ($('cine').hidden = false);
   this.shot(V(th.x + 9, 7, th.z + 13), V(th.x, 4, th.z));
@@ -1157,8 +1175,8 @@ CHAPTERS[7] = {
   title: S('Chapter 7: The Dark Country', 'الفصل 7: دولة الظلام'), darkAmt: 1,
   spawn() { return { x: 0, y: 0, z: 0.8 * 9.6, facing: PI }; },
   missions: [
-    { id: 'road', main: true, name: S('The Dark Road', 'طريق الظلام'), desc: S('Get through the hardest road of all to the Dark King\'s abyss.', 'عدّي أصعب طريق لحد هاوية ملك الظلام.'), where() { return this.roadEnd; } },
-    { id: 'abyss', main: true, name: S('The Edge of the Abyss', 'حافة الهاوية'), desc: S('You cannot beat him alone. Knock him down, then run to the beacon to call your friends!', 'مش هتقدر عليه لوحدك. وقّعه، وبعدين اجري على المنارة تنادي أصحابك!'), where() { return this.phase === 'abyss' && this.dkBoss?.state === 'dizzy' ? this.beacon : this.abyssC; } },
+    { id: 'road', main: true, onDone() { if (this.phase === 'road') this.startAbyss(); }, name: S('The Dark Road', 'طريق الظلام'), desc: S('Get through the hardest road of all to the Dark King\'s abyss.', 'عدّي أصعب طريق لحد هاوية ملك الظلام.'), where() { return this.roadEnd; } },
+    { id: 'abyss', main: true, onDone() { if (this.fromNet && this.phase !== 'final') { this.pushed = true; this.shot(null); startFinal.call(this); } }, name: S('The Edge of the Abyss', 'حافة الهاوية'), desc: S('You cannot beat him alone. Knock him down, then run to the beacon to call your friends!', 'مش هتقدر عليه لوحدك. وقّعه، وبعدين اجري على المنارة تنادي أصحابك!'), where() { return this.phase === 'abyss' && this.dkBoss?.state === 'dizzy' ? this.beacon : this.abyssC; } },
     { id: 'boss', hidden: true, show() { return this.phase === 'final'; }, name: S('The Dark King', 'ملك الظلام'), desc: S('End it. Get the last crystal piece.', 'خلّصها. خد آخر قطعة من البلّورة.'), where() { return this.abyssC; } },
   ],
   build(L) {
@@ -1173,7 +1191,7 @@ CHAPTERS[7] = {
       if (i % 2) this.flag(-7, g.y, g.z + 8, 'red');
     });
     this.roadEnd = { x: 0, y: 0, z: z - 1 * T };
-    this.triggers.push({ x: 0, z: z - 0.5 * T, r: 8, fn() { if (this.isDone('road')) return; this.complete('road'); this.startAbyss(); } });
+    this.triggers.push({ x: 0, z: z - 0.5 * T, r: 8, fn() { if (this.phase !== 'road') return; this.complete('road'); } });
     // the abyss: a ring of floor around a black hole that has no bottom (or so they say)
     const ac = { x: 0, y: 0, z: z - 5 * T }; this.abyssC = ac; this.bridge(0, z, 0, ac.z + 3.5 * T, 0, { region: 'abyss' });
     for (let i = -3; i < 3; i++) for (let j = -3; j < 3; j++) { const cx = (i + 0.5) * T, cz = (j + 0.5) * T; if (Math.hypot(cx, cz) < 1.5 * T) continue; this.island(ac.x + i * T, ac.z + j * T, 1, 1, 0, { region: 'abyss', colors: ['red', 'red'] }); }
@@ -1201,7 +1219,7 @@ CHAPTERS[7] = {
   },
 };
 story.startAbyss = function () {
-  this.phase = 'abyss'; this.called = false; this.abyssT = 0; this.delay = 0; st().giftsFaded = true;
+  this.phase = 'abyss'; this.called = !!this.online; this.abyssT = 0; this.delay = 0; st().giftsFaded = true;
   this.say([[S('Bolt', 'بولت'), S('My gifts... they feel weaker?', 'هداياي... حاسس إنها بتضعف؟')], [DK(), S('Welcome, little courier. This is my abyss. Nobody comes back from it!', 'أهلًا يا موصّل يا صغير. دي هاويتي. محدش بيرجع منها!')], [MIRA() + ' 📻', S('You can\'t win alone! When he falls down dizzy, run to the blue beacon and call your friends!', 'مش هتقدر لوحدك! لما يقع دايخ، اجري على المنارة الزرقا ونادي أصحابك!')]]);
   const c = this.abyssC; this.dkBoss = new FrogBoss(this, c.x, 0, c.z - 2.2 * this.T, { model: 'Demon', hp: 999, s: 2.3 }); this.boss = this.dkBoss; this.boss.state = 'wait';
   this.cp = { x: c.x, y: 0, z: c.z + 2.8 * this.T };

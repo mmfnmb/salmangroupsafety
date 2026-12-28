@@ -3,7 +3,7 @@
 // own Bolt; the others' Bolts follow what their pages say (positions travel in "presence", about 15 times a second).
 // For testing on one computer, add #netmock to the address: two tabs then talk through a BroadcastChannel.
 import { $, sfx, toast, save } from './core.js';
-import { S } from './story.js';
+import { S, storyState, storyHas, STORY_CHAPTERS } from './story.js';
 
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // modes that work with only players (no bots) and the same level on every page
@@ -61,6 +61,7 @@ async function enter(code, host, roomName) {
   net.room.onPeers((ch) => { net.peers = ch.peers; const me = ch.peers.find((p) => p.sameTab); if (me) net.myPeer = me.peer; if (!$('ov').hidden && net.view === 'room') renderRoom(); });
   net.room.on('start', (m) => { const d = m.data || {}; if (!Array.isArray(d.roster) || !d.roster.includes(net.myPeer)) return; net.view = null; $('ov').hidden = true; net.hooks.start?.({ mode: String(d.mode), seed: d.seed | 0, roster: d.roster.map(String), who: d.who && typeof d.who === 'object' ? d.who : null }); });
   net.room.on('back', () => { net.hooks.back?.(); });
+  net.room.on('sv', (m) => { if (!m.sameTab) net.hooks.sv?.(m.data); });
   await net.room.presence({ n: save.name || 'Bolt', eq: { ...save.equip }, host: host || null, nm: host ? roomName : null, st: 'lobby' });
   return true;
 }
@@ -110,11 +111,11 @@ function renderRoom() {
   $('ovTitle').textContent = S('Room: ', 'الروم: ') + (host ? esc(P(host).nm || '') : '');
   $('ovBody').innerHTML = `<div class="netCode">${S('Code', 'الكود')}: <b>${esc(net.code.toUpperCase())}</b></div>
     <div class="netList">${ms.map((p) => `<div>${p.sameTab ? '⭐ ' : ''}${esc(P(p).n || '?')}${P(p).host ? ' 👑' : ''}${p.sameTab ? ' (' + S('you', 'إنت') + ')' : ''} <em>${P(p).st === 'play' ? S('playing', 'بيلعب') : ''}</em></div>`).join('')}</div>
-    ${!iAmHost && host && P(host).pk ? `<p class="stHint">${S('Game: ', 'اللعبة: ')}<b>${esc((ONLINE_MODES.find(([id]) => id === P(host).pk) || [0, ''])[1])}</b></p>` : ''}${iAmHost ? `<p class="stHint">${S('Pick a game, then start when everyone is here:', 'اختار لعبة، وابدأ لما الكل يدخل:')}</p><div class="netModes">${ONLINE_MODES.map(([id, n]) => `<button class="chipbtn ${id === pickMode ? 'on' : ''}" data-mode="${id}">${n}</button>`).join('')}</div><button class="btn primary" id="netStart" ${ms.length < 2 ? 'disabled' : ''}>${ms.length < 2 ? S('Waiting for a friend…', 'مستني صاحبك…') : S('Start!', 'ابدأ!')}</button>` : `<p class="stHint">${S('Waiting for the host to start…', 'مستني صاحب الروم يبدأ…')}</p>`}
+    ${!iAmHost && host && P(host).pk ? `<p class="stHint">${S('Game: ', 'اللعبة: ')}<b>${esc(String(P(host).pk).startsWith('story:') ? S('Story, chapter ', 'القصة، الفصل ') + String(P(host).pk).slice(6) : (ONLINE_MODES.find(([id]) => id === P(host).pk) || [0, ''])[1])}</b></p>` : ''}${iAmHost ? `<p class="stHint">${S('Pick a game, then start when everyone is here:', 'اختار لعبة، وابدأ لما الكل يدخل:')}</p><div class="netModes">${ONLINE_MODES.map(([id, n]) => `<button class="chipbtn ${id === pickMode ? 'on' : ''}" data-mode="${id}">${n}</button>`).join('')}</div><p class="stHint">📖 ${S('Story together:', 'القصة مع بعض:')}</p><div class="netModes">${STORY_CHAPTERS.filter((c) => storyHas(c.n) && c.n <= (storyState().ch || 1)).map((c) => `<button class="chipbtn ${'story:' + c.n === pickMode ? 'on' : ''}" data-mode="story:${c.n}">${c.icon} ${c.n}</button>`).join('')}</div><button class="btn primary" id="netStart" ${ms.length < 2 ? 'disabled' : ''}>${ms.length < 2 ? S('Waiting for a friend…', 'مستني صاحبك…') : S('Start!', 'ابدأ!')}</button>` : `<p class="stHint">${S('Waiting for the host to start…', 'مستني صاحب الروم يبدأ…')}</p>`}
     <button class="btn" id="netLeave">${S('Leave the room', 'اخرج من الروم')}</button>`;
   $('ov').hidden = false;
   $('ovBody').onpointerdown = (e) => { const b = e.target.closest('[data-mode]'); if (!b) return; sfx.click(); pickMode = b.dataset.mode; net.room?.presence({ pk: pickMode }).catch(() => {}); renderRoom(); };
-  if ($('netStart')) $('netStart').onclick = () => { sfx.click(); const roster = members().map((p) => p.peer).sort(); toast(S('Starting: ', 'بيبدأ: ') + (ONLINE_MODES.find(([id]) => id === pickMode) || [0, ''])[1], 2); net.room.emit('start', { mode: pickMode, seed: Math.floor(Math.random() * 1e9), roster, who: Object.fromEntries(members().map((p) => [p.peer, { n: P(p).n, eq: P(p).eq }])) }).catch((e) => toast(S('Could not start: ', 'ما قدرتش أبدأ: ') + (e?.code || ''), 3)); };
+  if ($('netStart')) $('netStart').onclick = () => { sfx.click(); const roster = members().map((p) => p.peer).sort(); toast(S('Starting: ', 'بيبدأ: ') + (pickMode.startsWith('story:') ? S('Story', 'القصة') : (ONLINE_MODES.find(([id]) => id === pickMode) || [0, ''])[1]), 2); net.room.emit('start', { mode: pickMode, seed: Math.floor(Math.random() * 1e9), roster, who: Object.fromEntries(members().map((p) => [p.peer, { n: P(p).n, eq: P(p).eq }])) }).catch((e) => toast(S('Could not start: ', 'ما قدرتش أبدأ: ') + (e?.code || ''), 3)); };
   $('netLeave').onclick = async () => { sfx.click(); await leaveRoom(); $('ov').hidden = true; toast(S('You left the room', 'خرجت من الروم'), 2); };
 }
 export function backToRoom() { if (!net.room) return; net.room.presence({ st: 'lobby', g: null }); renderRoom(); }

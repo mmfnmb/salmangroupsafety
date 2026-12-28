@@ -1042,7 +1042,7 @@ async function enterStory(ch) {
     show('menu', false); show('pause', false); toast(SS('Loading the story…', 'بحمّل القصة…'), 60);
     const chN = ch || storyState().ch || 1;
     try { await loadStoryPacks(Math.min(7, chN), (f) => toast(SS('Loading the story… ', 'بحمّل القصة… ') + Math.round(f * 100) + '%', 60)); } catch (e) { console.error('STORYLOAD', e?.stack || e); toast(SS('The story could not load. Open the game from its link', 'القصة ما اتحمّلتش. افتح اللعبة من الرابط بتاعها'), 4); toMenu(); return; }
-    story.chapter = ch || storyState().ch || 1;
+    story.chapter = ch || storyState().ch || 1; story.online = false; story.netSend = null;
     const players = [{ name: save.name, equip: { ...save.equip }, isPlayer: true }];
     if (flow.local2) for (let k = 1; k < flow.nLocal; k++) players.push({ name: t('Player ' + (k + 1)), equip: randomEquip(false), isPlayer: false, isPlayer2: true, localIdx: k });
     flow.show = { choice: 'story', players, rounds: [{ m: 'story', q: 0 }], coins: 0 }; flow.round = 0;
@@ -1054,6 +1054,7 @@ document.body.classList.toggle('touchdev', IS_TOUCH); // phones and tablets get 
 G.enterStory = enterStory; G.toMenu = () => toMenu();
 // ---------------------------------------------------------------- online (the claude.ai room)
 function startOnline({ mode, seed, roster }) { // eslint-disable-line no-unused-vars
+  if (String(mode).startsWith('story:')) return startStoryOnline(arguments[0]);
   if (!MODES[mode]) return; loadExtras(); sfx.unlock(); show('ov', false);
   if (flow.state !== 'menu') { cleanupRound(); }
   flow.local2 = false; flow.nLocal = 1;
@@ -1067,13 +1068,28 @@ function startOnline({ mode, seed, roster }) { // eslint-disable-line no-unused-
   net.sendT = 0; sendMe(G.player, 0);
   for (const r of G.runners) if (r.part?.isRemote) { r.isRemote = true; r.peer = r.part.peer; r.body.type = CANNON.Body.KINEMATIC; r.body.mass = 0; r.body.updateMassProperties(); r.netT = performance.now(); }
 }
+// the story together: the same chapter, the same world (seeded), everyone's progress shared
+async function startStoryOnline({ mode, seed, roster, who }) {
+  const ch = clamp(parseInt(String(mode).slice(6)) || 1, 1, 7); loadExtras(); sfx.unlock(); show('ov', false);
+  if (flow.state !== 'menu') cleanupRound();
+  flow.local2 = false; flow.nLocal = 1; show('menu', false); toast(SS('Loading the story…', 'بحمّل القصة…'), 60);
+  try { await loadStoryPacks(ch, (f) => toast(SS('Loading the story… ', 'بحمّل القصة… ') + Math.round(f * 100) + '%', 60)); } catch (e) { toast(SS('The story could not load', 'القصة ما اتحمّلتش'), 3); afterOnline(); return; }
+  const w = (pe, k) => (who && who[pe] && who[pe][k]) ?? null;
+  const players = roster.map((pe) => pe === net.myPeer ? { name: save.name, equip: { ...save.equip }, isPlayer: true, peer: pe } : { name: String(w(pe, 'n') || nameOf(pe)).slice(0, 18), equip: { ...(w(pe, 'eq') || equipOf(pe)) }, isPlayer: false, isRemote: true, peer: pe });
+  story.chapter = ch; story.online = true; story.netSend = (k, d) => net.room?.emit('sv', { k, ...d }).catch(() => {});
+  flow.show = { choice: 'story', players, rounds: [{ m: 'story', q: 0 }], coins: 0, online: true, storyOnline: true }; flow.round = 0;
+  net.round = seed; const orig = Math.random; Math.random = mulberry(seed); try { startRound(); } finally { Math.random = orig; }
+  for (const r of G.runners) if (r.part?.isRemote) { r.isRemote = true; r.peer = r.part.peer; r.body.type = CANNON.Body.KINEMATIC; r.body.mass = 0; r.body.updateMassProperties(); r.netT = performance.now(); }
+  show('intro', false); beginPlay(); flow.state = 'play'; $('big').hidden = true; toast('', 0.01); net.sendT = 0; sendMe(G.player, 0);
+}
+net.hooks.sv = (d) => { if (flow.show?.storyOnline && G.modeObj?.id === 'story') story.applyNet(d); };
 // the other players' Bolts follow what their pages say
 function netDrive(dt) {
   const now = performance.now();
   for (const r of G.runners) {
     if (!r.isRemote || r.out) continue;
     const s = stateOf(r.peer), here = net.peers.some((p) => p.peer === r.peer);
-    if (!here || !s) { if (now - r.netT > 4000 && !flow.done) G.eliminate(r); continue; }
+    if (!here || !s) { if (now - r.netT > 4000 && !flow.done && !flow.show.storyOnline) G.eliminate(r); continue; }
     r.netT = now; const b = r.body, k = 1 - Math.exp(-14 * dt);
     if (Math.hypot(s.p[0] - b.position.x, s.p[1] - b.position.y, s.p[2] - b.position.z) > 8) b.position.set(s.p[0], s.p[1], s.p[2]);
     else b.position.set(b.position.x + (s.p[0] - b.position.x) * k, b.position.y + (s.p[1] - b.position.y) * k, b.position.z + (s.p[2] - b.position.z) * k);
@@ -1085,7 +1101,8 @@ function netDrive(dt) {
 }
 net.hooks.start = (o) => startOnline(o);
 net.hooks.back = () => { if (flow.show?.online) { toMenu(); backToRoom(); } };
-function afterOnline() { toMenu(); if (net.auto) leaveRoom(); else backToRoom(); }
+function afterOnline() { story.online = false; story.netSend = null; toMenu(); if (net.auto) leaveRoom(); else backToRoom(); }
+G.afterOnline = afterOnline;
 function openStory() {
   sfx.click(); const s = storyState();
   $('ovTitle').textContent = SS('Story: Bolt and the Lightning Crystal', 'القصة: بولت وبلّورة البرق');
