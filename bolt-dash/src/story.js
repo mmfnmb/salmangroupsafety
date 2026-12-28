@@ -35,7 +35,7 @@ export async function loadStoryPacks(ch, onProgress) {
   })().catch((e) => { monP[ch] = null; throw e; });
   await monP[ch]; onProgress?.(1);
 }
-function loadKK(onProgress) {
+export function loadKK(onProgress) {
   if (packsP) return packsP;
   packsP = (async () => {
     const kk = await readPack('kaykit-platformer');

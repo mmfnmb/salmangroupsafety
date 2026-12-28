@@ -120,7 +120,7 @@ export class Runner {
     }
   }
   tumble(impulse, spin = 9) {
-    if (this.out || this.finished) return;
+    if (this.out || this.finished || this.ride) return;
     if (this.storm > 0) { const sv = this.body.velocity; sv.x += impulse.x * 0.22; sv.z += impulse.z * 0.22; sv.y = Math.max(sv.y, impulse.y * 0.25); fx.burst(V(this.pos.x, this.pos.y + 1.2, this.pos.z), 0xc58cff, 10, 6); if (this.isPlayer) { G.shake = 0.2; } return; } // the storm form shrugs hits off
     this.gain(0.22);
     this.state = 'tumble'; this.stateT = 0; this.frozenT = 0;
@@ -156,6 +156,8 @@ export class Runner {
   }
   update(dt) {
     if (this.out) return;
+    // riding through a pipe: the pipe moves us (see party4.js)
+    if (this.rideFn && this.rideFn(dt)) return;
     const b = this.body, v = b.velocity, inp = this.input, L = G.level;
     this.stateT += dt; this.hitCool = Math.max(0, this.hitCool - dt);
     for (const k of ['boostT', 'launchT', 'confuseT', 'slowT', 'slipT', 'stunT', 'swingT', 'swingCd']) this[k] = Math.max(0, this[k] - dt);
@@ -403,7 +405,7 @@ export class Runner {
 // ---------------------------------------------------------------- bot brain (works on any map)
 export function think(r, dt) {
   const inp = r.input, mode = G.modeObj, p = r.pos, ai = r.ai;
-  if (r.finished || r.out || r.state === 'tumble' || r.frozenT > 0 || r.stunT > 0) { inp.x = inp.z = 0; return; }
+  if (r.finished || r.out || r.ride || r.state === 'tumble' || r.frozenT > 0 || r.stunT > 0) { inp.x = inp.z = 0; return; }
   const tgt = mode.target(r, dt);
   if (!tgt) { inp.x = inp.z = 0; return; }
   let dx = tgt.x - p.x, dz = tgt.z - p.z; const d = Math.hypot(dx, dz);

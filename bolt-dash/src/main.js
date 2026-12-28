@@ -12,9 +12,11 @@ import { cardOvr, cardTier } from './sports.js';
 import './party.js';
 import './party2.js';
 import './party3.js';
+import './party4.js';
 import './slasher.js';
 import { net, openOnline, nameOf, equipOf, stateOf, sendMe, mulberry, backToRoom, seekMatch, joinMatch, leaveRoom , cleanName } from './net.js';
-import { story, loadStoryPacks, storyState, storyHas, STORY_CHAPTERS, S as SS } from './story.js';
+import { story, loadStoryPacks, loadKK, storyState, storyHas, STORY_CHAPTERS, S as SS } from './story.js';
+window.__BD.loadKK = loadKK;
 import { world as worldMode, initWorld, vortex, loadPacks, need, useBuff, WORLD_MODELS, life, saveLife , prefetchWorld } from './world.js';
 import { WEAPONS, giveWeapon, fire, botFire, updateProjectiles, updatePickups, tickWeapons, clearProjectiles, dropWeapon } from './weapons.js';
 import { editor, customMode, getMap, PIECES, MAP_TYPES, piecesFor } from './build.js';
@@ -545,7 +547,7 @@ async function openOv(kind) {
     B.innerHTML = `<div class="picks">${choices().map((m) => `<button class="pick" data-mode="${m.id}" aria-pressed="${m.id === flow.choice}">${m.id === ev ? '<span class="tagx">×2</span>' : m.special ? '<span class="tagx" style="background:#6a3fd1">★</span>' : ''}${THUMB['mode:' + m.thumb] ? `<img alt="" src="${THUMB['mode:' + m.thumb]}">` : '<div class="ph" data-ph="' + m.thumb + '">' + t('Loading picture…') + '</div>'}<b>${m.name}</b><span>${m.sub}</span></button>`).join('')}
       <button class="pick" disabled><div class="ph">${t('Coming soon')}</div><b>${t('Online with friends')}</b><span>${t('Play with your friends using a room code')}</span></button></div>`;
     B.querySelectorAll('[data-mode]').forEach((b) => b.addEventListener('click', () => { flow.choice = b.dataset.mode; store.set('choice', flow.choice); sfx.click(); closeOv(); }));
-    for (const m of choices()) if (!THUMB['mode:' + m.thumb]) { await new Promise(requestAnimationFrame); modeThumb(m.thumb); const ph = B.querySelector(`[data-ph="${m.thumb}"]`); if (ph && THUMB['mode:' + m.thumb]) ph.outerHTML = `<img alt="" src="${THUMB['mode:' + m.thumb]}">`; }
+    for (const m of choices()) if (!THUMB['mode:' + m.thumb]) { await new Promise(requestAnimationFrame); const mm = MODES[m.thumb]; if (mm?.ready && !mm.ready()) { try { await mm.preload(); } catch { continue; } } modeThumb(m.thumb); const ph = B.querySelector(`[data-ph="${m.thumb}"]`); if (ph && THUMB['mode:' + m.thumb]) ph.outerHTML = `<img alt="" src="${THUMB['mode:' + m.thumb]}">`; }
     refreshMenu();
   } else if (kind === 'wheel') {
     T.textContent = t('Lucky Wheel');
@@ -817,7 +819,7 @@ function newShow(choice) {
   let rounds;
   // the Show: 7 rounds, 16 players -> 12 -> 6 (teams) -> 5 -> 4 -> 3 -> 2 -> 1 crown
   if (choice === 'show') { const surv = ['cannons', 'arena', 'lava', 'bomb', 'rising', 'chairs', 'sumo'], s1 = pick(surv), s2 = pick(surv.filter((x) => x !== s1)), r2 = pick(['climb', 'sprint', 'golf', 'maze', 'hill']);
-    rounds = [{ m: pick(['race', 'race', 'sprint', 'maze', 'treasure']), q: 12 }, { m: pick(['stars', 'ball', 'volley', 'football', 'puck', 'flag']) }, { m: s1, q: 5 }, { m: r2, q: 4 }, { m: s2, q: 3 }, { m: pick(['race', 'climb', 'treasure'].filter((x) => x !== r2)), q: 2 }, { m: 'fall', q: 1 }]; }
+    rounds = [{ m: pick(['race', 'pipes', 'pipes', 'sprint', 'maze', 'treasure']), q: 12 }, { m: pick(['stars', 'ball', 'volley', 'football', 'puck', 'flag']) }, { m: s1, q: 5 }, { m: r2, q: 4 }, { m: s2, q: 3 }, { m: pick(['race', 'climb', 'treasure'].filter((x) => x !== r2)), q: 2 }, { m: 'fall', q: 1 }]; }
   else if (choice === 'custom') rounds = [{ m: 'custom', q: 3 }];
   else if (choice === 'slasher') rounds = [{ m: 'slasher', q: 0 }];
   else if (choice.startsWith('cm:')) rounds = [{ m: 'custom', q: 5, cm: choice.slice(3) }];
@@ -828,6 +830,7 @@ function startMatchmaking(choice) {
   sfx.unlock(); sfx.click();
   let cmMap = null;
   if (choice.startsWith('cm:')) { cmMap = allMaps().find((m) => m.key === choice.slice(3)); if (!cmMap) { toast(t('That map no longer exists')); choice = 'show'; flow.choice = 'show'; } }
+  MODES.pipes?.preload?.().catch(() => {});
   flow.show = newShow(choice); if (cmMap) { const rd = flow.show.rounds[0]; rd.map = cmMap; rd.q = cmMap.type === 'ball' ? null : cmMap.type === 'survival' ? 3 : 5; } flow.round = 0;
   flow.state = 'mm'; flow.t = 0; startDive();
   show('menu', false); show('mm', true); show('ov', false);
@@ -861,7 +864,10 @@ function updateMatchmaking(dt) {
 function roundMode(i) {
   const rd = flow.show.rounds[i];
   if (rd.cm) { const m = rd.map; const md = customMode({ type: m.type || 'race', items: m.items }); md.name = m.name; md.short = m.name; md.desc = t('A map made by {x}', { x: m.author }); md.id = 'community'; return md; }
-  return rd.m === 'custom' ? customMode(getMap()) : MODES[rd.m];
+  if (rd.m === 'custom') return customMode(getMap());
+  // a map that needs a model pack that has not finished loading yet: play the classic race this time
+  const md = MODES[rd.m]; if (md?.ready && !md.ready()) { md.preload?.().catch(() => {}); return MODES.sprint; }
+  return md;
 }
 function startRound() {
   loadExtras(); applyTime(randomTime()); sfx.music('play');

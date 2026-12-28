@@ -1216,3 +1216,5 @@ Tap any bush, rock, plant or crate to turn into it! Or stand still to become {p}
 Get closer to it!
 You are {p}! Moving slowly keeps you hidden
 Go next to a bush, a rock or a crate, then tap it
+Pipe Peaks
+Ramps, pillars over the sea, a high wooden bridge and big pipes you ride through

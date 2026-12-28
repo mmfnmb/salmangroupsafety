@@ -439,6 +439,7 @@ export class Level {
     if (G.player && Math.hypot(G.player.pos.x - c.x, G.player.pos.z - c.z) < 26) sfx.boom();
   }
   dispose() {
+    this.onDispose?.(); this.onDispose = null;
     for (const c of this.constraints || []) world.removeConstraint(c);
     for (const b of this.bodies) world.removeBody(b);
     for (const b of this.balls) world.removeBody(b.body);
