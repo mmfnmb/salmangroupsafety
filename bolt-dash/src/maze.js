@@ -7,9 +7,9 @@ import { Level } from './level.js';
 import { MODES, MODE_LIST } from './modes.js';
 import { U, fantasyReady, fantasyLoad, piece, solid, slab, railing, star, arch, kn, knSolid, curvePipe, padPair, rideTick, rideCleanup, Nav, cloudsAround } from './fantasy.js';
 
-const C = 4 * U, NX = 11, NZ = 15, X0 = -NX * C / 2, TOPZ = -NZ * C, WALL_H = 2 * U;
+const C = 4 * U, NX = 13, NZ = 18, X0 = -NX * C / 2, TOPZ = -NZ * C, WALL_H = 2 * U;
 const cx = (i) => X0 + (i + 0.5) * C, cz = (j) => -(j + 0.5) * C;
-const BAND = [...Array(NZ)].map((_, j) => (j < 5 ? 'blue' : j < 10 ? 'green' : 'red')), GATES = [1, 5, 9];
+const BAND = [...Array(NZ)].map((_, j) => (j < 6 ? 'blue' : j < 12 ? 'green' : 'red')), GATES = [1, 6, 11];
 // directions: 0 north (-z), 1 east (+x), 2 south (+z), 3 west (-x)
 const DI = [0, 1, 0, -1], DJ = [1, 0, -1, 0], DX = [0, 1, 0, -1], DZ = [-1, 0, 1, 0];
 
@@ -39,9 +39,9 @@ function makeMaze() {
 }
 
 const maze = {
-  id: 'maze', name: t('The Big Maze'), short: t('Race'), kind: 'race', icon: 'flag', fantasy: true,
+  id: 'bigmaze', name: t('The Big Maze'), short: t('Race'), kind: 'race', icon: 'flag', fantasy: true,
   desc: t('Find the way out first! Dead ends hide pipes and magic symbols that take you somewhere else'), weapons: t('Freeze + Push'),
-  camDist: 6.2, camPitch: 0.74, camOver: WALL_H + 0.9, raceTime: 220,
+  camDist: 6.2, camPitch: 0.74, camOver: WALL_H + 0.9, raceTime: 260,
   ready: fantasyReady, preload: () => fantasyLoad(),
   build() {
     const L = new Level({ killY: -12, pickupPool: [{ id: 'freeze', w: 1 }, { id: 'push', w: 1 }] }); G.level = L;
@@ -54,7 +54,7 @@ const maze = {
       const ex = Math.floor(rand(2, NX - 2)); mz.hw[NZ][ex] = false;
       // a few extra openings make loops, so there is more than one way (dead ends stay dead ends)
       let loops = 0;
-      for (let n = 0; n < 400 && loops < 5; n++) {
+      for (let n = 0; n < 400 && loops < 7; n++) {
         const i = Math.floor(rand(0, NX)), j = Math.floor(rand(1, NZ - 1)), d = pick([0, 1]), a2 = i + DI[d], b2 = j + DJ[d];
         if (!mz.inside(a2, b2) || mz.isOpen(i, j, d) || mz.deg(i, j) < 2 || mz.deg(a2, b2) < 2) continue;
         mz.setOpen(i, j, d); loops++;
@@ -74,7 +74,7 @@ const maze = {
       }
       return null;
     };
-    const pipePairs = [pairUp(6, 14), pairUp(5, 12), pairUp(-16, -6)].filter(Boolean), padPairs = [pairUp(3, 10), pairUp(3, 9), pairUp(-4, 4)].filter(Boolean);
+    const pipePairs = [pairUp(6, 16), pairUp(5, 14), pairUp(-18, -6), pairUp(4, 12)].filter(Boolean), padPairs = [pairUp(3, 10), pairUp(3, 9), pairUp(-4, 4), pairUp(2, 8)].filter(Boolean);
     this.round = rand(0, 1e9);
     this.buildWorld(L, mz, ex);
     this.buildNav(mz, ex, pipePairs, padPairs, L);
@@ -223,5 +223,5 @@ const maze = {
   cleanup() { rideCleanup(); },
 };
 
-Object.assign(MODES, { maze });
+Object.assign(MODES, { bigmaze: maze });
 MODE_LIST.push(maze);
