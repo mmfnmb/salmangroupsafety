@@ -13,7 +13,7 @@ import './party.js';
 import './party2.js';
 import './party3.js';
 import './slasher.js';
-import { net, openOnline, nameOf, equipOf, stateOf, sendMe, mulberry, backToRoom, seekMatch, joinMatch, leaveRoom } from './net.js';
+import { net, openOnline, nameOf, equipOf, stateOf, sendMe, mulberry, backToRoom, seekMatch, joinMatch, leaveRoom , cleanName } from './net.js';
 import { story, loadStoryPacks, storyState, storyHas, STORY_CHAPTERS, S as SS } from './story.js';
 import { world as worldMode, initWorld, vortex, loadPacks, need, useBuff, WORLD_MODELS, life, saveLife , prefetchWorld } from './world.js';
 import { WEAPONS, giveWeapon, fire, botFire, updateProjectiles, updatePickups, tickWeapons, clearProjectiles, dropWeapon } from './weapons.js';
@@ -581,7 +581,7 @@ async function openOv(kind) {
     B.innerHTML = `<b>${t('Your name')}</b><div class="field"><input id="nameIn" maxlength="14" value="${save.name.replace(/"/g, '')}" style="text-transform:none"><button class="btn" id="nameGo">${t('Save')}</button></div>
       <div class="statg"><div><b>${st.games || 0}</b>${t('Shows played')}</div><div><b>${st.rounds || 0}</b>${t('Rounds')}</div><div><b>${st.qual || 0}</b>${t('Qualified')}</div><div><b>${save.wins}</b>${t('Crowns')}</div><div><b>${levelOf(save.xp).lvl}</b>${t('Level')}</div><div><b>${(st.earned || 0).toLocaleString('en')}</b>${t('Coins earned')}</div></div>${cardHTML()}`;
     $('nameIn').addEventListener('keydown', (e) => e.stopPropagation());
-    $('nameGo').addEventListener('click', () => { const v = $('nameIn').value.trim().slice(0, 14); if (v) { save.name = v; persist2(); toast(t('Saved')); refreshMenu(); } });
+    $('nameGo').addEventListener('click', () => { const v = cleanName($('nameIn').value).slice(0, 14); if (v) { save.name = v; persist2(); toast(t('Saved')); refreshMenu(); } });
   }
 }
 // map preview pictures for the mode cards: build the map, snap it from its fly-over start, throw it away
@@ -687,7 +687,7 @@ function lockerList() {
   if (locker.cat === 'rare') return ITEMS.filter((i) => i.rare && (!i.secret || save.owned.includes(i.id)));
   if (locker.cat === 'skin') return ITEMS.filter((i) => i.slot === 'skin' && !i.rare && !i.hidden);
   if (locker.cat === 'set') return SET_ITEMS;
-  return ITEMS.filter((i) => i.slot === locker.cat);
+  return ITEMS.filter((i) => i.slot === locker.cat && (!i.hidden || save.owned.includes(i.id)));
 }
 function renderLocker() {
   const isShop = locker.mode === 'shop';
@@ -1064,7 +1064,7 @@ function startOnline({ mode, seed, roster }) { // eslint-disable-line no-unused-
   if (flow.state !== 'menu') { cleanupRound(); }
   flow.local2 = false; flow.nLocal = 1;
   const who = (pe, k) => (who0 && who0[pe] && who0[pe][k]) ?? null, who0 = arguments[0].who;
-  const players = roster.map((pe) => pe === net.myPeer ? { name: save.name, equip: { ...save.equip }, isPlayer: true, peer: pe } : { name: String(who(pe, 'n') || nameOf(pe)).slice(0, 18), equip: { ...(who(pe, 'eq') || equipOf(pe)) }, isPlayer: false, isRemote: true, peer: pe });
+  const players = roster.map((pe) => pe === net.myPeer ? { name: save.name, equip: { ...save.equip }, isPlayer: true, peer: pe } : { name: cleanName(who(pe, 'n')) || nameOf(pe), equip: { ...(who(pe, 'eq') || equipOf(pe)) }, isPlayer: false, isRemote: true, peer: pe });
   const md = MODES[mode];
   flow.show = { choice: mode, players, rounds: [{ m: mode, q: 1 }], coins: 0, online: true }; flow.round = 0;
   net.round = seed; flow.onlineMode = mode;
@@ -1081,7 +1081,7 @@ async function startStoryOnline({ mode, seed, roster, who }) {
   flow.local2 = false; flow.nLocal = 1; show('menu', false); toast(SS('Loading the story…', 'بحمّل القصة…'), 60);
   try { await loadStoryPacks(ch, (f) => toast(SS('Loading the story… ', 'بحمّل القصة… ') + Math.round(f * 100) + '%', 60)); } catch (e) { toast(SS('The story could not load', 'القصة ما اتحمّلتش'), 3); afterOnline(); return; }
   const w = (pe, k) => (who && who[pe] && who[pe][k]) ?? null;
-  const players = roster.map((pe) => pe === net.myPeer ? { name: save.name, equip: { ...save.equip }, isPlayer: true, peer: pe } : { name: String(w(pe, 'n') || nameOf(pe)).slice(0, 18), equip: { ...(w(pe, 'eq') || equipOf(pe)) }, isPlayer: false, isRemote: true, peer: pe });
+  const players = roster.map((pe) => pe === net.myPeer ? { name: save.name, equip: { ...save.equip }, isPlayer: true, peer: pe } : { name: cleanName(w(pe, 'n')) || nameOf(pe), equip: { ...(w(pe, 'eq') || equipOf(pe)) }, isPlayer: false, isRemote: true, peer: pe });
   story.chapter = ch; story.online = true; story.netSend = (k, d) => net.room?.emit('sv', { k, ...d }).catch(() => {});
   flow.show = { choice: 'story', players, rounds: [{ m: 'story', q: 0 }], coins: 0, online: true, storyOnline: true }; flow.round = 0;
   net.round = seed; const orig = Math.random; Math.random = mulberry(seed); try { startRound(); } finally { Math.random = orig; }

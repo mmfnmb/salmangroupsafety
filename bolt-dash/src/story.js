@@ -628,7 +628,7 @@ export const story = {
     for (const s of this.switches) if (!s.on) for (const r of me) if (Math.hypot(r.pos.x - s.x, r.pos.z - s.z) < 1.2 && Math.abs(r.pos.y - s.y) < 1.2) {
       s.on = true; this.send('s', { i: s.id }); s.o.position.y -= 0.15; s.o.traverse((m) => { if (m.isMesh) { m.material = m.material.clone(); m.material.emissive = new THREE.Color(0x2ee66a); m.material.emissiveIntensity = 0.8; } }); sfx.win(); fx.confetti(V(s.x, s.y + 1, s.z), 40); this.onSwitch?.(s); break;
     }
-    for (const f of this.flags) if (!f.on) for (const r of me) if (Math.hypot(r.pos.x - f.x, r.pos.z - f.z) < 2.2 && Math.abs(r.pos.y - f.y) < 2) { f.on = true; this.cp = { x: f.x, y: f.y, z: f.z }; for (const o of this.flags) if (o !== f) o.on = o.on; toast(S('Checkpoint! You come back here if you fall', 'نقطة حفظ! لو وقعت هترجع هنا'), 1.8); sfx.coin(); fx.burst(V(f.x, f.y + 2, f.z), 0x6fb0ff, 20, 6); this.onFlag?.(f); break; }
+    for (const f of this.flags) if (!f.on) for (const r of me) if (Math.hypot(r.pos.x - f.x, r.pos.z - f.z) < 2.2 && Math.abs(r.pos.y - f.y) < 2) { f.on = true; this.cp = { x: f.x, y: f.y, z: f.z }; toast(S('Checkpoint! You come back here if you fall', 'نقطة حفظ! لو وقعت هترجع هنا'), 1.8); sfx.coin(); fx.burst(V(f.x, f.y + 2, f.z), 0x6fb0ff, 20, 6); this.onFlag?.(f); break; }
     // area triggers
     for (const tr of this.triggers) if (!tr.done) for (const r of me) if (Math.hypot(r.pos.x - tr.x, r.pos.z - tr.z) < tr.r && (tr.y == null || Math.abs(r.pos.y - tr.y) < (tr.h || 3))) { tr.done = !tr.repeat; tr.fn.call(this, r); break; }
     // the tracking arrow over your head points at what you are doing

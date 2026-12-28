@@ -95,7 +95,7 @@ export const ACCS = [
   { id: 'k-pack', slot: 'back', name: t('Backpack'), price: 100, model: 'acc/Backpack', bone: 'Torso', s: 1.2, p: [0, 0.1, -0.8] },
   { id: 'k-bag', slot: 'back', name: t('Side Bag'), price: 70, model: 'acc/Bag', bone: 'Torso', s: 1.0, p: [0.9, -0.1, 0] },
   { id: 'k-wood', slot: 'back', name: t('Wooden Shield'), price: 130, model: 'acc/Shield_Round', bone: 'Torso', s: 0.6, p: [0, 0.15, -0.65], r: [0, PI, 0] },
-  { id: 'h-knight', slot: 'head', name: t('Knight Helmet'), price: 220, noEars: true, model: 'acc/kk-Knight_Helmet', bone: 'Head', s: 1.75, p: [0, -2.17, -0.03] },
+  { id: 'h-knight', slot: 'head', name: t('Knight Helmet'), price: 220, hidden: true, noEars: true, model: 'acc/kk-Knight_Helmet', bone: 'Head', s: 1.75, p: [0, -2.17, -0.03] },
   { id: 'h-viking', slot: 'head', name: t('Bear Hat'), price: 240, noEars: true, model: 'acc/kk-Barbarian_Hat', bone: 'Head', s: 2.0, p: [0, -2.95, -0.14] },
   { id: 'h-wizard', slot: 'head', name: t('Wizard Hat'), price: 200, noEars: true, model: 'acc/kk-Mage_Hat', bone: 'Head', s: 1.11, p: [0, -1.15, 0.07] },
   { id: 'c-hero', slot: 'back', name: t('Brown Cape'), price: 150, model: 'acc/kk-Barbarian_Cape', bone: 'Torso', s: 1.44, p: [0, -1.45, -0.29], perk: 'speed', desc: t('Run faster') },
@@ -281,6 +281,7 @@ export function dress(model, equip, opts = {}) {
     }
   });
   u.invisible = inv; for (const k in u.suit) if (u.suit[k].mesh) u.suit[k].mesh.visible = !inv;
+  for (const k in u.suit) u.suit[k].mesh?.traverse((o) => { if (o.name === 'SuitEars') o.visible = !noEars && !inv; });
   holdItem(model, opts.bat && equip.bat ? 'bat:' + equip.bat : null);
 }
 export function paint(model, tint) {
@@ -438,7 +439,7 @@ export function holdItem(model, key, gun) {
 }
 export function randomEquip(withBat = true) {
   const e = { skin: pick(SKINS.filter((s) => !s.rare && !s.hidden && s.id !== 'skin-blue')).id };
-  for (const slot of SLOTS) if (Math.random() < 0.4) { const l = ACCS.filter((a) => a.slot === slot && !a.secret); if (l.length) e[slot] = pick(l).id; }
+  for (const slot of SLOTS) if (Math.random() < 0.4) { const l = ACCS.filter((a) => a.slot === slot && !a.secret && !a.hidden); if (l.length) e[slot] = pick(l).id; }
   { const f = Math.random(); if (f < 0.45) { const set = pick(SETS); for (const id of set) if (ITEM[id] && (set.length < 3 || Math.random() < 0.8)) e[ITEM[id].slot] = id; } else if (f < 0.65) e.top = pick(SUITS.filter((x) => x.slot === 'top')).id; else if (f < 0.75) e.bottom = pick(SUITS.filter((x) => x.slot === 'bottom')).id; }
   if (Math.random() < 0.3) e.pet = pick(PETS).id;
   if (withBat) e.bat = pick(BATS).id;

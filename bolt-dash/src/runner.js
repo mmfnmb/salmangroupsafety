@@ -1,5 +1,5 @@
 // The character: physics body, movement, status effects, animation, bot brain.
-import { THREE, CANNON, M, G, V, PI, rand, pick, clamp, boneOffset, damp, scene, world, sfx, fx, puffs, SkeletonUtils, G_STATIC, G_RUNNER, G_HAZARD, G_BALL, G_PROJ, matRunner } from './core.js';
+import { camera, THREE, CANNON, M, G, V, PI, rand, pick, clamp, boneOffset, damp, scene, world, sfx, fx, puffs, SkeletonUtils, G_STATIC, G_RUNNER, G_HAZARD, G_BALL, G_PROJ, matRunner } from './core.js';
 import { abilityUpdate, useAbility, useUlt } from './abilities.js';
 import { toast } from './core.js';
 import { t } from './i18n.js';
@@ -9,6 +9,15 @@ import { dress, paint, holdItem, HAND, ITEM, skinFx, teamFlag, makePet, petPerk 
 
 export const RUN = 10.5, AIR_ACC = 30, GROUND_ACC = 80, JUMP_V = 12.2, DIVE_V = 14.5;
 const ray = new CANNON.RaycastResult();
+// a name over the head (yours in gold, team mates in their colour); others' names show only when they are near
+function nameTag(name, col) {
+  const cv = document.createElement('canvas'), x = cv.getContext('2d'), f = '700 44px system-ui, sans-serif'; x.font = f;
+  const w = Math.min(500, Math.ceil(x.measureText(name).width) + 44); cv.width = w; cv.height = 64;
+  x.font = f; x.fillStyle = 'rgba(20,16,40,0.55)'; x.beginPath(); x.roundRect(2, 4, w - 4, 56, 28); x.fill();
+  x.fillStyle = col; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(name, w / 2, 34);
+  const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false })); sp.scale.set((w / 64) * 0.32, 0.32, 1); sp.renderOrder = 5; return sp;
+}
 export function groundAt(x, y, z, depth = 2.5) {
   ray.reset();
   world.raycastClosest(new CANNON.Vec3(x, y + 1, z), new CANNON.Vec3(x, y - depth, z), { collisionFilterMask: G_STATIC | G_HAZARD, skipBackfaces: true }, ray);
@@ -46,6 +55,7 @@ export class Runner {
       spin.add(a); spin.position.y = 2.35; this.root.add(spin); this.marker = spin;
     }
 
+    if (name) { this.tag = nameTag(name, isPlayer || isPlayer2 ? '#ffd23f' : team ? ({ red: '#ff8a8a', blue: '#8ac4ff', green: '#8affb0', yellow: '#ffe68a' }[team] || '#ffffff') : '#ffffff'); this.tag.position.y = isPlayer ? 2.95 : 2.55; this.root.add(this.tag); }
     this.body = new CANNON.Body({ mass: 1, material: matRunner, fixedRotation: true, linearDamping: 0.01, angularDamping: 0.4, collisionFilterGroup: G_RUNNER, collisionFilterMask: G_STATIC | G_RUNNER | G_HAZARD | G_BALL });
     this.body.addShape(new CANNON.Sphere(0.42), new CANNON.Vec3(0, 0.42, 0));
     this.body.addShape(new CANNON.Sphere(0.4), new CANNON.Vec3(0, 1.05, 0));
@@ -360,6 +370,7 @@ export class Runner {
       this.stars.rotation.y += dt * 8; this.stars.position.set(0, 1.85, 0);
       this.stars.children.forEach((s, k) => { const a = k * 2.09; s.position.set(Math.cos(a) * 0.55, Math.sin(G.t * 6 + k) * 0.08, Math.sin(a) * 0.55); });
     }
+    if (this.tag) { const near = this.isPlayer || this.isPlayer2 || camera.position.distanceToSquared(this.root.position) < 22 * 22; this.tag.visible = near && !this.model.userData.invisible && this.state !== 'tumble' && !G.hideTags; }
     if (this.marker && this.model.userData.invisible) this.marker.visible = false;
     else if (this.marker) { this.marker.rotation.y += dt * 2.5; this.marker.position.y = 2.35 + Math.sin(G.t * 4) * 0.1; this.marker.visible = this.state !== 'tumble'; }
     const held = this.model.userData.held;
@@ -375,7 +386,7 @@ export class Runner {
     this.squash = damp(this.squash, 1, 12, dt);
     const s = this.base; this.model.scale.set(s / Math.sqrt(this.squash), s * this.squash, s / Math.sqrt(this.squash));
   }
-  dispose() { this.pet?.o.removeFromParent(); this.root.removeFromParent(); if (!this.out) world.removeBody(this.body); this.out = true; }
+  dispose() { if (this.tag) { this.tag.material.map.dispose(); this.tag.material.dispose(); } this.pet?.o.removeFromParent(); this.root.removeFromParent(); if (!this.out) world.removeBody(this.body); this.out = true; }
 }
 
 // ---------------------------------------------------------------- bot brain (works on any map)

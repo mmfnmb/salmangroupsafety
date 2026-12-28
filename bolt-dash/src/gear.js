@@ -7,7 +7,7 @@ import { THREE, BD } from './core.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { t } from './i18n.js';
 import { suitMesh } from './suits.js';
-import { BEARD_POS, BEARD_IDX } from './beard-data.js';
+import { BEARD_A, BEARD_W, BEARD_IDX } from './beard-data.js';
 
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 const place = (g, p = [0, 0, 0], r = [0, 0, 0], s = [1, 1, 1]) => g.applyMatrix4(new THREE.Matrix4().compose(V3(...p), new THREE.Quaternion().setFromEuler(new THREE.Euler(...r)), V3(...(Array.isArray(s) ? s : [s, s, s]))));
@@ -28,18 +28,13 @@ function bend(g, f) { const p = g.attributes.position; for (let i = 0; i < p.cou
 const both = (g, c, o) => [P(g, c, o), P(mirror(g), c, o)];
 // a part: geometry + colour (or a colour function of the position) + glow + shine (metal)
 function P(geo, color, o = {}) { return { geo, color, glow: o.glow || 0, shine: o.shine || 0 }; }
-// the real beard (cut from a CC0 model), moved from that character's head onto Bolt's bigger head.
+// the real beard (cut from a CC0 model and wrapped onto Bolt's face, see beard-data.js).
 // Both sides of every triangle are kept, so it looks solid from below and from the sides.
-function beardGeo(o = {}) {
+function beardGeo(data) {
   const b64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0)).buffer;
-  const P = new Int16Array(b64(BEARD_POS)), I = new Uint16Array(b64(BEARD_IDX));
-  const { sx = 1.08, drop = -0.7, long = 1.55, out = 1.1, wide = 1.0 } = o;
-  const top = 21.2 + (0.029 / 0.178) * 8.3 - drop;
-  const map = (k) => { const x = P[k * 3] / 1e4, y = P[k * 3 + 1] / 1e4 + 1.6, z = P[k * 3 + 2] / 1e4;
-    let Y = 21.2 + ((y - 1.648) / 0.178) * 8.3 - drop; Y = top - (top - Y) * long;
-    return [(x / 0.107) * 9.3 * sx * wide, Y, ((z - 0.056) / 0.118) * 7.5 + out]; };
-  const pos = [];
-  for (let i = 0; i < I.length; i += 3) { const a = map(I[i]), b = map(I[i + 1]), c = map(I[i + 2]); pos.push(...a, ...b, ...c, ...a, ...c, ...b); }
+  const P = new Int16Array(b64(data)), I = new Uint16Array(b64(BEARD_IDX)), pos = [];
+  const at = (k) => [P[k * 3] / 100, P[k * 3 + 1] / 100, P[k * 3 + 2] / 100];
+  for (let i = 0; i < I.length; i += 3) { const a = at(I[i]), b = at(I[i + 1]), c = at(I[i + 2]); pos.push(...a, ...b, ...c, ...a, ...c, ...b); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals(); return g;
 }
 const CAP = (theta = 1.02, sx = 10.1, sy = 9.3, sz = 9.0) => place(sph(1, 28, 14, 0, theta), [0, 21.2, 0.4], [0, 0, 0], [sx, sy, sz]);
@@ -52,6 +47,10 @@ export const GEAR = [
   G('g-cowboy', 'head', t('Cowboy Hat'), 180, HEAD, () => [
     P(bend(place(cyl(12.8, 12.8, 0.6, 36), [0, 25.6, 0.4], [0, 0, 0], [1, 1, 0.84]), (x) => [0, (x * x) / 48, 0]), 0x9a5a2a),
     P(place(cyl(7.0, 9.2, 6.2, 28), [0, 28.8, 0.4], [0, 0, 0], [1, 1, 0.86]), 0x9a5a2a), P(place(cyl(9.0, 9.3, 1.1, 28), [0, 26.4, 0.4], [0, 0, 0], [1, 1, 0.87]), 0x3a2010)], { noEars: true }),
+  G('g-khelm', 'head', t('Knight Helm'), 260, HEAD, () => { const out = [P(bend(place(new THREE.BoxGeometry(1.2, 1.5, 9.4, 1, 1, 12), [0, 30.2, 0.3]), (x, y, z) => [0, -((z - 0.3) ** 2) / 12, 0]), 0xffc83a, { shine: 0.9 })];
+    [[-0.6, 31.3], [-1.6, 31.05], [-2.5, 30.7], [-3.8, 29.9], [-4.9, 28.8]].forEach(([z, y], k, A) => { const n = A[Math.min(k + 1, A.length - 1)], pr = A[Math.max(k - 1, 0)], a = Math.atan2(pr[1] - n[1], pr[0] - n[0]);
+      out.push(P(place(sph(1, 12, 8), [0, y + 0.5, z], [-a, 0, 0], [1.0 - k * 0.08, 1.0, 1.9]), k % 2 ? 0xd8202a : 0xff3a3a)); });
+    return out; }, { noEars: true, cap: { kind: 'helmet', pat: 'stripe', c: [0xd4dae4, 0xffc83a, 0], trim: 0xffc83a, metal: 0.6, rough: 0.34, scale: 0.6 } }),
   G('g-cap', 'head', t('Baseball Cap'), 90, HEAD, () => [P(place(cyl(5.8, 5.8, 0.5, 24), [0, 25.9, 10.5], [0.16, 0, 0], [1, 1, 0.72]), 0x1d6fe8), P(place(sph(0.8), [0, 30.2, 0.2]), 0xffffff), P(place(box(5.6, 2.4, 0.3), [0, 27.5, 7.55], [-0.45, 0, 0]), 0xffffff)], { noEars: true, cap: { cut: 25.7, pat: 'solid', c: [0x1d6fe8, 0, 0] } }),
   G('g-propeller', 'head', t('Propeller Cap'), 150, HEAD, () => [P(place(cyl(0.35, 0.35, 2.4, 8), [0, 31.1, 0.2]), 0x333333), P(place(sph(0.7), [0, 32.4, 0.2]), 0xffd23f, { shine: 1 }), P(place(box(9, 0.3, 1.4), [0, 32.4, 0.2], [0, 0.4, 0.12]), 0xe8303a), P(place(box(9, 0.3, 1.4), [0, 32.4, 0.2], [0, 0.4 + Math.PI / 2, -0.12]), 0x1d6fe8)], { noEars: true, spin: true, cap: { cut: 25.7, pat: 'quarters', c: [0xe8303a, 0xffd23f, 0x1d6fe8, 0x2ec45a] } }),
   G('g-chef', 'head', t('Chef Hat'), 120, HEAD, () => { const out = [P(place(cyl(3.3, 3.3, 2.8, 24), [0, 30.4, 0]), 0xffffff)]; for (let k = 0; k < 6; k++) { const a = (k / 6) * Math.PI * 2; out.push(P(place(sph(1.75), [Math.cos(a) * 2.1, 32.6, Math.sin(a) * 2.1]), 0xffffff)); } out.push(P(place(sph(2.4), [0, 33.4, 0]), 0xffffff)); return out; }),
@@ -70,7 +69,7 @@ export const GEAR = [
   G('g-phones', 'head', t('Headphones'), 200, HEAD, () => { const cup = place(cyl(3.0, 3.0, 1.9, 20), [10.0, 20.6, 0], [0, 0, Math.PI / 2]); const pad = place(cyl(2.6, 2.6, 0.9, 20), [9.35, 20.6, 0], [0, 0, Math.PI / 2]);
     return [P(place(tor(10.6, 0.75, Math.PI, 32), [0, 20.6, 0]), 0x1a1a24), ...both(cup, 0x3fd6c8), ...both(pad, 0x1a1a24)]; }, { noEars: true }),
   G('g-boppers', 'head', t('Antenna Boppers'), 110, HEAD, () => [...both(seg([2.0, 28.8, 0.5], [3.6, 35.5, 0.8], 0.22), 0x1a1a24), ...both(place(sph(1.15), [3.7, 36.0, 0.8]), 0xff5fb8, { glow: 0.6 })]),
-  G('g-pirate', 'head', t('Pirate Hat'), 200, HEAD, () => [P(place(ext(starPts(13, 9.6, 3), 0.6, 0.35), [0, 25.9, 1.0], [Math.PI / 2, 0, 0]), 0x1a1a1a), P(place(sph(1.2), [0, 28.0, 7.35]), 0xffffff), ...both(seg([0.9, 27.0, 7.3], [2.3, 26.3, 7.0], 0.3), 0xffffff)], { noEars: true, cap: { cut: 25.6, pat: 'solid', c: [0x1a1a1a, 0, 0] } }),
+  G('g-pirate', 'head', t('Pirate Hat'), 200, HEAD, () => [P(bend(place(ext(starPts(13, 9.6, 3), 0.6, 0.35), [0, 27.4, 1.0], [Math.PI / 2 - 0.08, 0, 0]), (x, y, z) => [0, Math.max(0, x * x + (z - 1) * (z - 1) - 49) / 32, 0]), 0x1a1a1a), P(place(sph(1.15), [0, 28.9, 8.5]), 0xffffff), ...both(seg([0.8, 28.0, 8.5], [2.2, 27.5, 8.2], 0.3), 0xffffff)], { noEars: true, cap: { cut: 27.0, pat: 'solid', c: [0x1a1a1a, 0, 0] } }),
   G('g-grad', 'head', t('Graduation Cap'), 160, HEAD, () => [P(place(box(13.5, 0.6, 13.5), [0, 30.4, 0.2], [0, Math.PI / 4, 0]), 0x1a1a24), P(seg([0, 30.9, 0.2], [6.3, 30.9, 0.2], 0.2), 0xffd23f), P(seg([6.3, 30.9, 0.2], [6.3, 26.0, 0.2], 0.22), 0xffd23f), P(place(cyl(0.55, 0.75, 1.8), [6.3, 25.2, 0.2]), 0xffd23f)], { noEars: true, cap: { cut: 26.0, pat: 'solid', c: [0x1a1a24, 0, 0] } }),
   G('g-beret', 'head', t('Beret'), 110, HEAD, () => [P(place(sph(8.8, 24, 10), [0.8, 28.4, 0.2], [0, 0, 0.2], [1, 0.33, 0.95]), 0xd8261c), P(place(cyl(0.3, 0.45, 1.2), [1.3, 31.3, 0.2], [0, 0, 0.2]), 0x8a1010)], { noEars: true }),
   G('g-bow', 'head', t('Big Bow'), 90, HEAD, () => [P(place(sph(1), [-1.8, 28.8, 5.2], [0, 0, 0.35], [2.6, 1.9, 1.0]), 0xff4f9a), P(place(sph(1), [-6.6, 27.2, 5.2], [0, 0, 0.35], [2.6, 1.9, 1.0]), 0xff4f9a), P(place(sph(1.15), [-4.2, 28.0, 5.7]), 0xff7ab8)]),
@@ -86,8 +85,8 @@ export const GEAR = [
   G('g-goggles', 'face', t('Ski Goggles'), 160, HEAD, () => [P(bend(place(new THREE.BoxGeometry(13.6, 3.6, 1.0, 16, 1, 1), [0, 27.7, 7.6], [-0.42, 0, 0]), (x) => [0, 0, -(x * x) / 22]), 0xff8a1f, { glow: 0.35, shine: 0.4 }), P(bend(place(new THREE.BoxGeometry(14.4, 4.3, 0.7, 16, 1, 1), [0, 27.7, 7.1], [-0.42, 0, 0]), (x) => [0, 0, -(x * x) / 22]), 0x1a1a24), P(place(tor(7.5, 0.42, Math.PI, 32), [0, 27.6, 1.0], [-Math.PI / 2, 0, 0], [1, 0.8, 1]), 0x1a1a24)]),
   G('g-monocle', 'face', t('Monocle'), 110, HEAD, () => [P(place(tor(2.4, 0.3, Math.PI * 2, 28), [5.4, 22.7, 8.0], [0, 0, 0], [1, 1.15, 1]), 0xffd23f, { shine: 1 }), P(seg([7.6, 21.0, 7.6], [8.6, 16.5, 6.4], 0.12), 0xffd23f, { shine: 1 })]),
   G('g-stache', 'face', t('Mustache'), 70, HEAD, () => [...both(place(sph(1, 12, 8), [2.2, 18.9, 8.15], [0, 0, -0.32], [2.5, 0.95, 0.9]), 0x4a2a16), ...both(place(sph(0.85, 10, 8), [4.4, 19.6, 7.75]), 0x4a2a16)]),
-  G('g-beard', 'face', t('Viking Beard'), 180, HEAD, () => [P(beardGeo(), (x, y) => (Math.sin(x * 2.3 + y * 0.4) > 0.55 ? 0xb8501a : y < 14.5 ? 0xe07a2a : 0xd8641c))]),
-  G('g-beardw', 'face', t('White Beard'), 200, HEAD, () => [P(beardGeo({ long: 2.2, drop: -0.5 }), (x, y) => (Math.sin(x * 2.3 + y * 0.4) > 0.55 ? 0xcfd6e0 : 0xf4f6fa))]),
+  G('g-beard', 'face', t('Viking Beard'), 180, HEAD, () => [P(beardGeo(BEARD_A), (x, y) => (Math.sin(x * 2.3 + y * 0.4) > 0.55 ? 0xb8501a : y < 14.5 ? 0xe07a2a : 0xd8641c))]),
+  G('g-beardw', 'face', t('White Beard'), 200, HEAD, () => [P(beardGeo(BEARD_W), (x, y) => (Math.sin(x * 2.3 + y * 0.4) > 0.55 ? 0xcfd6e0 : 0xf4f6fa))]),
   G('g-nose', 'face', t('Clown Nose'), 60, HEAD, () => [P(place(sph(1.6, 16, 12), [0, 20.6, 8.6]), 0xe8202a, { shine: 0.2, glow: 0.1 })]),
   // ---- on the back
   G('g-angel', 'back', t('Angel Wings'), 400, BACK, () => { const out = []; [[0, 0], [1, 0.42], [2, 0.84]].forEach(([k, a]) => { const g = place(sph(1, 14, 10), [3.6 + k * 1.6, 15.2 - k * 1.6, -5.3 - k * 0.5], [0.35, -0.25, -0.75 + a], [1.9, 5.6, 0.55]); out.push(...both(g, 0xffffff, { glow: 0.18 })); }); return out; }),
@@ -117,7 +116,7 @@ BD.gearCache = geoCache; BD.GROW = GROW;
 const TO_REST = new THREE.Matrix4().makeRotationX(Math.PI / 2).premultiply(new THREE.Matrix4().makeScale(0.001, 0.001, 0.001));
 function gearGeo(it, boneIdx) {
   const key = it.id + ':' + boneIdx; if (geoCache.has(key)) return geoCache.get(key);
-  const parts = it.build(), list = [];
+  const parts = it.build(it), list = [];
   const tmp = new THREE.Color();
   for (const p of parts) {
     let g = p.geo.index ? p.geo.toNonIndexed() : p.geo; for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal') g.deleteAttribute(k);

@@ -50,7 +50,9 @@ function getNS() {
 export const inRoom = () => !!net.room;
 const P = (p) => p.presence || {};
 const members = () => net.peers.filter((p) => P(p).n != null && p.kind !== 'agent');
-export const nameOf = (peer) => esc(P(net.peers.find((p) => p.peer === peer) || {}).n || S('Friend', 'صاحبك')).slice(0, 18);
+// names from other people: no characters that could break the page, and short
+export const cleanName = (v) => String(v ?? '').replace(/[<>&"'`\\]/g, '').replace(/\s+/g, ' ').trim().slice(0, 18);
+export const nameOf = (peer) => cleanName(P(net.peers.find((p) => p.peer === peer) || {}).n) || S('Friend', 'صاحبك');
 export const equipOf = (peer) => { const e = P(net.peers.find((p) => p.peer === peer) || {}).eq; return e && typeof e === 'object' ? e : {}; };
 export const stateOf = (peer) => { const pe = net.peers.find((p) => p.peer === peer), g = pe && P(pe).g; return g && g.r === net.round ? { ...g, at: pe.updatedAt || Date.now(), lag: net.lag?.[peer] ?? 0.08 } : null; };
 

@@ -9,7 +9,7 @@ import { t } from './i18n.js';
 //        bottom = pants (to the ankles), shorts
 // patterns (pat): solid, stripes, dots, stars, checks, zigzag, hearts, camo, flames, tiger, spots, diagonal, scales,
 //        panels, fade, space, hero, plaid, bolt, sport
-const PAT = { solid: 0, stripes: 1, dots: 2, stars: 3, checks: 4, zigzag: 5, hearts: 6, camo: 7, flames: 8, tiger: 9, spots: 10, diagonal: 11, scales: 12, panels: 13, fade: 14, space: 15, hero: 16, plaid: 17, bolt: 18, sport: 19, web: 20, belly: 21, rainbow: 22, bands: 23, leopard: 24, lava: 25, waves: 26, ice: 27, tux: 28, bones: 29, panda: 30, stripe: 31, quarters: 38, viking: 39, santa: 40, whiskers: 32, blush: 33, warpaint: 34, starpaint: 35, freckles: 36, heartpaint: 37 };
+const PAT = { solid: 0, stripes: 1, dots: 2, stars: 3, checks: 4, zigzag: 5, hearts: 6, camo: 7, flames: 8, tiger: 9, spots: 10, diagonal: 11, scales: 12, panels: 13, fade: 14, space: 15, hero: 16, plaid: 17, bolt: 18, sport: 19, web: 20, belly: 21, rainbow: 22, bands: 23, leopard: 24, lava: 25, waves: 26, ice: 27, tux: 28, bones: 29, panda: 30, stripe: 31, knight: 41, quarters: 38, viking: 39, santa: 40, whiskers: 32, blush: 33, warpaint: 34, starpaint: 35, freckles: 36, heartpaint: 37 };
 const HK = { hoodie: 0, beanie: 1, band: 2, helmet: 3, mask: 4, paint: 5 };
 const T = (id, name, price, kind, pat, c, o = {}) => ({ id, slot: 'top', suit: true, name, price, kind, pat, c, ...o });
 const B = (id, name, price, kind, pat, c, o = {}) => ({ id, slot: 'bottom', suit: true, name, price, kind, pat, c, ...o });
@@ -36,7 +36,7 @@ export const SUITS = [
   B('p-viking', t('Viking Trousers'), 240, 'pants', 'viking', [0x6a5c4c, 0x3a2414, 0], { shoes: 0xd9c4a0 }),
   // the old armours are now real armour you wear (same ids, so anyone who bought them keeps them)
   T('b-vest', t('Leather Vest'), 120, 'vest', 'panels', [0x7a4a2a, 0x4a2a16, 0xd9a35a], { trim: 0x4a2a16, scale: 3.2, rough: 0.7 }),
-  T('b-iron', t('Iron Armor'), 160, 'armor', 'panels', [0xb7bfcc, 0x6a7280, 0xe8edf5], { trim: 0x6a7280, scale: 2.6, metal: 0.85, rough: 0.32 }),
+  T('b-iron', t('Knight Armor'), 220, 'armor', 'knight', [0xc3cad6, 0x5a6270, 0x1d4fb8, 0xffc83a], { trim: 0x5a6270, metal: 0.85, rough: 0.3 }),
   T('b-ninja', t('Ninja Armor'), 250, 'long', 'scales', [0x1c1c24, 0x3a3a48, 0xc0202a], { trim: 0xc0202a, scale: 1.6, rough: 0.6 }),
   T('b-gold', t('Gold Armor'), 350, 'armor', 'panels', [0xffc21a, 0xb07a00, 0xfff1b8], { trim: 0xb07a00, scale: 2.6, metal: 1, rough: 0.22, glow: 0.08 }),
   T('t-tee', t('Red T-Shirt'), 40, 'tee', 'solid', [0xe8303a, 0, 0], { trim: 0xffffff }),
@@ -97,7 +97,7 @@ export const SUITS = [
   B('p-cow', t('Cow Pants'), 200, 'pants', 'spots', [0xffffff, 0x1a1a1a, 0], { trim: 0xff9ab8, shoes: 0x4a3a2a }),
   B('p-camo', t('Camo Pants'), 130, 'pants', 'camo', [0x5a7a3a, 0x3a4a22, 0xa89a6a], { shoes: 0x3a2a1a }),
   B('p-flame', t('Flame Pants'), 280, 'pants', 'flames', [0x1a1a1a, 0xff5a1f, 0xffd23f], { glow: 0.35, shoes: 0xff5a1f }),
-  B('p-iron', t('Iron Legs'), 160, 'pants', 'panels', [0xb7bfcc, 0x6a7280, 0xe8edf5], { scale: 2.4, metal: 0.85, rough: 0.32, shoes: 0x6a7280 }),
+  B('p-iron', t('Knight Legs'), 180, 'pants', 'knight', [0xc3cad6, 0x5a6270, 0x1d4fb8, 0xffc83a], { metal: 0.85, rough: 0.3, shoes: 0x8a92a0 }),
   B('p-gold', t('Gold Legs'), 340, 'pants', 'panels', [0xffc21a, 0xb07a00, 0xfff1b8], { scale: 2.4, metal: 1, rough: 0.22, glow: 0.08, shoes: 0xb07a00 }),
   B('p-space', t('Space Pants'), 380, 'pants', 'space', [0x0a0820, 0x6a4cff, 0xffffff], { glow: 0.5, trim: 0xc0c8ff, shoes: 0xc0c8ff }),
   B('p-robot', t('Robot Legs'), 300, 'pants', 'panels', [0x9fb4c8, 0x4a5a70, 0x55e8ff], { scale: 2.0, metal: 0.7, rough: 0.35, glow: 0.12, trim: 0x55e8ff, shoes: 0x4a5a70 }),
@@ -134,7 +134,7 @@ export const SETS = [
   ['t-bee', 'p-bee', 'g-boppers', 'g-fairy'],
   ['t-hero', 'p-hero', 'g-mask', 'c-knight'],
   ['b-ninja', 'p-ninja', 'g-mask2', 'g-sword'],
-  ['b-iron', 'p-iron', 'h-knight', 'k-knight'],
+  ['b-iron', 'p-iron', 'g-khelm', 'k-knight'],
   ['b-gold', 'p-gold', 'h-crown'],
   ['t-astro', 'p-astro', 'g-jet'],
   ['t-space', 'p-space', 'g-halo'],
@@ -226,9 +226,11 @@ const WAIST = 8.7, SLEEVE = { tee: 8.4, long: 11.7, hoodie: 11.7, armor: 11.7, v
 const PUSH = { body: 0.00048, arm: 0.0004, head: 0.0006, foot: 0.0003, legs: 0.00038, face: 0.00034 };
 const geoCache = new Map();
 // srcs: [{ geo, zone }]   zone: 0 body, 1 arm, 2 head (hood, hats), 3 foot, 4 face
-function shellGeo(key, srcs, part, kind, cut = 27.3) {
+function shellGeo(key, srcs, part, kind, cut = 27.3, faceEdge = []) {
   if (geoCache.has(key)) return geoCache.get(key);
-  const P = [], N = [], SI = [], SW = [], R = [], Z = [], IDX = [];
+  const P = [], N = [], SI = [], SW = [], R = [], Z = [], IDX = [], E = [];
+  const edgeDist = (x, y, z) => { let m = 99; for (const [a, b] of faceEdge) { const ex = b[0] - a[0], ey = b[1] - a[1], ez = b[2] - a[2], l2 = ex * ex + ey * ey + ez * ez || 1;
+    const t = Math.max(0, Math.min(1, ((x - a[0]) * ex + (y - a[1]) * ey + (z - a[2]) * ez) / l2)); m = Math.min(m, Math.hypot(x - a[0] - ex * t, y - a[1] - ey * t, z - a[2] - ez * t)); } return m; };
   // smooth normals across all the body pieces (so the shell has no cracks between faces)
   const nrm = new Map(), kq = (x, y, z) => Math.round(x * 2e5) + ',' + Math.round(y * 2e5) + ',' + Math.round(z * 2e5);
   for (const { geo } of srcs) { const p = geo.attributes.position, n = geo.attributes.normal; for (let i = 0; i < p.count; i++) { const k = kq(p.getX(i), p.getY(i), p.getZ(i)); const a = nrm.get(k) || [0, 0, 0]; a[0] += n.getX(i); a[1] += n.getY(i); a[2] += n.getZ(i); nrm.set(k, a); } }
@@ -243,11 +245,11 @@ function shellGeo(key, srcs, part, kind, cut = 27.3) {
   let base = 0;
   for (const { geo, zone } of srcs) {
     const p = geo.attributes.position, si = geo.attributes.skinIndex, sw = geo.attributes.skinWeight, ix = geo.index, map = new Map();
-    const push = zone === 0 ? (part === 'top' ? PUSH.body : PUSH.legs) : zone === 1 ? PUSH.arm : zone === 2 ? (part === 'face' ? PUSH.head * 0.8 : PUSH.head) : zone === 4 ? PUSH.face : PUSH.foot;
+    const push = zone === 0 ? (part === 'top' ? PUSH.body : PUSH.legs) : zone === 1 ? PUSH.arm : zone === 2 ? (part === 'face' ? PUSH.head * 0.8 : kind === 'band' ? PUSH.head * 1.6 : PUSH.head) : zone === 4 ? PUSH.face : PUSH.foot;
     const vert = (i) => {
       if (map.has(i)) return map.get(i);
       const x = p.getX(i), y = p.getY(i), z = p.getZ(i), a = nrm.get(kq(x, y, z)), l = Math.hypot(a[0], a[1], a[2]) || 1, nx = a[0] / l, ny = a[1] / l, nz = a[2] / l;
-      P.push(x + nx * push, y + ny * push, z + nz * push); N.push(nx, ny, nz); R.push(x * 1000, y * 1000, z * 1000); Z.push(zone);
+      P.push(x + nx * push, y + ny * push, z + nz * push); N.push(nx, ny, nz); R.push(x * 1000, y * 1000, z * 1000); Z.push(zone); E.push(zone === 2 && faceEdge.length ? edgeDist(x * 1000, y * 1000, z * 1000) : 99);
       SI.push(si.getX(i), si.getY(i), si.getZ(i), si.getW(i)); SW.push(sw.getX(i), sw.getY(i), sw.getZ(i), sw.getW(i));
       const v = base++; map.set(i, v); return v;
     };
@@ -258,10 +260,21 @@ function shellGeo(key, srcs, part, kind, cut = 27.3) {
       IDX.push(vert(a), vert(b), vert(c));
     }
   }
+  // close the thin gap between the cloth's edge and the face: a little wall from the cloth down to the face's own outline
+  if (faceEdge.length) {
+    const seen = new Map(), n0 = IDX.length;
+    for (let k = 0; k < n0; k += 3) for (const [u, v] of [[IDX[k], IDX[k + 1]], [IDX[k + 1], IDX[k + 2]], [IDX[k + 2], IDX[k]]]) {
+      if (!(E[u] < 0.05 && E[v] < 0.05)) continue; const kk = u < v ? u + '_' + v : v + '_' + u; seen.set(kk, (seen.get(kk) || 0) + 1);
+      if (seen.get(kk) > 1) continue;
+      const low = (i) => { P.push(R[i * 3] / 1000, R[i * 3 + 1] / 1000, R[i * 3 + 2] / 1000); N.push(N[i * 3], N[i * 3 + 1], N[i * 3 + 2]); R.push(R[i * 3], R[i * 3 + 1], R[i * 3 + 2]); Z.push(Z[i]); E.push(0);
+        SI.push(SI[i * 4], SI[i * 4 + 1], SI[i * 4 + 2], SI[i * 4 + 3]); SW.push(SW[i * 4], SW[i * 4 + 1], SW[i * 4 + 2], SW[i * 4 + 3]); return base++; };
+      const lu = low(u), lv = low(v); IDX.push(u, v, lv, u, lv, lu);
+    }
+  }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3));
   g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(SI, 4)); g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(SW, 4));
-  g.setAttribute('rest', new THREE.Float32BufferAttribute(R, 3)); g.setAttribute('zone', new THREE.Float32BufferAttribute(Z, 1));
+  g.setAttribute('rest', new THREE.Float32BufferAttribute(R, 3)); g.setAttribute('zone', new THREE.Float32BufferAttribute(Z, 1)); g.setAttribute('edge', new THREE.Float32BufferAttribute(E, 1));
   g.setIndex(IDX); g.computeBoundingBox(); g.computeBoundingSphere();
   geoCache.set(key, g); return g;
 }
@@ -269,10 +282,10 @@ function shellGeo(key, srcs, part, kind, cut = 27.3) {
 // ---------------------------------------------------------------- the cloth shader
 export const SUIT_T = { value: 0 };
 const GLSL = `
-attribute vec3 rest; attribute float zone;
+attribute vec3 rest; attribute float zone; attribute float edge; varying float vEdge;
 varying vec3 vQ; varying vec3 vQN; varying float vZone;`;
 const FRAG = `
-varying vec3 vQ; varying vec3 vQN; varying float vZone;
+varying vec3 vQ; varying vec3 vQN; varying float vZone; varying float vEdge;
 uniform vec3 sC1, sC2, sC3, sC4, sTrim, sShoe; uniform float sCut; uniform float sPat, sScale, sTop, sSl, sLo, sTrimOn, sShoeOn, sGlow, sT, sHK;
 float sH(vec3 p){ return fract(sin(dot(p, vec3(12.9898,78.233,37.719))) * 43758.5453); }
 float sN(vec3 p){ vec3 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f);
@@ -284,6 +297,7 @@ float sStar(vec2 p, float r, float rf){ const vec2 k1 = vec2(0.809016994375, -0.
   vec2 ba = rf * vec2(-k1.y, k1.x) - vec2(0, 1); float h = clamp(dot(p, ba) / dot(ba, ba), 0.0, r); return length(p - ba * h) * sign(p.y * ba.x - p.x * ba.y); }
 float sHeart(vec2 p){ p.x = abs(p.x); if (p.y + p.x > 1.0) return sqrt(dot(p - vec2(0.25, 0.75), p - vec2(0.25, 0.75))) - sqrt(2.0) / 4.0;
   return sqrt(min(dot(p - vec2(0.0, 1.0), p - vec2(0.0, 1.0)), dot(p - 0.5 * max(p.x + p.y, 0.0), p - 0.5 * max(p.x + p.y, 0.0)))) * sign(p.x - p.y); }
+float sMetK = 1.0;
 vec3 suitCol(vec3 q, vec3 n){
   float s = sScale; int P = int(sPat + 0.5); vec3 c = sC1; float ang = atan(q.x, q.y); vec2 uv = sPl(q, n);
   if (P == 1) c = mix(sC1, sC2, step(0.5, fract(q.z / (2.0 * s))));
@@ -325,6 +339,18 @@ vec3 suitCol(vec3 q, vec3 n){
   else if (P == 39) { c = sC1; vec3 fur = sC4 * (0.82 + 0.3 * sN(q * 2.2)) ;
     if (sTop > 0.5) { if (vZone < 0.5 && abs(q.z - 10.0) < 0.75) c = (q.y < -2.0 && abs(q.x) < 1.2) ? sC3 : sC2; if ((vZone < 0.5 && q.z > 15.0) || (vZone > 0.5 && vZone < 1.5 && abs(q.x) < 5.6)) c = fur; }
     else { float s1 = fract(q.z * 0.75 + ang * 1.1), s2 = fract(q.z * 0.75 - ang * 1.1); if (q.z < 4.8 && (s1 < 0.13 || s2 < 0.13)) c = sC2; } }
+  else if (P == 41) { float ax = abs(q.x); // knight: steel plates, a cloth tabard with a gold cross, chainmail sleeves
+    if (vZone > 0.5 && vZone < 1.5) {
+      if (ax < 7.2) { c = sC1 * (0.88 + 0.14 * sN(q * 3.0)); if (fract(ax * 0.62) < 0.08) c = sC2; }
+      else { vec2 g = vec2(q.x * 1.7, q.z * 1.7 + 0.5 * floor(q.x * 1.7)); float d = length(fract(g) - 0.5); float ring = smoothstep(0.2, 0.28, d) * (1.0 - smoothstep(0.38, 0.47, d)); c = mix(sC2 * 0.55, sC1 * 1.05, ring); sMetK = 0.75; } }
+    else if (vZone < 0.5) {
+      float bnd = fract(q.z * 0.42); c = sC1 * (0.84 + 0.2 * bnd); if (bnd < 0.07) c = sC2;
+      float tw = 3.2 - 0.05 * (q.z - 9.0);
+      if (ax < tw && q.z < 16.4 && q.z > 4.6) { c = sC3 * (0.9 + 0.12 * sN(q * 2.0)); sMetK = 0.0;
+        vec2 e = vec2(ax, q.z - 12.7); if ((e.x < 0.45 && abs(e.y) < 2.0) || (abs(e.y - 0.5) < 0.45 && e.x < 1.45)) { c = sC4; sMetK = 1.0; }
+        if (ax > tw - 0.38 || q.z < 5.1) { c = sC4; sMetK = 1.0; } }
+      if (sTop > 0.5 && abs(q.z - 9.35) < 0.5) { c = vec3(0.32, 0.19, 0.1); sMetK = 0.05; if (q.y < -2.0 && ax < 0.9) { c = sC4; sMetK = 1.0; } }
+      if (sTop < 0.5 && abs(q.z - 4.0) < 0.9 && ax > 1.0) { c = sC1 * 1.12; } } }
   else if (P == 40) { c = sC1; vec3 fur = sC4 * (0.88 + 0.14 * sN(q * 2.6));
     if (sTop > 0.5) { if (vZone < 0.5 && abs(q.z - 10.1) < 0.7) c = (q.y < -2.0 && abs(q.x) < 1.25) ? sC3 : sC2; else if (vZone < 0.5 && q.y < -1.0 && abs(q.x) < 0.95) c = fur; if ((vZone < 0.5 && q.z < ${(WAIST + 0.9).toFixed(1)}) || (vZone > 0.5 && vZone < 1.5 && abs(q.x) > sSl - 1.1)) c = fur; }
     else { if (q.z < 3.3) c = sC2; } }
@@ -351,35 +377,48 @@ function suitMat(it) {
     sTrimOn: { value: it.trim != null ? 1 : 0 }, sShoeOn: { value: it.shoes != null ? 1 : 0 }, sGlow: { value: it.glow || 0 }, sT: SUIT_T, sHK: { value: HK[it.kind] ?? 0 }, sCut: { value: it.cut ?? 27.3 }, sC4: { value: col(it.c[3] ?? it.c[0]) } };
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, U);
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>' + GLSL).replace('#include <begin_vertex>', '#include <begin_vertex>\nvQ = rest; vQN = normal; vZone = zone;');
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>' + GLSL).replace('#include <begin_vertex>', '#include <begin_vertex>\nvQ = rest; vQN = normal; vZone = zone; vEdge = edge;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>' + FRAG)
       .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
 { float z = vQ.z, ax = abs(vQ.x);
   if (vZone < 0.5) { if (sTop > 0.5) { if (z < ${WAIST.toFixed(1)}) discard; } else { if (z > ${(WAIST + 0.9).toFixed(1)} || z < sLo) discard; } }
   else if (vZone < 1.5) { if (ax > sSl) discard; }
-  else if (vZone < 2.5) { if (sHK < 0.5) { if (vQ.y < -1.2 && length(vec2(vQ.x / 8.6, (z - 21.4) / 7.3)) < 1.0) discard; }
+  else if (vZone < 2.5) { if (sHK < 0.5) { }
     else if (sHK < 1.5) { if (z < sCut) discard; } else if (sHK < 2.5) { if (abs(z - 27.8) > 1.05) discard; }
-    else if (sHK < 3.5) { if (vQ.y < -1.2 && length(vec2(vQ.x / 7.9, (z - 21.6) / 6.3)) < 1.0) discard; }
+    else if (sHK < 3.5) { }
     else { if (z < 19.7 || z > 26.4 || vQ.y > -4.2) discard; } }
   else if (vZone > 3.5) { if (sHK < 4.5) { if (z < 19.7 || z > 26.4 || length(vec2((ax - 5.15) / 1.15, (z - 22.7) / 2.5)) < 1.0) discard; } else if (paintA(vQ) < 0.5) discard; } }`)
       .replace('#include <color_fragment>', `#include <color_fragment>
 { vec3 c = suitCol(vQ, normalize(vQN)); float z = vQ.z, ax = abs(vQ.x); float trim = 0.0;
   if (vZone < 0.5) trim = sTop > 0.5 ? step(z, ${(WAIST + 0.7).toFixed(1)}) : step(z, sLo + 0.55);
   else if (vZone < 1.5) trim = step(sSl - 0.65, ax);
-  else if (vZone < 2.5) trim = step(length(vec2(vQ.x / 8.6, (z - 21.4) / 7.3)), 1.1) * smoothstep(-2.6, -4.2, vQ.y);
-  if (vZone > 1.5 && vZone < 2.5 && sHK > 0.5) trim = sHK < 1.5 ? step(z, sCut + 1.3) : sHK > 2.5 && sHK < 3.5 ? step(length(vec2(vQ.x / 7.9, (z - 21.6) / 6.3)), 1.1) * smoothstep(-2.6, -4.2, vQ.y) : 0.0;
+  else if (vZone < 2.5) trim = step(vEdge, 1.15);
+  if (vZone > 1.5 && vZone < 2.5 && sHK > 0.5) trim = sHK < 1.5 ? step(z, sCut + 1.3) : sHK > 2.5 && sHK < 3.5 ? step(vEdge, 1.0) : 0.0;
   if (vZone > 3.5) c = sC1;
   else if (vZone > 2.5) { c = sShoeOn > 0.5 ? sShoe : c; if (z < 0.45) c = vec3(0.92); }
   else if (sTrimOn > 0.5) c = mix(c, sTrim, trim);
   float stitch = (1.0 - trim) * step(0.5, fract((vQ.x + vQ.y) * 1.4)) * (vZone < 0.5 ? (sTop > 0.5 ? step(abs(z - ${(WAIST + 0.95).toFixed(1)}), 0.07) : step(abs(z - sLo - 0.8), 0.07)) : 0.0);
   c *= (0.94 + 0.06 * sH(floor(vQ * 7.0))) * (1.0 - stitch * 0.35);
   diffuseColor.rgb = c; }`)
+      .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor *= sMetK;')
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(0.8, roughnessFactor, sMetK);')
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * sGlow;');
   };
   m.customProgramCacheKey = () => 'suit1';
   return (MAT[it.id] = m);
 }
 
+// the outline of Bolt's face (the edges of the face piece used by one triangle only), in q units
+let FACE_EDGE = null;
+function faceEdge(geo) {
+  if (FACE_EDGE) return FACE_EDGE;
+  const P = geo.attributes.position, ix = geo.index, id = new Map(), cnt = new Map();
+  const uid = (i) => { const k = Math.round(P.getX(i) * 1e6) + ',' + Math.round(P.getY(i) * 1e6) + ',' + Math.round(P.getZ(i) * 1e6); if (!id.has(k)) id.set(k, i); return id.get(k); };
+  const n = ix ? ix.count : P.count, at = (k) => (ix ? ix.getX(k) : k);
+  for (let k = 0; k < n; k += 3) { const t = [uid(at(k)), uid(at(k + 1)), uid(at(k + 2))]; for (const [a, b] of [[t[0], t[1]], [t[1], t[2]], [t[2], t[0]]]) { const kk = a < b ? a + '_' + b : b + '_' + a; cnt.set(kk, (cnt.get(kk) || 0) + 1); } }
+  const q = (i) => [P.getX(i) * 1000, P.getY(i) * 1000, P.getZ(i) * 1000];
+  return (FACE_EDGE = [...cnt].filter(([, c]) => c === 1).map(([k]) => k.split('_').map((i) => q(+i))));
+}
 // put an outfit on a Bolt model; returns the new skinned mesh (or null)
 export function suitMesh(model, it, cleanHead) {
   const want = { Body_2: 0, Body_4: 0, Arms_1: 1, Head_2: 2, Body_3: 3, Head_3: 4 }, src = {};
@@ -388,17 +427,23 @@ export function suitMesh(model, it, cleanHead) {
   const list = [];
   for (const [n, zone] of Object.entries(want)) {
     const o = src[n]; if (!o) continue;
-    if (it.slot === 'head') { if (zone !== 2) continue; }
+    if (it.slot === 'head') { if (zone === 4 && it.kind === 'band') { list.push({ geo: o.geometry, zone: 2 }); continue; } if (zone !== 2) continue; }
     else if (it.slot === 'face') { if (!(zone === 4 || (zone === 2 && it.kind === 'mask'))) continue; }
     else { if (zone === 4) continue; if (it.slot === 'top' && zone === 3) continue; if (it.slot === 'bottom' && (zone === 1 || zone === 2)) continue;
       if (zone === 2 && it.kind !== 'hoodie') continue; if (zone === 3 && it.shoes == null) continue; }
     list.push({ geo: zone === 2 ? cleanHead(o.userData.fullGeo || o.geometry) : o.geometry, zone });
   }
   const key = it.slot + ':' + it.kind + ':' + (it.shoes != null ? 's' : '') + ':' + (it.cut ?? '');
-  const g = shellGeo(key, list, it.slot, it.kind, it.cut ?? 27.3);
+  const g = shellGeo(key, list, it.slot, it.kind, it.cut ?? 27.3, src.Head_3 ? faceEdge(src.Head_3.geometry) : []);
   const sm = new THREE.SkinnedMesh(g, suitMat(it)); sm.name = 'Suit_' + it.slot;
   sm.castShadow = true; sm.frustumCulled = ref.frustumCulled;
   ref.parent.add(sm); sm.position.copy(ref.position); sm.quaternion.copy(ref.quaternion); sm.scale.copy(ref.scale);
   sm.bind(ref.skeleton, ref.bindMatrix);
+  // a hoodie covers the ears too (cloth ear sleeves); shown only while the ears are
+  if (it.slot === 'top' && it.kind === 'hoodie') {
+    let ears = null; model.traverse((o) => { if (!ears && o.isSkinnedMesh && /^Ears/.test(o.name)) ears = o; });
+    if (ears) { const eg = shellGeo('top:hoodie:ears', [{ geo: ears.geometry, zone: 2 }], 'top', 'hoodie');
+      const em = new THREE.SkinnedMesh(eg, sm.material); em.name = 'SuitEars'; em.castShadow = true; em.frustumCulled = ref.frustumCulled; sm.add(em); em.bind(ref.skeleton, ref.bindMatrix); }
+  }
   return sm;
 }

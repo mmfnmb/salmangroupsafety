@@ -1207,3 +1207,6 @@ Wear the whole set
 Buy the set for {n}
 Wizard Beard
 White Beard
+Knight Armor
+Knight Legs
+Knight Helm
