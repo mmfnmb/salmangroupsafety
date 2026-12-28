@@ -6,163 +6,17 @@ import { THREE, CANNON, M, G, V, PI, rand, pick, clamp, place, sfx, fx, puffs, t
 import { t } from './i18n.js';
 import { Level } from './level.js';
 import { MODES, MODE_LIST } from './modes.js';
-import { loadKK } from './story.js';
-
-const U = 1.6; // metres per KayKit unit
-const kkReady = () => !!M['kk/platform_4x4x1_blue'];
-const Y = new THREE.Vector3(0, 1, 0);
-const MASK = G_RUNNER | G_BALL | G_PROJ;
-
-// ---------------------------------------------------------------- building helpers
-function bbox(o) { o.updateMatrixWorld(true); return new THREE.Box3().setFromObject(o); }
-function piece(L, name, x, y, z, ry = 0, s = U) {
-  const o = place('kk/' + name, x, y, z, s, ry, L.root); o.userData.static = true; return o;
-}
-// a piece with a box collider that matches what you see
-function solid(L, name, x, y, z, ry = 0, s = U) {
-  const o = piece(L, name, x, y, z, ry, s), bb = bbox(o), c = bb.getCenter(V()), sz = bb.getSize(V());
-  L.box(c.x, c.y, c.z, Math.max(0.1, sz.x / 2), sz.y / 2, Math.max(0.1, sz.z / 2));
-  return o;
-}
-// a floor of square tiles (size 4 or 6 units) whose top is at height `top`; one collider for the lot
-function slab(L, x0, x1, z0, z1, top, opts = {}) {
-  const n = opts.n || 4, T = n * U, cols = opts.colors || ['blue'], tall = opts.tall || 1, lists = {};
-  const nx = Math.round(Math.abs(x1 - x0) / T), nz = Math.round(Math.abs(z1 - z0) / T), xa = Math.min(x0, x1), za = Math.max(z0, z1);
-  for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) {
-    const c = typeof opts.pick === 'function' ? opts.pick(i, j) : cols[(i + j) % cols.length];
-    (lists[c] ||= []).push({ x: xa + (i + 0.5) * T, y: top - tall * U, z: za - (j + 0.5) * T, s: U });
-  }
-  for (const c in lists) L.inst(`kk/platform_${n}x${n}x${tall}_${c}`, lists[c]);
-  return L.box(xa + nx * T / 2, top - tall * U / 2, za - nz * T / 2, nx * T / 2, tall * U / 2, nz * T / 2);
-}
-// a ramp: a slope piece (w x d x h units) that rises towards -z (before turning it by ry), front edge at the given height
-// the slope pieces have a 1-unit-high lip at the front, so we sink them a little so the ramp starts flush with the floor
-function ramp(L, w, d, h, color, x, frontY, z, ry = 0) {
-  const lip = h - d / 2, oy = frontY - lip * U;
-  piece(L, `platform_slope_${w}x${d}x${h}_${color}`, x, oy, z, ry);
-  const a = Math.atan(0.5), q = new THREE.Quaternion().setFromEuler(new THREE.Euler(a, ry, 0, 'YXZ'));
-  const rot = (lx, ly, lz) => V(lx, ly, lz).applyAxisAngle(Y, ry);
-  // the sloped top: a thick box tilted to match the surface
-  const hy = 1.4, n = V(0, Math.cos(a), Math.sin(a)), mid = V(0, oy + (lip + h) / 2 * U, 0);
-  const cLocal = mid.clone().addScaledVector(n, -hy), c = rot(cLocal.x, cLocal.y, cLocal.z);
-  const b = new CANNON.Body({ type: CANNON.Body.STATIC, mass: 0, material: matGround, collisionFilterGroup: G_STATIC, collisionFilterMask: MASK });
-  b.addShape(new CANNON.Box(new CANNON.Vec3(w * U / 2, hy, (d * U / 2) / Math.cos(a))));
-  b.position.set(x + c.x, c.y, z + c.z); b.quaternion.set(q.x, q.y, q.z, q.w); world.addBody(b); L.bodies.push(b);
-  // the solid base under the front lip, and a core under the back half (all of it is below the slope)
-  const sw = Math.abs(Math.sin(ry)) > 0.5, hb = (hx, hy2, hz) => (sw ? [hz, hy2, hx] : [hx, hy2, hz]);
-  L.box(x, oy + lip * U / 2, z, ...hb(w * U / 2, lip * U / 2, d * U / 2));
-  const k = rot(0, 0, -d * U / 4), yLo = oy + lip * U, yHi = oy + (lip + h) / 2 * U;
-  L.box(x + k.x, (yLo + yHi) / 2, z + k.z, ...hb(w * U / 2, (yHi - yLo) / 2, d * U / 4));
-}
-// padded railings along a line (x0,z0)-(x1,z1); they are solid walls about 1.9 m high
-function railing(L, x0, z0, x1, z1, y, color = 'blue') {
-  const len = Math.hypot(x1 - x0, z1 - z0), n = Math.max(1, Math.round(len / (2 * U))), ry = Math.atan2(-(z1 - z0), x1 - x0);
-  // the model sits on the back edge of its 2x2 tile; move it back onto the line
-  const off = V(0, 0, 0.8 * U).applyAxisAngle(Y, ry), list = [];
-  for (let i = 0; i < n; i++) { const k = (i + 0.5) / n; list.push({ x: x0 + (x1 - x0) * k + off.x, y, z: z0 + (z1 - z0) * k + off.z, ry, s: U, sx: U * len / n / (2 * U) }); }
-  L.inst('kk/railing_straight_padded_' + color, list);
-  L.box((x0 + x1) / 2, y + 0.95, (z0 + z1) / 2, Math.abs(x1 - x0) / 2 + 0.25, 0.95, Math.abs(z1 - z0) / 2 + 0.25);
-}
-function star(L, x, y, z, color = 'yellow') {
-  const o = piece(L, 'star_' + color, x, y, z, 0, U * 0.75); L.coins.push({ obj: o, taken: false, base: y, x, z }); return o;
-}
-function diamond(L, x, y, z) {
-  const o = piece(L, 'diamond_' + pick(['blue', 'red', 'green', 'yellow']), x, y, z, 0, U * 0.7); L.coins.push({ obj: o, taken: false, base: y, x, z }); return o;
-}
-// an arch over the track: only its two posts are solid
-function arch(L, name, x, y, z, s, ry = 0) {
-  const o = piece(L, name, x, y, z, ry, s), bb = bbox(o), sz = bb.getSize(V()), c = bb.getCenter(V()), alongX = sz.x >= sz.z, w = (alongX ? sz.x : sz.z) / 2 - 0.45;
-  for (const k of [-1, 1]) L.box(c.x + (alongX ? k * w : 0), c.y, c.z + (alongX ? 0 : k * w), alongX ? 0.45 : sz.x / 2, sz.y / 2, alongX ? sz.z / 2 : 0.45);
-  return o;
-}
-// a spring pad sunk into the floor: walk onto it and it throws you up (and forward)
-function springPad(L, x, z, y, vy = 21, color = 'red') {
-  const o = piece(L, 'spring_pad_' + color, x, y - 1.0, z);
-  const lo = { x, z, y, r: 1.25, vy, t: 0, onUse() { lo.t = 0.35; } };
-  L.launchers.push(lo);
-  L.updaters.push((dt) => { lo.t = Math.max(0, lo.t - dt); o.scale.y = U * (1 + Math.sin(lo.t * 18) * lo.t * 1.4); });
-  return lo;
-}
-// a hoop: jump through the ring for a burst of speed
-function hoop(L, mode, x, y, z, color = 'yellow') {
-  const o = piece(L, 'hoop_' + color, x, y, z); const bb = bbox(o), h = bb.max.y - y;
-  L.box(x, y + h * 0.15, z, 0.3, h * 0.15, 0.3); // the little stand
-  mode.hoops.push({ o, x, y: y + h * 0.64, z, r: h * 0.29 });
-}
-
-// ---------------------------------------------------------------- pipes you ride through
-// Pipes are chained from pieces (straight, 90 bend, 180 bend, end ring). `cmds` walks from the
-// entry mouth: ['S', n] straight n units, ['B', dir] a 90 bend to dir, ['U', dir] a 180 bend whose top goes towards dir.
-const DIRS = { up: V(0, 1, 0), down: V(0, -1, 0), '+x': V(1, 0, 0), '-x': V(-1, 0, 0), '+z': V(0, 0, 1), '-z': V(0, 0, -1) };
-function orient(o, yAxis, zAxis) {
-  const x = new THREE.Vector3().crossVectors(yAxis, zAxis), m = new THREE.Matrix4().makeBasis(x, yAxis, zAxis);
-  o.quaternion.setFromRotationMatrix(m);
-}
-const anyPerp = (d) => (Math.abs(d.y) > 0.5 ? V(0, 0, 1) : V(0, 1, 0));
-function tube(L, mode, color, mouth, outDir, cmds, opts = {}) {
-  const pts = [], parts = [], col = (o) => { const bb = bbox(o), c = bb.getCenter(V()), sz = bb.getSize(V()); L.box(c.x, c.y, c.z, sz.x / 2 * 0.96, sz.y / 2 * 0.96, sz.z / 2 * 0.96); };
-  const put = (name, at, yAx, zAx) => { const o = piece(L, name, at.x, at.y, at.z); orient(o, yAx, zAx); o.userData.base = U; parts.push(o); col(o); return o; };
-  const O0 = DIRS[outDir].clone(); let D = O0.clone().negate(), P = mouth.clone().addScaledVector(D, U);
-  // the entry ring points out of the mouth
-  put('pipe_end_' + color, P, O0, anyPerp(O0));
-  pts.push({ p: mouth.clone().addScaledVector(O0, 0.6), part: parts[0] }, { p: P.clone(), part: parts[0] });
-  for (const [k, arg] of cmds) {
-    if (k === 'S') {
-      for (let i = 0; i < arg; i += 2) {
-        const o = put('pipe_straight_' + (opts.variant || 'A') + '_' + color, P, D, anyPerp(D));
-        P = P.clone().addScaledVector(D, 2 * U); pts.push({ p: P.clone(), part: o });
-      }
-    } else {
-      const N = DIRS[arg], o = put((k === 'B' ? 'pipe_90_' : 'pipe_180_') + (opts.variant || 'A') + '_' + color, P, D, N);
-      const C = P.clone().addScaledVector(N, 2 * U), steps = k === 'B' ? 8 : 16, sweep = k === 'B' ? PI / 2 : PI;
-      for (let i = 1; i <= steps; i++) { const f = (i / steps) * sweep; pts.push({ p: C.clone().addScaledVector(N, -2 * U * Math.cos(f)).addScaledVector(D, 2 * U * Math.sin(f)), part: o }); }
-      P = pts[pts.length - 1].p.clone(); D = k === 'B' ? N.clone() : D.clone().negate();
-    }
-  }
-  // the exit ring
-  const e = put('pipe_end_' + color, P, D, anyPerp(D)), M1 = P.clone().addScaledVector(D, U);
-  pts.push({ p: M1, part: e });
-  let len = 0; for (let i = 1; i < pts.length; i++) { len += pts[i].p.distanceTo(pts[i - 1].p); pts[i].s = len; } pts[0].s = 0;
-  const net = { mouth, out: O0, pts, len, exit: M1, exitDir: D.clone(), parts, push: opts.push || V(0, 0, -5), speed: opts.speed || 22, cd: 0 };
-  mode.tubes.push(net);
-  return net;
-}
-function startRide(mode, r, net) {
-  r.ride = { net, s: 0 }; r.body.collisionResponse = false; r.root.visible = false; r.input.jump = r.input.dive = false;
-  fx.burst(net.mouth.clone(), 0xffffff, 12, 5); if (r.isPlayer || r.isPlayer2) { sfx.boing(); }
-  r.rideFn = (dt) => rideStep(mode, r, dt);
-}
-function rideStep(mode, r, dt) {
-  const st = r.ride, net = st.net; st.s += net.speed * dt;
-  if (st.s >= net.len) { endRide(r, net); return false; }
-  let i = 1; while (i < net.pts.length - 1 && net.pts[i].s < st.s) i++;
-  const a = net.pts[i - 1], b = net.pts[i], f = clamp((st.s - a.s) / Math.max(1e-6, b.s - a.s), 0, 1);
-  const p = a.p.clone().lerp(b.p, f), dir = b.p.clone().sub(a.p).normalize();
-  r.body.position.set(p.x, p.y - 0.9, p.z); r.body.velocity.set(dir.x * net.speed, dir.y * net.speed, dir.z * net.speed);
-  if (Math.abs(dir.x) + Math.abs(dir.z) > 0.3) r.facing = Math.atan2(dir.x, dir.z);
-  b.part.userData.bulge = 1; // the pipe the Bolt is in swells a little as it passes
-  if (Math.random() < dt * 20) puffs.emit({ pos: V(p.x + rand(-0.5, 0.5), p.y + rand(-0.5, 0.5), p.z + rand(-0.5, 0.5)), vel: V(0, 0.5, 0), life: 0.35, size: 0.16, color: 0xffffff });
-  return true;
-}
-function endRide(r, net) {
-  r.ride = null; r.rideFn = null; r.body.collisionResponse = true; r.root.visible = true;
-  const d = net.exitDir, M1 = net.exit;
-  if (d.y > 0.5) { r.body.position.set(M1.x, M1.y + 0.4, M1.z); r.body.velocity.set(net.push.x, 15, net.push.z); }
-  else { r.body.position.set(M1.x + d.x * 1.4, M1.y - U + 0.15, M1.z + d.z * 1.4); r.body.velocity.set(d.x * 13, 5.5, d.z * 13); r.facing = Math.atan2(d.x, d.z); }
-  r.grounded = false; r.coyote = 0; r.state = 'run'; r.stateT = 0; r.squash = 1.5; r.launchT = 0.45; r.play('Jump', 0.05);
-  fx.burst(M1.clone(), 0xffe27a, 18, 7); if (r.isPlayer || r.isPlayer2) sfx.boing();
-  if (r.ai) r.ai.plan = null;
-}
+import { U, kkReady, fantasyReady, fantasyLoad, piece, solid, slab, ramp, railing, star, diamond, arch, springPad, hoop, tube, rideTick, rideCleanup, waterSlide, kn, knSolid, cloudsAround } from './fantasy.js';
 
 // ---------------------------------------------------------------- the race
 const P_SEA = -5;
 const pipes = {
   id: 'pipes', name: t('Pipe Peaks'), short: t('Race'), kind: 'race', icon: 'flag',
   desc: t('Ramps, pillars over the sea, a high wooden bridge and big pipes you ride through'), weapons: t('Freeze + Push'),
-  ready: kkReady, preload: () => loadKK(),
+  fantasy: true, ready: fantasyReady, preload: () => fantasyLoad(),
   build() {
     const L = new Level({ killY: P_SEA + 1.6, pickupPool: [{ id: 'freeze', w: 1 }, { id: 'push', w: 1 }] }); G.level = L;
-    this.tubes = []; this.hoops = []; this.stones = []; this.ballT = 3; this.t = 0;
+    this.tubes = []; this.hoops = []; this.slides = []; this.pads = []; this.stones = []; this.ballT = 3; this.t = 0; this.rt = 0;
     // the sea comes right up under the course; it goes back down when the level is thrown away
     const seaY = sea.position.y; sea.position.y = P_SEA; L.onDispose = () => { sea.position.y = seaY; };
     const T4 = 4 * U, T6 = 6 * U, W = 9.6;
@@ -240,19 +94,79 @@ const pipes = {
     for (let k = 0; k < 3; k++) { const z = -177.6 - k * 2 * U, h = F1 + (k + 1) * U; piece(L, `platform_4x2x4_${k % 2 ? 'yellow' : 'red'}`, 3.2, h - 4 * U, z); L.box(3.2, h - U, z, T4 / 2, U, U); }
     // far right: the yellow elevator pipe from the island straight to the top
     tube(L, this, 'yellow', V(8, U, -163.2), '+z', [['S', 4], ['B', 'up'], ['S', 4], ['B', '-z'], ['S', 4]], { variant: 'B' });
-    // the finish on top
-    railing(L, -W, -214.4, W, -214.4, F2); railing(L, -W, -185.6, -W, -214.4, F2); railing(L, W, -214.4, W, -185.6, F2);
-    arch(L, 'signage_finish_wide', 0, F2, -204.8, U);
-    for (const x of [-W + 0.6, W - 0.6]) for (const z of [-187, -213]) solid(L, 'flag_C_' + (z < -200 ? 'red' : 'yellow'), x, F2, z, x < 0 ? 0 : PI);
+    // the tower top: an arch, and at the back two water slides go down to the far islands
+    railing(L, -W, -185.6, -W, -214.4, F2); railing(L, W, -214.4, W, -185.6, F2);
+    railing(L, -W, -214.4, -7.2, -214.4, F2, 'red'); railing(L, -2.4, -214.4, 2.4, -214.4, F2, 'red'); railing(L, 7.2, -214.4, W, -214.4, F2, 'red');
+    arch(L, 'arch_wide_red', 0, F2, -200, U * 1.6);
+    for (const x of [-W + 0.6, W - 0.6]) solid(L, 'flag_C_yellow', x, F2, -187, x < 0 ? 0 : PI);
     L.checkpoint(-4.8, F1, -181, 6); L.checkpoint(0, F2, -190);
-    this.finishZ = -204.8; this.finishY = F2 - 1.5; L.finishZ = this.finishZ;
+    this.extend(L, F2);
     // the twin tower next door, all for show: stacked blocks with pipes running up and down its sides
     this.twin(L, -30, -196);
     this.scenery(L);
 
-    this.len = 16 + 204.8;
+    this.len = 16 + 372;
     this.routes();
-    this.fly = [[0, 34, -232, 0, 8, -196], [26, 22, -150, 0, 0, -130], [-22, 18, -84, 0, 3, -70], [16, 14, -40, 0, 3, -30], [0, 7, 22, 0, 1, 6]];
+    this.fly = [[0, 30, -400, 0, 4, -360], [24, 26, -235, 0, 6, -262], [0, 34, -232, 0, 8, -196], [26, 22, -150, 0, 0, -130], [-22, 18, -84, 0, 3, -70], [16, 14, -40, 0, 3, -30], [0, 7, 22, 0, 1, 6]];
+  },
+  // ===== 6.-8. past the tower: two water slides down to a lagoon island, a bridge of tiles that drop away, and the
+  // finish castle on top of a last climb (big springs, or the stairs)
+  extend(L, F2) {
+    const W = 9.6, slideL = [[-4.8, F2 + 0.05, -213.4], [-4.8, F2 - 0.6, -221], [-8.5, F2 - 2.6, -232], [-11, F2 - 4.6, -244], [-6.4, F2 - 6.4, -255], [-3.4, F2 - 8, -266], [-5.4, F2 - 9.6, -277], [-3.4, 1.9, -287.4]];
+    const slideR = [[4.8, F2 + 0.05, -213.4], [4.8, F2 - 0.6, -221], [9, F2 - 2.2, -231], [10.6, F2 - 4.2, -244], [5.4, F2 - 6, -252], [3.6, F2 - 7.6, -266], [5.6, F2 - 9.6, -277], [3.4, 1.9, -287.4]];
+    for (const [path, col] of [[slideL, 0x3f7ee8], [slideR, 0x2fb8a8]]) waterSlide(L, this, path.map(([x, y, z]) => V(x, y, z)), { color: col, groundY: P_SEA, speed0: 11, max: 26, catchR: 2.9 });
+    // 7. the lagoon island: hoops, stars and a checkpoint
+    slab(L, -W, W, -289.6, -318.4, 0, { n: 6, tall: 4, colors: ['green', 'yellow'] });
+    hoop(L, this, -4.4, 0, -302, 'red'); hoop(L, this, 4.4, 0, -302, 'blue'); hoop(L, this, 0, 0, -311, 'yellow');
+    for (const z of [-294, -298, -306]) star(L, 0, 1.1, z);
+    for (const x of [-W + 0.6, W - 0.6]) solid(L, 'flag_A_green', x, 0, -291, x < 0 ? 0 : PI);
+    L.checkpoint(0, 0, -296);
+    // 8. the bridge of tiles: step on a tile and it drops into the sea a moment later (it comes back after a while)
+    this.fallBridge(L, -6.4, 6.4, -318.4, -350.4, 0);
+    // 9. the finish island: a climb up to the castle top, by three aimed springs or by the stairs on the right
+    const TOP = 4 * U;
+    slab(L, -W, W, -350.4, -360, 0, { n: 6, tall: 4, colors: ['blue', 'red'] });
+    slab(L, -W, W, -360, -388.8, 0, { n: 6, tall: 4, colors: ['blue'], noBody: true });
+    slab(L, -W, W, -360, -388.8, TOP, { n: 6, tall: 4, pick: (i, j) => ((i + j) % 2 ? 'yellow' : 'blue') });
+    L.box(0, -2 * U, -374.4, W, 2 * U, 14.4);
+    for (const x of [-6.4, -1.6]) springPad(L, x, -355.6, 0, 22, 'yellow', { x, y: TOP, z: -364.5 });
+    for (let k = 0; k < 4; k++) { const z = -351.6 - k * 2 * U, h = (k + 1) * U; piece(L, `platform_4x2x4_${k % 2 ? 'yellow' : 'red'}`, 6.4, h - 4 * U, z); L.box(6.4, h - U, z, 2 * U, U, U); }
+    railing(L, -W, -388.8, W, -388.8, TOP); railing(L, -W, -360, -W, -388.8, TOP); railing(L, W, -388.8, W, -364, TOP);
+    arch(L, 'signage_finish_wide', 0, TOP, -374.4, U);
+    for (const x of [-W + 0.6, W - 0.6]) for (const z of [-362, -387]) solid(L, 'flag_C_' + (z < -370 ? 'red' : 'yellow'), x, TOP, z, x < 0 ? 0 : PI);
+    // the castle: a Kenney minigolf castle grown big, behind the finish
+    knSolid(L, 'mg-castle', 0, TOP, -384, 0, 9);
+    L.checkpoint(0, 0, -354, 6); L.checkpoint(0, TOP, -366);
+    this.finishZ = -374.4; this.finishY = TOP - 1.5; L.finishZ = this.finishZ;
+  },
+  fallBridge(L, x0, x1, z0, z1, y) {
+    const T = 2 * U, cols = ['blue', 'yellow', 'red', 'green'];
+    this.tiles = []; this.tileBox = { x0, x1, z0, z1, y, T };
+    let i = 0;
+    for (let z = z0 - T / 2; z > z1; z -= T) for (let x = x0 + T / 2; x < x1; x += T, i++) {
+      const o = piece(L, `platform_2x2x1_${cols[i % 4]}`, x, y - U, z), b = L.box(x, y - U / 2, z, T / 2 * 0.97, U / 2, T / 2 * 0.97);
+      this.tiles.push({ x, z, o, b, st: 0, t: 0 });
+    }
+    // thin pillars under the bridge, for show
+    for (let z = z0 - 4; z > z1; z -= 8) for (const x of [x0 + 0.8, x1 - 0.8]) piece(L, 'pillar_1x1x8', x, y - U - 8 * U, z);
+  },
+  tilesTick(dt) {
+    const B = this.tileBox; if (!B) return;
+    for (const r of G.runners) {
+      if (r.out || r.ride || !r.grounded) continue; const p = r.pos;
+      if (p.x < B.x0 || p.x > B.x1 || p.z > B.z0 || p.z < B.z1 || Math.abs(p.y - B.y) > 0.6) continue;
+      const ci = Math.floor((p.x - B.x0) / B.T), ri = Math.floor((B.z0 - p.z) / B.T), n = Math.round((B.x1 - B.x0) / B.T), tl = this.tiles[ri * n + ci];
+      if (tl && tl.st === 0) { tl.st = 1; tl.t = 0.75; }
+    }
+    for (const tl of this.tiles) {
+      if (tl.st === 1) {
+        tl.t -= dt; tl.o.position.x = tl.x + Math.sin(tl.t * 60) * 0.06;
+        if (tl.t <= 0) { tl.st = 2; tl.t = 3.2; tl.b.collisionResponse = false; tl.b.position.y -= 60; tl.b.aabbNeedsUpdate = true; tl.o.position.x = tl.x; tl.vy = 0; }
+      } else if (tl.st === 2) {
+        tl.t -= dt; tl.vy -= 20 * dt; tl.o.position.y += tl.vy * dt; tl.o.visible = tl.o.position.y > this.tileBox.y - 12;
+        if (tl.t <= 0) { tl.st = 0; tl.o.visible = true; tl.o.position.y = this.tileBox.y - U; tl.b.position.y += 60; tl.b.collisionResponse = true; tl.b.aabbNeedsUpdate = true; fx.burst(V(tl.x, this.tileBox.y + 0.3, tl.z), 0xffffff, 6, 3); }
+      }
+    }
   },
   // a platform that slides from side to side, the pillar under it slides too
   slider(L, name, x, top, z, dir) {
@@ -289,7 +203,7 @@ const pipes = {
     const topY = P_SEA - 2 + 16 * U;
     solid(L, 'flag_C_red', x - 3, topY, z + 3); solid(L, 'flag_C_blue', x + 3, topY, z - 3);
     // pipes for show running up and down the sides
-    const deco = (color, mouth, out, cmds) => { const net = tube(L, this, color, mouth, out, cmds); this.tubes.pop(); return net; };
+    const deco = (color, mouth, out, cmds) => tube(L, this, color, mouth, out, cmds, { deco: true });
     deco('red', V(x + 6.4, topY + U, z - 2), 'up', [['S', 6], ['B', '+x'], ['S', 2], ['B', 'down'], ['S', 12]]);
     deco('yellow', V(x - 2, topY + U, z + 6.4), 'up', [['S', 4], ['B', '+z'], ['S', 2], ['B', 'down'], ['S', 8]]);
   },
@@ -335,7 +249,14 @@ const pipes = {
       { z0: -176, z1: -185.6, alts: [
         { y: F1, pts: [[3.2, F1, -176.8], [3.2, F1 + U, -178.6], [3.2, F1 + 2 * U, -181.6], [3.2, F1 + 3 * U, -184.6], [3.2, F2, -187.5]] },
         { y: F1, pts: [[-4.8, F1, -180.8, { spring: true }], [-4.8, F2, -188]] }] },
-      { z0: -185.6, z1: -260, alts: [{ y: F2, pts: [[0, F2, -209]] }] },
+      { z0: -185.6, z1: -214.6, alts: [{ y: F2, pts: [[-4.8, F2, -212.8, { slide: true }]] }, { y: F2, pts: [[4.8, F2, -212.8, { slide: true }]] }] },
+      { z0: -286, z1: -318.4, alts: [-2, 0, 2].map((x) => ({ y: 0, pts: [[x * 1.2, 0, -306], [x * 2, 0, -318.6]] })) },
+      { z0: -318.4, z1: -350.4, alts: [-4.8, -1.6, 1.6, 4.8].map((x) => ({ y: 0, pts: [[x, 0, -351.2]] })) },
+      { z0: -350.4, z1: -362, alts: [
+        { y: 0, pts: [[-6.4, 0, -354], [-6.4, 0, -355.6, { spring: true }], [-6.4, 4 * U, -368]] },
+        { y: 0, pts: [[-1.6, 0, -354], [-1.6, 0, -355.6, { spring: true }], [-1.6, 4 * U, -368]] },
+        { y: 0, until: -351, pts: [[6.4, 0, -350.6], [6.4, U, -352.2], [6.4, 2 * U, -355.2], [6.4, 3 * U, -358.4], [6.4, 4 * U, -361.8], [4, 4 * U, -366]] }] },
+      { z0: -360, z1: -420, alts: [{ y: 4 * U, pts: [[0, 4 * U, -378]] }] },
     ];
   },
   plan(r) {
@@ -371,10 +292,11 @@ const pipes = {
     if (q.hop) { const s = this.near(q.hop, p.x); x = s.moving?.cx ?? s.x; y = s.y; z = q.hop; } else { [x, y, z] = q; flag = q[3] || {}; }
     const d = Math.hypot(x - p.x, z - p.z), level = Math.abs(y - p.y) < 2.4;
     // reached this point (or ran past it): on to the next one
-    if (!flag.pipe && level && (d < 1.8 || p.z < z - 1.2)) { pl.k++; if (pl.k >= pl.pts.length) ai.plan = null; return { x, z: z - 3, noJump: !!flag.spring }; }
+    const ride = flag.pipe || flag.slide;
+    if (!ride && level && (d < 1.8 || p.z < z - 1.2)) { pl.k++; if (pl.k >= pl.pts.length) ai.plan = null; return { x, z: z - 3, noJump: !!flag.spring }; }
     // fell below where we meant to be: think again
     if (y - p.y > 2.6 && r.grounded && !this.launcherNear(p)) { ai.plan = null; return { x: p.x, z: p.z - 4 }; }
-    return { x, z, near: flag.pipe ? 0.05 : 0.4, noJump: !!flag.spring || !!flag.pipe, push: !!flag.pipe, speed: q.hop ? 0.92 : 1 };
+    return { x, z, near: ride ? 0.05 : 0.4, noJump: !!flag.spring || !!ride, push: !!ride, speed: q.hop ? 0.92 : 1 };
   },
   launcherNear(p) { return G.level.launchers.some((lo) => Math.hypot(lo.x - p.x, lo.z - p.z) < 4); },
   spawn(i) { const row = Math.floor(i / 5), col = i % 5; return { x: -6 + col * 3 + (row % 2) * 1.5, y: 0, z: 11 - row * 2.2 }; },
@@ -393,24 +315,10 @@ const pipes = {
       if (r.out) continue;
       if (r.grounded && !r.ride && (r.bestZ == null || r.pos.z < r.bestZ - 0.01)) { r.bestZ = r.pos.z; r.bestY = r.pos.y; }
       if (!r.finished && r.pos.z < this.finishZ && r.pos.y > this.finishY && !r.ride) G.finish(r);
-      if (r.ride || r.busy || r.isRemote) continue;
-      // walk into a pipe mouth
-      for (const net of this.tubes) {
-        const m = net.mouth, o = net.out, dx = r.pos.x - m.x, dz = r.pos.z - m.z;
-        if (o.y > 0.5) { if (Math.hypot(dx, dz) < 1.4 && r.pos.y > m.y - 0.4 && r.pos.y < m.y + 1.6 && r.body.velocity.y < 3) { startRide(this, r, net); break; } continue; }
-        const along = dx * o.x + dz * o.z, side = Math.abs(dx * o.z - dz * o.x);
-        if (along > -0.4 && along < 1.5 && side < 1.35 && r.pos.y > m.y - U - 0.5 && r.pos.y < m.y + 0.4) { startRide(this, r, net); break; }
-      }
-      // jump through a hoop for a burst of speed
-      for (const h of this.hoops) {
-        if (r.hoopCd > this.t) continue;
-        if (Math.abs(r.pos.z - h.z) < 0.9 && Math.hypot(r.pos.x - h.x, r.pos.y + 0.9 - h.y) < h.r) {
-          r.hoopCd = this.t + 1.5; r.boostT = 1.6; r.boostDir = { x: 0, z: -1 }; fx.burst(V(h.x, h.y, h.z), 0xffe27a, 20, 6); if (r.isPlayer) sfx.star?.();
-        }
-      }
     }
-    // the swelling pipes go back to their size
-    for (const net of this.tubes) for (const o of net.parts) { const b = o.userData.bulge || 0; if (b > 0.001) { o.userData.bulge = b * Math.exp(-10 * dt); o.scale.setScalar(U * (1 + 0.1 * o.userData.bulge)); } }
+    // pipes, water slides and hoops
+    rideTick(this, dt);
+    this.tilesTick(dt);
     // big balls roll down the middle ramp now and then
     this.ballT -= dt;
     if (this.ballT <= 0 && L) { this.ballT = rand(2.2, 3.2); this.rollBall(L); }
@@ -423,7 +331,7 @@ const pipes = {
     world.addBody(body); L.balls.push({ obj: o, body, life: 6 });
   },
   progress(r) { return clamp((16 - r.pos.z) / this.len, 0, 1); },
-  cleanup() { for (const r of G.runners || []) if (r.ride) { r.ride = null; r.rideFn = null; r.body.collisionResponse = true; r.root.visible = !r.out; } },
+  cleanup() { rideCleanup(); },
 };
 
 Object.assign(MODES, { pipes });

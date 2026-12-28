@@ -58,6 +58,30 @@ export function loadKK(onProgress) {
   return packsP;
 }
 
+// the Kenney pieces for the fantasy maps (grass blocks, trees, water slides, marble runs, minigolf bits; all CC0):
+// one colour-map picture per kit, taken out of the models to keep the pack small; names are 'kn/<kit>-<model>'
+let knP = null;
+export function loadKN() {
+  if (knP) return knP;
+  knP = (async () => {
+    const kn = await readPack('kenney-fantasy'), tex = {};
+    for (const k of Object.keys(kn.idx).filter((n) => n.startsWith('__tex_'))) {
+      const e = kn.idx[k], bmp = await createImageBitmap(new Blob([kn.buf.slice(kn.base + e[0], kn.base + e[0] + e[1])], { type: 'image/png' }), { imageOrientation: 'none' });
+      const t = new THREE.Texture(bmp); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; tex[k.slice(6)] = t;
+    }
+    const names = Object.keys(kn.idx).filter((n) => !n.startsWith('__tex_'));
+    for (let i = 0; i < names.length; i += 24) {
+      await Promise.all(names.slice(i, i + 24).map(async (n) => {
+        const g = await parse(kn, n); if (!g) return;
+        g.scene.traverse((o) => { if (o.isMesh) { const m = o.material; m.map = tex[m.userData?.kit || n.split('-')[0]] || null; m.roughness = 0.8; m.metalness = 0; m.needsUpdate = true; o.castShadow = true; o.receiveShadow = true; } });
+        M['kn/' + n] = g;
+      }));
+      await breath();
+    }
+  })().catch((e) => { knP = null; throw e; });
+  return knP;
+}
+
 // the story sky: always a cinematic night, purple fading into black, full of stars
 TIMES.storyNight = { ...TIMES.night, neb: 0.75, top: 0x07020e, mid: 0x1a0832, hor: 0x52206e, low: 0x12062a, fog: 0x1c0c30, fn: 60, ff: 250, hs: 0xd6c4ff, hg: 0x3a2856, hi: 1.3, sc: 0xe2d6ff, si: 1.9, rc: 0xff70c8, ri: 0.9, ex: 1.12, stars: 3.4, aur: 1.4, glow: 0.3, dir: [-0.35, 0.75, 0.5] };
 // ---------------------------------------------------------------- save

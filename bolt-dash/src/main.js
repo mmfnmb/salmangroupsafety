@@ -544,8 +544,11 @@ async function openOv(kind) {
   else if (kind === 'picker') {
     T.textContent = t('Choose a mode');
     const ev = eventMode();
-    B.innerHTML = `<div class="picks">${choices().map((m) => `<button class="pick" data-mode="${m.id}" aria-pressed="${m.id === flow.choice}">${m.id === ev ? '<span class="tagx">×2</span>' : m.special ? '<span class="tagx" style="background:#6a3fd1">★</span>' : ''}${THUMB['mode:' + m.thumb] ? `<img alt="" src="${THUMB['mode:' + m.thumb]}">` : '<div class="ph" data-ph="' + m.thumb + '">' + t('Loading picture…') + '</div>'}<b>${m.name}</b><span>${m.sub}</span></button>`).join('')}
-      <button class="pick" disabled><div class="ph">${t('Coming soon')}</div><b>${t('Online with friends')}</b><span>${t('Play with your friends using a room code')}</span></button></div>`;
+    // the modes in groups: the show, classic races, the bright fantasy maps, party games, team games, sports, player maps
+    const SPORT = new Set(['golf', 'volley', 'football', 'puck', 'ballClassic']), grp = (m) => (m.id === 'show' ? 'show' : m.id.startsWith('cm:') ? 'maps' : MODES[m.id]?.fantasy ? 'fantasy' : SPORT.has(m.id) ? 'sports' : MODES[m.id]?.team ? 'team' : MODES[m.id]?.kind === 'race' ? 'race' : 'party');
+    const GROUPS = [['show', t('The Show')], ['fantasy', t('Fantasy maps')], ['race', t('Classic races')], ['party', t('Party games')], ['team', t('Team games')], ['sports', t('Sports')], ['maps', t('Player maps')]];
+    const card = (m) => `<button class="pick" data-mode="${m.id}" aria-pressed="${m.id === flow.choice}">${m.id === ev ? '<span class="tagx">×2</span>' : m.special ? '<span class="tagx" style="background:#6a3fd1">★</span>' : ''}${THUMB['mode:' + m.thumb] ? `<img alt="" src="${THUMB['mode:' + m.thumb]}">` : '<div class="ph" data-ph="' + m.thumb + '">' + t('Loading picture…') + '</div>'}<b>${m.name}</b><span>${m.sub}</span></button>`;
+    B.innerHTML = GROUPS.map(([g, label]) => { const list = choices().filter((m) => grp(m) === g); return list.length ? `<h3 class="pickH${g === 'fantasy' ? ' fan' : ''}">${label}</h3><div class="picks">${list.map(card).join('')}</div>` : ''; }).join('');
     B.querySelectorAll('[data-mode]').forEach((b) => b.addEventListener('click', () => { flow.choice = b.dataset.mode; store.set('choice', flow.choice); sfx.click(); closeOv(); }));
     for (const m of choices()) if (!THUMB['mode:' + m.thumb]) { await new Promise(requestAnimationFrame); const mm = MODES[m.thumb]; if (mm?.ready && !mm.ready()) { try { await mm.preload(); } catch { continue; } } modeThumb(m.thumb); const ph = B.querySelector(`[data-ph="${m.thumb}"]`); if (ph && THUMB['mode:' + m.thumb]) ph.outerHTML = `<img alt="" src="${THUMB['mode:' + m.thumb]}">`; }
     refreshMenu();
