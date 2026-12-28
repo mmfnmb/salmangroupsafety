@@ -1091,8 +1091,9 @@ function netDrive(dt) {
     if (!r.isRemote || r.out) continue;
     const s = stateOf(r.peer), here = net.peers.some((p) => p.peer === r.peer);
     if (!here || !s) { if (now - r.netT > 4000 && !flow.done && !flow.show.storyOnline) G.eliminate(r); continue; }
-    r.netT = now; const b = r.body, k = 1 - Math.exp(-22 * dt), age = Math.min(0.3, Math.max(0, (Date.now() - s.at) / 1000) + 0.06);
-    const tx = s.p[0] + s.v[0] * age, ty = s.p[1] + Math.max(-4, s.v[1]) * age * (s.gr ? 0 : 1), tz = s.p[2] + s.v[2] * age;
+    // where they are NOW: their last message + the real delay (measured) + the time since it arrived, with gravity in the air
+    r.netT = now; const b = r.body, k = 1 - Math.exp(-26 * dt), age = Math.min(0.45, Math.max(0, (Date.now() - s.at) / 1000) + s.lag + 1 / 60);
+    const air = !s.gr, tx = s.p[0] + s.v[0] * age, tz = s.p[2] + s.v[2] * age, ty = air ? Math.max(s.p[1] - 6, s.p[1] + s.v[1] * age - 15 * age * age) : s.p[1];
     if (Math.hypot(tx - b.position.x, ty - b.position.y, tz - b.position.z) > 6) b.position.set(tx, ty, tz);
     else b.position.set(b.position.x + (tx - b.position.x) * k, b.position.y + (ty - b.position.y) * k, b.position.z + (tz - b.position.z) * k);
     b.velocity.set(s.v[0], s.v[1], s.v[2]); r.facing = s.f; if (s.s === 'dive' || s.s === 'run' || s.s === 'getup') r.state = s.s;

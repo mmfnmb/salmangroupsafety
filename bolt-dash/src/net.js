@@ -52,7 +52,7 @@ const P = (p) => p.presence || {};
 const members = () => net.peers.filter((p) => P(p).n != null && p.kind !== 'agent');
 export const nameOf = (peer) => esc(P(net.peers.find((p) => p.peer === peer) || {}).n || S('Friend', 'صاحبك')).slice(0, 18);
 export const equipOf = (peer) => { const e = P(net.peers.find((p) => p.peer === peer) || {}).eq; return e && typeof e === 'object' ? e : {}; };
-export const stateOf = (peer) => { const pe = net.peers.find((p) => p.peer === peer), g = pe && P(pe).g; return g && g.r === net.round ? { ...g, at: pe.updatedAt || Date.now() } : null; };
+export const stateOf = (peer) => { const pe = net.peers.find((p) => p.peer === peer), g = pe && P(pe).g; return g && g.r === net.round ? { ...g, at: pe.updatedAt || Date.now(), lag: net.lag?.[peer] ?? 0.08 } : null; };
 
 async function enter(code, host, roomName) {
   const ns = await getNS(); if (!ns) { toast(S('Online works when the game is open on claude.ai (signed in)', 'الأونلاين بيشتغل لما اللعبة تكون مفتوحة على claude.ai وإنت عامل تسجيل دخول'), 4); return false; }
@@ -62,6 +62,10 @@ async function enter(code, host, roomName) {
   net.room.on('start', (m) => { const d = m.data || {}; if (!Array.isArray(d.roster) || !d.roster.includes(net.myPeer)) return; net.view = null; $('ov').hidden = true; net.hooks.start?.({ mode: String(d.mode), seed: d.seed | 0, roster: d.roster.map(String), who: d.who && typeof d.who === 'object' ? d.who : null }); });
   net.room.on('back', () => { net.hooks.back?.(); });
   net.room.on('sv', (m) => { if (!m.sameTab) net.hooks.sv?.(m.data); });
+  net.lag = {}; // one-way delay in seconds, per peer
+  net.room.on('pi', (m) => { if (m.sameTab) return; const d = m.data || {}; if (d.to === net.myPeer) net.room.emit('po', { to: m.peer, t: d.t }).catch(() => {}); });
+  net.room.on('po', (m) => { const d = m.data || {}; if (d.to !== net.myPeer || typeof d.t !== 'number') return; const rtt = (performance.now() - d.t) / 1000; if (rtt < 0 || rtt > 3) return; const old = net.lag[m.peer]; net.lag[m.peer] = old == null ? rtt / 2 : old * 0.7 + (rtt / 2) * 0.3; });
+  clearInterval(net.pingIv); net.pingIv = setInterval(() => { if (!net.room) return clearInterval(net.pingIv); for (const p of members()) if (!p.sameTab) net.room.emit('pi', { to: p.peer, t: performance.now() }).catch(() => {}); }, 2000);
   await net.room.presence({ n: save.name || 'Bolt', eq: { ...save.equip }, host: host || null, nm: host ? roomName : null, st: 'lobby' });
   return true;
 }
