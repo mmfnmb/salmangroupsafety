@@ -1,6 +1,6 @@
 // Three more party modes: Crown Hill, Hide & Seek, Sumo Ring.
 // They register themselves into MODES / MODE_LIST when this module loads (like party.js and party2.js).
-import { THREE, G, V, PI, rand, pick, clamp, world, place, fx, sfx, toast, M } from './core.js';
+import { THREE, G, V, PI, rand, pick, clamp, world, place, fx, sfx, toast, M, canvas, camera } from './core.js';
 import { t } from './i18n.js';
 import { Level } from './level.js';
 import { MODES, MODE_LIST } from './modes.js';
@@ -85,7 +85,7 @@ const HIDE_TIME = 210, HIDE_COUNT = 20;
 const PROPS = [['Bush', 1.3, '🌿', t('a bush')], ['Rock_1', 1.2, '🪨', t('a rock')], ['Rock_2', 1.1, '🪨', t('a rock')], ['Plant_Large', 1.7, '🌱', t('a plant')], ['Cube_Crate', 1.2, '📦', t('a crate')]];
 const hide = {
   id: 'hide', name: t('Hide & Seek'), short: t('Hide'), kind: 'survival', icon: 'target', noPush: true,
-  desc: t('Hiders: stand still to turn into a bush, a rock or a crate! Seekers: bonk props with the hammer (push button) to find them. A real prop makes you dizzy'), weapons: t('Cartoon hammer'),
+  desc: t('Hiders: tap a bush, a rock or a crate to turn into it (or just stand still)! Seekers: bonk props with the hammer (push button) to find them. A real prop makes you dizzy'), weapons: t('Cartoon hammer'),
   build() {
     const L = new Level({ killY: -10 }); G.level = L;
     const H = 30; this.H = H; L.floor(-H, H, H, -H); L.fence(-H, H, H, H); L.fence(-H, -H, H, -H); L.fence(-H, H, -H, -H); L.fence(H, H, H, -H);
@@ -95,7 +95,7 @@ const hide = {
     for (let k = 0, tries = 0; k < 80 && tries < 900; tries++) {
       const x = rand(-H + 2, H - 2), z = rand(-H + 2, H - 2); if (!free(x, z, 2.2)) continue; used.push([x, z]);
       const [name, h] = PROPS[k % PROPS.length], o = placeH(name, x, 0, z, h * rand(0.9, 1.1), rand(0, 6), L.root), s = sizeOf(o);
-      L.box(x, s.y * 0.45, z, Math.max(0.35, s.x * 0.36), s.y * 0.45, Math.max(0.35, s.z * 0.36)); this.props.push({ x, z, name, o }); k++;
+      L.box(x, s.y * 0.45, z, Math.max(0.35, s.x * 0.36), s.y * 0.45, Math.max(0.35, s.z * 0.36)); this.props.push({ x, z, name, o, h: s.y }); k++;
     }
     for (let k = 0, tries = 0; k < 14 && tries < 300; tries++) { const x = rand(-H + 4, H - 4), z = rand(-H + 4, H - 4); if (!free(x, z, 5)) continue; used.push([x, z]); L.model(pick(['Tree', 'Tree_Fruit']), x, 0, z, rand(1.4, 1.9), rand(0, 6)); k++; }
     // low brick walls make corners to hide in
@@ -122,7 +122,22 @@ const hide = {
       else { const [name, h, emo, nm] = pick(PROPS); r.prop = { name, h, emo, nm }; r.still = 0; r.disg = false; }
     }
     if (me?.seeker) { toast(t('You are a SEEKER! Wait, then bonk props with the hammer (push button)'), 4); this.eyes(true); }
-    else if (me) toast(t('You are {p}! Run and hide, then stand still to turn into it', { p: me.prop.emo + ' ' + me.prop.nm }), 4.5);
+    else if (me) toast(t('Tap any bush, rock, plant or crate to turn into it! Or stand still to become {p}', { p: me.prop.emo + ' ' + me.prop.nm }), 5);
+    // tap (or click) a prop to turn into that very thing
+    if (!this.tapOn) {
+      this.tapOn = true; const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(); let down = null;
+      this.onDown = (e) => { down = { x: e.clientX, y: e.clientY, t: performance.now() }; };
+      this.onUp = (e) => {
+        if (!down || performance.now() - down.t > 450 || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 14) { down = null; return; } down = null;
+        const me = G.player; if (!me?.hider || me.out || G.modeObj !== this) return;
+        const r = canvas.getBoundingClientRect(); ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); ray.setFromCamera(ndc, camera);
+        const hit = ray.intersectObjects(this.props.map((q) => q.o), true)[0]; if (!hit) return;
+        let o = hit.object; while (o.parent && !this.props.some((q) => q.o === o)) o = o.parent; const q = this.props.find((x) => x.o === o); if (!q) return;
+        if (Math.hypot(q.x - me.pos.x, q.z - me.pos.z) > 16) { toast(t('Get closer to it!'), 1.2); return; }
+        this.become(me, q); this.tapT = performance.now();
+      };
+      canvas.addEventListener('pointerdown', this.onDown); canvas.addEventListener('pointerup', this.onUp);
+    }
   },
   eyes(on) {
     let el = document.getElementById('hideEyes');
@@ -139,6 +154,21 @@ const hide = {
       o.visible = true; o.position.set(r.pos.x, r.pos.y - 0.02, r.pos.z); r.model.visible = false; r.model.userData.invisible = true;
       fx.burst(V(r.pos.x, r.pos.y + 0.8, r.pos.z), 0x9dffb0, 10, 3); if (r.isPlayer || r.isPlayer2) sfx.pickup();
     } else { const o = this.fake.get(r); if (o) o.visible = false; r.model.visible = true; r.model.userData.invisible = false; fx.burst(V(r.pos.x, r.pos.y + 0.8, r.pos.z), 0xffffff, 6, 3); }
+  },
+  // turn into this prop right now (the same kind and size as the one you picked)
+  become(r, q) {
+    const P = PROPS.find((x) => x[0] === q.name) || PROPS[0];
+    r.prop = { name: q.name, h: q.h || P[1], emo: P[2], nm: P[3] };
+    const old = this.fake.get(r); if (old) { old.removeFromParent(); this.fake.delete(r); } r.disg = false;
+    this.disguise(r, true); r.still = 1; r.picked = true;
+    fx.burst(V(q.x, (q.h || 1) * 0.6, q.z), 0x9dffb0, 8, 3);
+    if (r.isPlayer || r.isPlayer2) toast(t('You are {p}! Moving slowly keeps you hidden', { p: P[2] + ' ' + P[3] }), 2);
+  },
+  // the hit button as a hider: turn into the prop closest to you
+  onFire(r) {
+    if (!r.hider || r.out || (r.isPlayer && performance.now() - (this.tapT || 0) < 600)) return; // a click that already picked a prop
+    let best = null, bd = 4; for (const q of this.props) { const d = Math.hypot(q.x - r.pos.x, q.z - r.pos.z); if (d < bd) { bd = d; best = q; } }
+    if (best) this.become(r, best); else if (r.isPlayer || r.isPlayer2) toast(t('Go next to a bush, a rock or a crate, then tap it'), 1.6);
   },
   caught(h, by) {
     if (h.out) return; this.disguise(h, false); const o = this.fake.get(h); if (o) o.removeFromParent(); this.fake.delete(h);
@@ -164,7 +194,7 @@ const hide = {
       if (!r.hider || r.out) continue; const v = r.body.velocity, sp = Math.hypot(v.x, v.z);
       if (sp < 0.5 && r.grounded) r.still += dt; else r.still = 0;
       if (!r.disg && r.still > 0.7) this.disguise(r, true);
-      else if (r.disg && sp > 1.4) this.disguise(r, false);
+      else if (r.disg && (r.picked ? sp > 5 || !r.grounded && v.y > 2 : sp > 1.4)) this.disguise(r, false); // a prop you picked can creep along; running or jumping shows you
       if (r.disg) { const o = this.fake.get(r); if (o) o.position.set(r.pos.x, r.pos.y - 0.02, r.pos.z); }
     }
     if (this.phase !== 'seek') return;
@@ -220,7 +250,7 @@ const hide = {
     if (Math.hypot(ai.spot.x - p.x, ai.spot.z - p.z) < 0.6) return { x: p.x, z: p.z, stop: true };
     return { x: ai.spot.x, z: ai.spot.z, near: 0.3 };
   },
-  cleanup() { this.eyes(false); this.fake.clear?.(); },
+  cleanup() { this.eyes(false); this.fake.clear?.(); if (this.tapOn) { canvas.removeEventListener('pointerdown', this.onDown); canvas.removeEventListener('pointerup', this.onUp); this.tapOn = false; } },
 };
 
 // ======================================================================= SUMO RING
