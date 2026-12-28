@@ -1,0 +1,19 @@
+{
+  "name": "bolt-dash-app",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Bolt Dash for Android (Capacitor wrapper around the web game)",
+  "scripts": {
+    "www": "node make-www.mjs",
+    "sync": "node make-www.mjs && npx cap sync android",
+    "open": "npx cap open android"
+  },
+  "dependencies": {
+    "@capacitor/android": "9.2.1",
+    "@capacitor/app": "9.0.3",
+    "@capacitor/core": "9.2.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "9.2.1"
+  }
+}

@@ -68,7 +68,7 @@ export const feel = {
   mine: (...rs) => rs.some(isMine),
   // a hit: a tiny freeze (only when it is you hitting or getting hit), a shake, a buzz, a flash, and sometimes a comic word
   hit(pos, power = 0.5, mine = true, word = true) {
-    if (mine) { G.hitStop = Math.max(G.hitStop || 0, 0.03 + 0.05 * power); G.shake = Math.max(G.shake || 0, 0.1 + 0.28 * power); this.buzz(10 + 28 * power); }
+    if (mine) { if (power >= 0.6) G.hitStop = Math.max(G.hitStop || 0, 0.012 + 0.03 * power); G.shake = Math.max(G.shake || 0, 0.1 + 0.28 * power); this.buzz(10 + 28 * power); }
     if (!pos || (!mine && camera.position.distanceToSquared(pos) > 30 * 30)) return;
     sprite('flare', pos, 0xffffff, 1.2 + power * 1.4, 0.14, { grow: 1.8 });
     sprite('burst', pos, 0xffe14a, 0.9 + power * 1.3, 0.2, { grow: 2, spin: 3 });

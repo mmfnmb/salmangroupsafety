@@ -34,11 +34,11 @@ export const save = {
   owned: store.get('owned', ['skin-blue', 'bat-golf']), equip: store.get('equip', { skin: 'skin-blue', bat: 'bat-golf' }),
   xp: store.get('xp', 0), gift: store.get('gift', false), daily: store.get('daily', null), maps: store.get('maps', null),
   name: store.get('name', 'Bolt'), buzz: store.get('buzz', true), stats: store.get('stats', { games: 0, rounds: 0, qual: 0, crowns: 0, earned: 0 }),
-  season: store.get('season', []), dailyRew: store.get('dailyRew', { day: '', streak: 0 }), sens: store.get('sens', 1), card: store.get('card', { pac: 50, sho: 50, pas: 50, ctl: 50 }), shadows: store.get('shadows', true), quality: store.get('quality', null), fps: store.get('fps', 60), music: store.get('music', true), tod: store.get('tod', 'day'),
+  season: store.get('season', []), dailyRew: store.get('dailyRew', { day: '', streak: 0 }), sens: store.get('sens', 1), card: store.get('card', { pac: 50, sho: 50, pas: 50, ctl: 50 }), shadows: store.get('shadows', true), quality: store.get('quality', null), fpsCap: store.get('fpsCap', 0), music: store.get('music', true), tod: store.get('tod', 'day'),
 };
 if (!save.owned.includes('bat-golf')) save.owned.push('bat-golf');
 if (!save.equip.bat) save.equip.bat = 'bat-golf';
-export const persist = () => { for (const k of ['coins', 'wins', 'owned', 'equip', 'xp', 'gift', 'daily', 'maps', 'muted', 'name', 'stats', 'season', 'dailyRew', 'sens', 'shadows', 'quality', 'fps', 'tod', 'music', 'card', 'buzz']) store.set(k, save[k]); };
+export const persist = () => { for (const k of ['coins', 'wins', 'owned', 'equip', 'xp', 'gift', 'daily', 'maps', 'muted', 'name', 'stats', 'season', 'dailyRew', 'sens', 'shadows', 'quality', 'fpsCap', 'tod', 'music', 'card', 'buzz']) store.set(k, save[k]); };
 
 // ---------------------------------------------------------------- audio (synth)
 export const sfx = (() => {
@@ -303,10 +303,10 @@ export function randomTime() {
 }
 function stepTime(dt) { if (tod.p < 1 && !G.paused) { tod.p = Math.min(1, tod.p + dt / tod.secs); setPreset(tod.a, tod.b, tod.p * tod.p * (3 - 2 * tod.p)); } }
 
-const AR = { t: performance.now(), n: 0, slow: 0, fast: 0, pr: 0, noBloom: false };
+const AR = { t: performance.now(), n: 0, slow: 0, fast: 0, pr: 0, noBloom: false, last: 0, hitch: false };
 export function applyQuality() {
   const q = QUALITY[save.quality] || QUALITY.med;
-  renderer.setPixelRatio(Math.min(devicePixelRatio, q.pr)); AR.pr = 0; AR.noBloom = false;
+  renderer.setPixelRatio(Math.min(devicePixelRatio, q.pr)); AR.pr = 0; AR.noBloom = false; AR.slow = AR.fast = 0;
   renderer.shadowMap.enabled = q.shadow > 0; sun.castShadow = q.shadow > 0;
   if (q.shadow) { sun.shadow.mapSize.set(q.shadow, q.shadow); sun.shadow.map?.dispose(); sun.shadow.map = null; }
   motes.visible = q.extras;
@@ -339,14 +339,18 @@ export function renderSplit(dt = 0, n = 2) {
   camera.aspect = w / h; camera.fov = vertical ? 74 : 62; camera.updateProjectionMatrix();
 }
 export const autoResState = AR;
+// keeps the game smooth on slow devices: first the glow effect is turned off, then the picture is drawn a little smaller,
+// but never below one pixel per screen pixel (so it never looks blocky). Seconds with a long stall in them (a model pack
+// being unpacked, the tab coming back) are not counted, and it goes back up as soon as the device keeps up again.
+export function autoResReset() { AR.t = performance.now(); AR.n = 0; AR.slow = 0; AR.fast = 0; AR.hitch = false; }
 function autoRes() {
-  if (AR.off) return; const now = performance.now(); AR.n++; if (now - AR.t < 1000) return;
-  const fps = AR.n * 1000 / (now - AR.t); AR.t = now; AR.n = 0; if (document.hidden) return;
-  const q = QUALITY[save.quality] || QUALITY.med, max = Math.min(devicePixelRatio, q.pr), want = save.fps ? save.fps * 0.85 : 45;
+  if (AR.off) return; const now = performance.now(); if (AR.last && now - AR.last > 160) AR.hitch = true; AR.last = now; AR.n++; if (now - AR.t < 1000) return;
+  const fps = AR.n * 1000 / (now - AR.t), hitch = AR.hitch || BD.loading > 0; AR.t = now; AR.n = 0; AR.hitch = false; if (document.hidden || hitch) return;
+  const q = QUALITY[save.quality] || QUALITY.med, max = Math.min(devicePixelRatio, q.pr), floor = Math.min(max, Math.max(1, devicePixelRatio * 0.5)), want = save.fpsCap ? save.fpsCap * 0.8 : 42;
   if (!AR.pr) AR.pr = renderer.getPixelRatio();
-  if (fps < want) { AR.slow++; AR.fast = 0; } else if (fps > want + 12) { AR.fast++; AR.slow = 0; } else { AR.slow = 0; AR.fast = 0; }
-  if (AR.slow >= 2) { AR.slow = 0; if (AR.pr > 0.75) { AR.pr = Math.max(0.75, AR.pr - 0.2); renderer.setPixelRatio(AR.pr); resize(); } else AR.noBloom = true; }
-  else if (AR.fast >= 5) { AR.fast = 0; if (AR.noBloom) AR.noBloom = false; else if (AR.pr < max) { AR.pr = Math.min(max, AR.pr + 0.15); renderer.setPixelRatio(AR.pr); resize(); } }
+  if (fps < want) { AR.slow++; AR.fast = 0; } else if (fps > want + 8) { AR.fast++; AR.slow = 0; } else { AR.slow = 0; AR.fast = 0; }
+  if (AR.slow >= 3) { AR.slow = 0; if (!AR.noBloom && q.bloom) AR.noBloom = true; else if (AR.pr > floor + 0.01) { AR.pr = Math.max(floor, AR.pr - 0.25); renderer.setPixelRatio(AR.pr); resize(); } }
+  else if (AR.fast >= 3) { AR.fast = 0; if (AR.pr < max - 0.01) { AR.pr = Math.min(max, AR.pr + 0.25); renderer.setPixelRatio(AR.pr); resize(); } else if (AR.noBloom) AR.noBloom = false; }
 }
 export function renderScene(dt = 0) {
   stepTime(dt); skyU.time.value += dt; seaU.time.value += dt * (G.paused ? 0 : 1); meteors.userData.step(dt, camera.position); autoRes();

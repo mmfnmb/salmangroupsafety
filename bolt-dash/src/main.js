@@ -562,7 +562,7 @@ async function openOv(kind) {
     T.textContent = t('Settings');
     const seg = (id, opts, cur) => `<div class="seg" id="${id}">${opts.map(([v, n]) => `<button data-v="${v}" aria-pressed="${String(v) === String(cur)}">${n}</button>`).join('')}</div>`;
     B.innerHTML = `<b>${t('Graphics')}</b>${seg('sQ', [['low', t('Light')], ['med', t('Medium')], ['high', t('Fantasy')]], save.quality)}
-      <b>${t('Frame rate')}</b>${seg('sF', [[30, '30'], [60, '60'], [0, t('No limit')]], save.fps)}
+      <b>${t('Frame rate')}</b>${seg('sF', [[30, '30'], [60, '60'], [0, t('No limit')]], save.fpsCap)}
       <b>${t('Sound')}</b>${seg('sS', [['on', t('On')], ['off', t('Off')]], save.muted ? 'off' : 'on')}
       <b>${t('Music')}</b>${seg('sM', [['on', t('On')], ['off', t('Off')]], save.music === false ? 'off' : 'on')}
       <b>${t('Announcer')}</b>${seg('sA', [['on', t('On')], ['off', t('Off')]], save.announcer !== false ? 'on' : 'off')}
@@ -572,7 +572,7 @@ async function openOv(kind) {
       <b>${t('Language')}</b><select id="sLang">${LANGS.filter(([c]) => c === 'en' || (globalThis.__BD_LANG?.langs || {})[c]).map(([c, n]) => `<option value="${c}" ${c === LANG ? 'selected' : ''}>${n}</option>`).join('')}</select>
     <button class="btn alt" id="sIntro">${t('Watch the intro film again')}</button>`;
     const bind = (id, fn) => $(id).addEventListener('click', (e) => { const b = e.target.closest('[data-v]'); if (!b) return; fn(b.dataset.v); persist2(); sfx.click(); openOv('settings'); });
-    bind('sQ', (v) => { save.quality = v; applyQuality(); }); bind('sF', (v) => { save.fps = parseInt(v, 10) || 0; }); bind('sS', (v) => { save.muted = v === 'off'; sfx.musicRefresh(); }); bind('sM', (v) => { save.music = v === 'on'; sfx.musicRefresh(); }); bind('sC', (v) => { save.sens = parseFloat(v); }); bind('sV', (v) => { save.buzz = v === 'on'; if (save.buzz) feel.buzz(60); }); bind('sA', (v) => { ann.set(v === 'on'); if (v === 'on') ann.say('quip', {}, 3); });
+    bind('sQ', (v) => { save.quality = v; applyQuality(); }); bind('sF', (v) => { save.fpsCap = parseInt(v, 10) || 0; nextFrameT = 0; }); bind('sS', (v) => { save.muted = v === 'off'; sfx.musicRefresh(); }); bind('sM', (v) => { save.music = v === 'on'; sfx.musicRefresh(); }); bind('sC', (v) => { save.sens = parseFloat(v); }); bind('sV', (v) => { save.buzz = v === 'on'; if (save.buzz) feel.buzz(60); }); bind('sA', (v) => { ann.set(v === 'on'); if (v === 'on') ann.say('quip', {}, 3); });
     $('sAT').addEventListener('click', () => { if (!ann.on) ann.set(true); ann.test(); setTimeout(showVoice, 2500); });
     const showVoice = () => ann.status().then((st) => { const el = $('sAS'); if (!el) return; el.textContent = { claude: t('Voice: Claude'), recorded: t('Voice: recorded commentators'), live: t('Voice: live AI voice on this device'), device: t('Voice: this device'), 'device-nolang': t('This device has no voice for this language'), off: t('Reading aloud is turned off for this game in its Permissions menu'), none: t('This device can\'t speak: captions only') }[st.kind] + (st.err && st.kind === 'claude' ? ' (' + st.err + ')' : ''); });
     showVoice();
@@ -1533,13 +1533,15 @@ function updateCine(dt) {
   for (const h of cineRay.intersectObjects(scene.children, true)) { let o = h.object; if (r.root === o || r.model === o) continue; let top = o; while (top.parent && top.parent !== scene && top.parent !== G.level?.root) top = top.parent; if (top === r.root || top.visible === false || c.own?.includes(top)) continue; top.visible = false; (c.hid ||= []).push(top); }
   if (c.t >= c.dur) { flow.cine = null; $('cine').hidden = true; for (const o of c.hid || []) o.visible = true; for (const o of c.own || []) if (!c.keepOwn?.includes(o)) o.removeFromParent(); r.model.position.y = 0; if (c.ry != null) r.model.rotation.y = c.ry; c.done(); }
 }
-let lastFrameT = 0;
+let nextFrameT = 0;
 function frame(now = performance.now()) {
   requestAnimationFrame(frame);
-  if (save.fps && now - lastFrameT < 1000 / save.fps - 2) return; lastFrameT = now; // frame-rate cap from the settings (0 = no limit)
+  // frame-rate cap from the settings (0 = the screen's own rate). It keeps an even average on 90 and 120 Hz screens
+  // (the old way dropped a 90 Hz phone to 45 frames a second)
+  if (save.fpsCap) { const iv = 1000 / save.fpsCap; if (now < nextFrameT - 1.5) return; nextFrameT = Math.max(nextFrameT + iv, now - iv * 0.5); }
   const rdt = Math.min(clock.getDelta(), 1 / 20);
   // hit-stop: the game nearly freezes for a blink when you land a hit (the camera keeps moving)
-  let dt = rdt; if (G.hitStop > 0) { G.hitStop -= rdt; dt = rdt * 0.06; }
+  let dt = rdt; if (G.hitStop > 0) { G.hitStop -= rdt; dt = rdt * 0.2; }
   if (flow.state !== 'menu' && camera.view?.enabled) { camera.clearViewOffset(); lobbyOff.x = lobbyOff.y = 0; }
   if (flow.state === 'menu') { updateLobby(dt); lobbyCam(dt); }
   else if (flow.state === 'ceremony') updateCeremony(dt);
