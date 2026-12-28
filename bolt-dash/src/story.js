@@ -6,7 +6,7 @@
 // both in separate packs (world/*.pack.txt) that load only when you start the story.
 import { THREE, CANNON, M, G, V, PI, rand, pick, clamp, damp, $, scene, sfx, fx, toast, save, persist, place, instanced, puffs, confetti, hemi, sun, applyTime, TIMES, world, matGround, G_STATIC, G_RUNNER, G_BALL, G_PROJ, SkeletonUtils, camera } from './core.js';
 import { storyscape } from './storyscape.js';
-import { floorSlab } from './floorskin.js';
+import { floorSlab, floorBridge } from './floorskin.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { LANG } from './i18n.js';
 import { Level } from './level.js';
@@ -114,6 +114,7 @@ function gooShader(c, reg) {
           if (gIn > 0.0) { gVein = smoothstep(0.86, 1.0, sin(vGW.x * 1.7 + wob * 1.2) * sin(vGW.z * 1.5 - gT * 0.6)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.025, 0.012, 0.035), gIn * 0.96); }
           gRim = smoothstep(gR - 1.6, gR - 0.2, d) * (1.0 - smoothstep(gR - 0.2, gR + 0.8, d)) * step(gR, 9000.0); }`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = mix(roughnessFactor, 0.55, gIn);')
+      .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n metalnessFactor = mix(metalnessFactor, 0.0, gIn);')
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += vec3(0.9, 0.04, 0.12) * (gVein * gIn * 0.7 + gRim * 1.6);');
   };
   c.customProgramCacheKey = () => 'goo2';
@@ -270,7 +271,7 @@ export const story = {
     // metres per KayKit unit, measured from the 1x1x1 block
     const b = bbox(M['kk/platform_1x1x1_blue'].scene).getSize(V()); st()._ks = 1.6 / b.x; this.u = 1.6;
     this.dark = 1; // how dark the whole world still is (0..1)
-    const ch = CHAPTERS[this.chapter] || CHAPTERS[1]; this.ch = ch; this.skin = null; ch.build.call(this, L);
+    const ch = CHAPTERS[this.chapter] || CHAPTERS[1]; this.ch = ch; this.skin = null; this.bridgeSkin = null; ch.build.call(this, L);
     storyscape(L, CHAPTERS[this.chapter] ? this.chapter : 1); // the world's own look far around it (and rock under every island)
     this.arrow = place('Arrow', 0, -50, 0, 1.05, 0, L.root); { const g = new THREE.Group(); const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.9, 40, 14, 1, true), new THREE.MeshBasicMaterial({ color: 0xffd23f, transparent: true, opacity: 0.18, depthWrite: false, side: THREE.DoubleSide })); beam.position.y = 20;
       const ring = new THREE.Mesh(new THREE.RingGeometry(1.4, 1.75, 6), new THREE.MeshBasicMaterial({ color: 0xffe066, transparent: true, opacity: 0.8, depthWrite: false, side: THREE.DoubleSide })); ring.rotation.x = -PI / 2; ring.position.y = 0.12;
@@ -360,7 +361,7 @@ export const story = {
   island(x0, z0, nx, nz, y, opts = {}) {
     const L = this.L, T = 6 * this.u, list = [[], []];
     for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) list[(i + j) % 2].push({ x: x0 + (i + 0.5) * T, y: y - this.u, z: z0 + (j + 0.5) * T, s: KS() });
-    const cols = opts.colors || ['blue', 'yellow'], reg = opts.region ? regionMats(L, opts.region) : null, skin = opts.skin || this.skin;
+    const cols = opts.colors || ['blue', 'yellow'], reg = opts.region ? regionMats(L, opts.region) : null, skin = opts.skin !== undefined ? opts.skin : this.skin;
     if (skin) { // the world's own ground (grass, snow, stones, sand, planks, metal)
       const m = floorSlab(skin, x0, z0, nx * T, nz * T, y, this.u, T); L.root.add(m);
       if (reg) { m.material = m.material.map((x) => darkMat(reg, x)); (reg.objs ||= []).push(m); }
@@ -373,8 +374,9 @@ export const story = {
   bridge(xa, za, xb, zb, y, opts = {}) {
     const L = this.L, len = Math.hypot(xb - xa, zb - za), a = Math.atan2(xb - xa, zb - za), step = 6 * this.u * 0.98, n = Math.max(1, Math.round(len / step));
     const list = []; for (let i = 0; i < n; i++) { const k = (i + 0.5) / n; list.push({ x: xa + (xb - xa) * k, y: y - this.u * 0.5, z: za + (zb - za) * k, ry: a + PI / 2, s: KS() }); } // the plank's long side runs along the bridge // the planks are half a unit thick: their top is exactly where you walk
-    const reg = opts.region ? regionMats(L, opts.region) : null;
-    const { group, meshes } = instanced(opts.model || 'kk/floor_wood_2x6', list, L.root); if (reg) { for (const m of meshes) m.material = darkMat(reg, m.material); (reg.objs ||= []).push(group); }
+    const reg = opts.region ? regionMats(L, opts.region) : null, bs = !opts.model && this.bridgeSkin;
+    if (bs) { const m = floorBridge(bs, xa, za, xb, zb, y, (opts.w || 2) * this.u * 1.1, this.u * 0.5, 6 * this.u); L.root.add(m); if (reg) { m.material = m.material.map((x) => darkMat(reg, x)); (reg.objs ||= []).push(m); } }
+    else { const { group, meshes } = instanced(opts.model || 'kk/floor_wood_2x6', list, L.root); if (reg) { for (const m of meshes) m.material = darkMat(reg, m.material); (reg.objs ||= []).push(group); } }
     const w = (opts.w || 2) * this.u / 2, b = L.box((xa + xb) / 2, y - this.u * 0.15, (za + zb) / 2, w, this.u * 0.15, len / 2, { ry: a });
     return b;
   },
@@ -1145,7 +1147,7 @@ function themed(cfg) {
     spawn() { return { x: 0, y: 0, z: 3 * 9.6, facing: PI }; },
     missions: cfg.missions,
     build(L) {
-      const T = 6 * this.u; this.T = T; this.cfg = cfg; const C = cfg.colors; this.skin = cfg.floor || null;
+      const T = 6 * this.u; this.T = T; this.cfg = cfg; const C = cfg.colors; this.skin = cfg.floor || null; this.bridgeSkin = cfg.bridge || null;
       if (cfg.sky) { TIMES['sky' + cfg.n] = { ...TIMES.storyNight, ...cfg.sky }; applyTime('sky' + cfg.n); }
       this.island(-3.5 * T, -3.5 * T, 7, 7, 0, { region: 'hub', colors: C });
       this.island(-T, 3.5 * T, 2, 1, 0, { colors: C });
@@ -1239,10 +1241,10 @@ function fakeKing(name, gift, thanks) {
 const MINI = (model, name, lines, thanks, hp = 6) => ({ model, name, lines, thanks, hp });
 // Ice Land
 CHAPTERS[3] = themed({
-  n: 3, title: S('Chapter 3: Ice Land', 'الفصل 3: أرض الجليد'), colors: ['blue', 'blue'], floor: 'snow', bossR: 15, blobs: ['k/pet-Birb', 'k/pet-Pigeon', 'k/pet-Dog', 'k/pet-GreenBlob'],
+  n: 3, title: S('Chapter 3: Ice Land', 'الفصل 3: أرض الجليد'), colors: ['blue', 'blue'], floor: 'snow', bridge: 'ice', bossR: 15, blobs: ['k/pet-Birb', 'k/pet-Pigeon', 'k/pet-Dog', 'k/pet-GreenBlob'],
   sky: { top: 0x020a1a, mid: 0x0a2a4a, hor: 0x2a8ab0, low: 0x082040, fog: 0x0c2a40, rc: 0x7af0ff, aur: 2.4 }, props: ['Tree', 'Tree', 'Rock_1', 'Rock_2', 'Bush', 'k/block-snow-low-hexagon'],
-  regions: [{ id: 'caves', a: -1.0, r: 13, crystals: 5, blobs: 6 }, { id: 'peak', a: 1.0, r: 13, tower: 18, blobs: 3 }, { id: 'lake', a: 1.95, r: 13, lost: 4, blobs: 4, crack: true }, { id: 'den', a: -1.95, r: 13, blobs: 3, mini: MINI('Bunny', S('Snow Bunny', 'أرنب التلج'), [[S('Snow Bunny', 'أرنب التلج'), S('Hop hop! My snow, my rules!', 'هوب هوب! تلجي، قواعدي!')]], S('Hop... I feel warm again. Thank you!', 'هوب... حاسس بالدفا تاني. شكرًا!')) },
-    { id: 'village', a: 2.75, r: 13, blobs: 8 }, { id: 'slide', a: -2.75, r: 13, hoops: 8, blobs: 2 }],
+  regions: [{ id: 'caves', a: -1.0, r: 13, crystals: 5, blobs: 6 }, { id: 'peak', a: 1.0, r: 13, tower: 18, blobs: 3 }, { id: 'lake', a: 1.95, r: 13, lost: 4, blobs: 4, crack: true, floor: 'ice' }, { id: 'den', a: -1.95, r: 13, blobs: 3, mini: MINI('Bunny', S('Snow Bunny', 'أرنب التلج'), [[S('Snow Bunny', 'أرنب التلج'), S('Hop hop! My snow, my rules!', 'هوب هوب! تلجي، قواعدي!')]], S('Hop... I feel warm again. Thank you!', 'هوب... حاسس بالدفا تاني. شكرًا!')) },
+    { id: 'village', a: 2.75, r: 13, blobs: 8 }, { id: 'slide', a: -2.75, r: 13, hoops: 8, blobs: 2, floor: 'ice' }],
   missions: [RM('caves', 'crystals', S('The frozen caves', 'الكهوف المتجمدة'), S('Break the dark crystals in the caves.', 'اكسر بلّورات الظلام في الكهوف.')),
     RM('peak', 'star', S('Snow Peak', 'قمة التلج'), S('Climb the icy blocks to the star.', 'اطلع المكعبات المتلّجة لحد النجمة.')),
     RM('lake', 'lost', S('Lost on the lake', 'تايهين على البحيرة'), S('The lake is slippery and the bridge cracks! Find the 4 lost spirits.', 'البحيرة بتزحلق والكوبري بيتكسر! لاقي الأرواح الأربعة التايهة.')),
@@ -1261,7 +1263,7 @@ CHAPTERS[3] = themed({
 CHAPTERS[4] = themed({
   n: 4, title: S('Chapter 4: The Castle', 'الفصل 4: القلعة'), colors: ['red', 'yellow'], floor: 'stone', bossR: 15, blobs: ['k/pet-Cat', 'k/pet-Dog', 'k/pet-Cactoro', 'k/pet-PinkBlob'],
   sky: { top: 0x12030e, mid: 0x3a0a30, hor: 0xb04a6a, low: 0x2a0820, fog: 0x2a0a22, rc: 0xffc04a, aur: 1.8 }, props: ['k/bannerTowerRed', 'k/bannerTowerGreen', 'Rock_1', 'Tree', 'kk/pillar_2x2x4', 'kk/barrier_2x1x2_red'],
-  regions: [{ id: 'walls', a: -1.0, r: 13, crystals: 5, blobs: 6 }, { id: 'keep', a: 1.0, r: 13, tower: 20, blobs: 3 }, { id: 'yard', a: 1.95, r: 13, blobs: 9, extra(L, P) { for (let k = 0; k < 3; k++) L.cannon(P.x - P.w / 2 + 4, P.z - P.d / 3 + k * P.d / 3, P.y, 1, 0, 2.6, k * 0.8, 15); } },
+  regions: [{ id: 'walls', a: -1.0, r: 13, crystals: 5, blobs: 6 }, { id: 'keep', a: 1.0, r: 13, tower: 20, blobs: 3 }, { id: 'yard', a: 1.95, r: 13, blobs: 9, floor: 'grass', extra(L, P) { for (let k = 0; k < 3; k++) L.cannon(P.x - P.w / 2 + 4, P.z - P.d / 3 + k * P.d / 3, P.y, 1, 0, 2.6, k * 0.8, 15); } },
     { id: 'dungeon', a: -1.95, r: 13, blobs: 3, mini: MINI('Ninja', S('Shadow Knight', 'فارس الظل'), [[S('Shadow Knight', 'فارس الظل'), S('...You shall not pass.', '...مش هتعدّي.')]], S('...I was lost in the dark. Thank you.', '...كنت تايه في الظلام. شكرًا.')) },
     { id: 'gate', a: 2.75, r: 13, lost: 4, blobs: 3, extra(L, P) { for (let k = 0; k < 3; k++) L.mover(P.x + (k - 1) * 9, P.y + 2, P.z, { axis: 'y', amp: 2.2, sp: 0.8 + k * 0.2 }); } }, { id: 'moat', a: -2.75, r: 13, hoops: 8, blobs: 2 }],
   missions: [RM('walls', 'crystals', S('Dark walls', 'الأسوار المظلمة'), S('Break the dark crystals on the walls.', 'اكسر بلّورات الظلام على الأسوار.')),
@@ -1296,7 +1298,7 @@ CHAPTERS[5] = themed({
 });
 // Space Station
 CHAPTERS[6] = themed({
-  n: 6, title: S('Chapter 6: Space Station', 'الفصل 6: محطة الفضاء'), colors: ['blue', 'yellow'], floor: 'metal', bossR: 15, blobs: ['k/pet-Glub', 'k/pet-Armabee', 'k/pet-GreenBlob', 'k/pet-PinkBlob'],
+  n: 6, title: S('Chapter 6: Space Station', 'الفصل 6: محطة الفضاء'), colors: ['blue', 'yellow'], floor: 'metal', bridge: 'metal', bossR: 15, blobs: ['k/pet-Glub', 'k/pet-Armabee', 'k/pet-GreenBlob', 'k/pet-PinkBlob'],
   sky: { top: 0x000005, mid: 0x0a0630, hor: 0x5a2aa0, low: 0x050220, fog: 0x080420, rc: 0x7ab0ff, aur: 3, stars: 5 }, props: ['kk/pillar_2x2x8', 'kk/pillar_1x1x4', 'kk/structure_A', 'kk/barrier_2x1x2_blue', 'Rock_2'],
   regions: [{ id: 'labs', a: -1.0, r: 13, crystals: 5, blobs: 6 }, { id: 'antenna', a: 1.0, r: 13, tower: 20, blobs: 3 }, { id: 'pods', a: 1.95, r: 13, lost: 5, blobs: 4 },
     { id: 'reactor', a: -1.95, r: 13, blobs: 3, mini: MINI('Dino', S('Space Dino', 'ديناصور الفضاء'), [[S('Space Dino', 'ديناصور الفضاء'), S('RAWR! The reactor is mine!', 'رااور! المفاعل بتاعي!')]], S('Rawr... thanks, tiny astronaut!', 'رااور... شكرًا يا رائد الفضاء الصغير!')) },
@@ -1334,7 +1336,7 @@ CHAPTERS[7] = {
     { id: 'boss', hidden: true, show() { return this.phase === 'final'; }, name: S('The Dark King', 'ملك الظلام'), desc: S('End it. Get the last crystal piece.', 'خلّصها. خد آخر قطعة من البلّورة.'), where() { return this.abyssC; } },
   ],
   build(L) {
-    const T = 6 * this.u; this.T = T; this.phase = 'road'; st().giftsGone = false;
+    const T = 6 * this.u; this.T = T; this.phase = 'road'; st().giftsGone = false; this.skin = 'volcanic';
     // the dark road: north, long and hard
     this.island(-T, -T, 2, 3, 0, { region: 'road', colors: ['red', 'red'] });
     let z = -T; const seg = [];
@@ -1354,7 +1356,7 @@ CHAPTERS[7] = {
     this.beaconLight = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 30, 12, 1, true), new THREE.MeshBasicMaterial({ color: 0x6fb0ff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })); this.beaconLight.position.set(this.beacon.x, 15, this.beacon.z); L.root.add(this.beaconLight);
     // the underworld, far below
     const uy = -70; this.uw = { x: ac.x, y: uy, z: ac.z };
-    this.island(ac.x - 4 * T, ac.z - 4 * T, 8, 8, uy, { region: 'under', colors: ['blue', 'blue'] });
+    this.island(ac.x - 4 * T, ac.z - 4 * T, 8, 8, uy, { region: 'under', colors: ['blue', 'blue'], skin: null });
     for (let k = 0; k < 16; k++) { const o = place('Character', ac.x + rand(-3.5, 3.5) * T, uy, ac.z + rand(-3.5, 3.5) * T, 0.42, rand(0, PI * 2), L.root); dress(o, { skin: 'mon-skel' }); o.rotation.x = -PI / 2; o.position.y = uy + 0.3; }
     this.azmoun = SkeletonUtils.clone(M['mon/Orc_Skull'].scene); this.azmoun.scale.setScalar(2.1); this.azmoun.position.set(ac.x, uy + 1.6, ac.z - 3 * T); L.root.add(this.azmoun);
     this.kk('platform_4x4x1_blue', ac.x, uy, ac.z - 3 * T, 0); this.azMix = new THREE.AnimationMixer(this.azmoun); { const c = M['mon/Orc_Skull'].animations.find((a) => a.name === 'Idle'); if (c) this.azMix.clipAction(c).play(); }

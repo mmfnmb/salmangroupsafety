@@ -33,6 +33,63 @@ function normalFrom(cv, strength) {
   nx.putImageData(out, 0, 0); const t = new THREE.CanvasTexture(ncv); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; return t;
 }
 
+// snow and clear ice (iceAt(i, j) says which tiles are ice)
+function snowy(x, S, iceAt) {
+  const c = S / 2;
+  for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) {
+    const a = i * c, b = j * c, ice = iceAt(i, j), deep = ice && iceAt(0, 0) && (i + j) % 2;
+    if (ice) { // clear blue ice: glossy streaks and white cracks, snow piled in the corners
+      const g = x.createLinearGradient(a, b, a + c, b + c); g.addColorStop(0, deep ? '#8fcdf0' : '#a6dcf6'); g.addColorStop(0.5, deep ? '#78bfe8' : '#8ccdf0'); g.addColorStop(1, deep ? '#8acaf0' : '#a0d6f4'); x.fillStyle = g; x.fillRect(a, b, c, c);
+      x.save(); x.beginPath(); x.rect(a, b, c, c); x.clip();
+      for (let k = 0; k < 7; k++) { const o = rand(-c, c); x.strokeStyle = `rgba(255,255,255,${rand(0.12, 0.3)})`; x.lineWidth = rand(4, 16) * S / 1024; x.beginPath(); x.moveTo(a + o, b + c); x.lineTo(a + o + c, b); x.stroke(); }
+      x.strokeStyle = 'rgba(255,255,255,0.7)'; x.lineWidth = 1.6 * S / 1024;
+      for (let k = 0; k < 5; k++) { let px = a + rand(0.15, 0.85) * c, py = b + rand(0.15, 0.85) * c; x.beginPath(); x.moveTo(px, py); for (let s = 0; s < 4; s++) { px += rand(-40, 40) * S / 1024; py += rand(-40, 40) * S / 1024; x.lineTo(px, py); } x.stroke(); }
+      for (const [cx, cy] of [[a, b], [a + c, b], [a, b + c], [a + c, b + c]]) blob(x, cx, cy, c * (iceAt(0, 0) ? 0.18 : 0.32), 'rgba(250,253,255,0.95)', 'rgba(250,253,255,0)');
+      x.restore();
+    } else { // soft snow with blue shadows
+      x.fillStyle = '#eef6fc'; x.fillRect(a, b, c, c);
+      x.save(); x.beginPath(); x.rect(a, b, c, c); x.clip();
+      for (let k = 0; k < 26; k++) blob(x, a + rand(0, c), b + rand(0, c), rand(30, 90) * S / 1024, k % 3 ? 'rgba(180,210,240,0.28)' : 'rgba(255,255,255,0.8)');
+      for (let k = 0; k < 14; k++) { const px = a + rand(0, c), py = b + rand(0, c); x.strokeStyle = 'rgba(150,190,230,0.35)'; x.lineWidth = 3 * S / 1024; x.beginPath(); x.ellipse(px, py, rand(14, 30) * S / 1024, rand(5, 10) * S / 1024, rand(0, 3), 0, Math.PI); x.stroke(); }
+      x.restore();
+    }
+    for (let k = 0; k < 90; k++) { x.fillStyle = pick(['rgba(255,255,255,0.95)', 'rgba(190,240,255,0.9)']); x.fillRect(a + rand(0, c), b + rand(0, c), 2 * S / 1024, 2 * S / 1024); }
+    bevel(x, a, b, c, 0.55);
+  }
+}
+// black volcanic rock in big flat stones, with glowing lava in the cracks between them (glow = the glow picture)
+const CRACKS = [], STONES = [];
+function volcanic(x, S, glow) {
+  const c = S / 2;
+  if (!glow) { CRACKS.length = 0; STONES.length = 0; x.fillStyle = '#5a1206'; x.fillRect(0, 0, S, S); }
+  else { x.fillStyle = '#000'; x.fillRect(0, 0, S, S); }
+  if (!glow) for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) {
+    // each tile: 3 x 3 stones with wobbly edges
+    const n = 3, s = c / n;
+    for (let u = 0; u < n; u++) for (let v = 0; v < n; v++) {
+      const a = i * c + u * s, b = j * c + v * s, m = s * 0.07, pts = [];
+      // the corners pulled in a bit and the middles of the sides jiggled, so neighbours nearly touch
+      for (const [px, py, k] of [[0, 0, 1], [0.5, 0, 0], [1, 0, 1], [1, 0.5, 0], [1, 1, 1], [0.5, 1, 0], [0, 1, 1], [0, 0.5, 0]]) { const inn = (k ? 0.07 : 0.028) + rand(-0.015, 0.02); pts.push([a + s * (px + (0.5 - px) * inn * 2 + (k ? 0 : rand(-0.06, 0.06) * (px === 0.5))), b + s * (py + (0.5 - py) * inn * 2 + (k ? 0 : rand(-0.06, 0.06) * (py === 0.5)))]); }
+      STONES.push({ pts, cx: a + s / 2, cy: b + s / 2 });
+      x.beginPath(); pts.forEach(([px, py], k) => (k ? x.lineTo(px, py) : x.moveTo(px, py))); x.closePath();
+      x.fillStyle = pick(['#3a3036', '#332a30', '#40363c', '#2e262c', (i + j) % 2 ? '#3c2a2a' : '#34303a']); x.fill();
+      const g = x.createLinearGradient(a, b, a + s, b + s); g.addColorStop(0, 'rgba(255,255,255,0.16)'); g.addColorStop(0.5, 'rgba(255,255,255,0)'); g.addColorStop(1, 'rgba(0,0,0,0.35)'); x.fillStyle = g; x.fill();
+      for (let k = 0; k < 5; k++) blob(x, a + rand(0.2, 0.8) * s, b + rand(0.2, 0.8) * s, s * rand(0.1, 0.2), k % 2 ? 'rgba(0,0,0,0.18)' : 'rgba(255,255,255,0.06)');
+      if (Math.random() < 0.35) { let px = a + rand(0.3, 0.7) * s, py = b + rand(0.3, 0.7) * s; const cr = [[px, py]]; for (let k = 0; k < 3; k++) { px += rand(-0.2, 0.2) * s; py += rand(-0.2, 0.2) * s; cr.push([px, py]); } CRACKS.push(cr); x.strokeStyle = '#7a1a08'; x.lineWidth = 3 * S / 1024; x.beginPath(); cr.forEach(([qx, qy], k) => (k ? x.lineTo(qx, qy) : x.moveTo(qx, qy))); x.stroke(); }
+    }
+  }
+  if (glow) { // the lava between the stones (the dark-red gaps in the painting) and in the small cracks
+    // lava everywhere, warmer in some places, then each stone painted over it a little bigger than it is, so only
+    // a thin glowing seam is left (wider where the stones don't quite meet)
+    x.fillStyle = '#c8360c'; x.fillRect(0, 0, S, S);
+    for (let k = 0; k < 30; k++) blob(x, rand(0, S), rand(0, S), rand(40, 120) * S / 1024, 'rgba(255,170,40,0.9)');
+    x.fillStyle = '#000';
+    for (const st of STONES) { x.beginPath(); st.pts.forEach(([px, py], k) => { const qx = st.cx + (px - st.cx) * 1.015, qy = st.cy + (py - st.cy) * 1.015; k ? x.lineTo(qx, qy) : x.moveTo(qx, qy); }); x.closePath(); x.fill(); }
+    x.strokeStyle = '#ff7a1a'; x.lineWidth = 2.4 * S / 1024; x.shadowColor = '#ff5a10'; x.shadowBlur = 6 * S / 1024;
+    for (const cr of CRACKS) { x.beginPath(); cr.forEach(([qx, qy], k) => (k ? x.lineTo(qx, qy) : x.moveTo(qx, qy))); x.stroke(); }
+    x.shadowBlur = 0;
+  }
+}
 // ------------------------------------------------------------------ the paintings (2 x 2 tiles, so they alternate)
 const TOP = {
   grass(x, S) {
@@ -45,29 +102,9 @@ const TOP = {
       x.fillStyle = col; for (let p = 0; p < 5; p++) { const an = p / 5 * Math.PI * 2; x.beginPath(); x.arc(a + Math.cos(an) * r, b + Math.sin(an) * r, r * 0.75, 0, 7); x.fill(); } x.fillStyle = '#ffb02e'; x.beginPath(); x.arc(a, b, r * 0.6, 0, 7); x.fill(); }
     for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) bevel(x, i * c, j * c, c, 0.45);
   },
-  snow(x, S) {
-    const c = S / 2;
-    for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) {
-      const a = i * c, b = j * c, ice = (i + j) % 2 === 1;
-      if (ice) { // clear blue ice: glossy streaks and white cracks, snow piled in the corners
-        const g = x.createLinearGradient(a, b, a + c, b + c); g.addColorStop(0, '#a6dcf6'); g.addColorStop(0.5, '#8ccdf0'); g.addColorStop(1, '#a0d6f4'); x.fillStyle = g; x.fillRect(a, b, c, c);
-        x.save(); x.beginPath(); x.rect(a, b, c, c); x.clip();
-        for (let k = 0; k < 7; k++) { const o = rand(-c, c); x.strokeStyle = `rgba(255,255,255,${rand(0.12, 0.3)})`; x.lineWidth = rand(4, 16) * S / 1024; x.beginPath(); x.moveTo(a + o, b + c); x.lineTo(a + o + c, b); x.stroke(); }
-        x.strokeStyle = 'rgba(255,255,255,0.7)'; x.lineWidth = 1.6 * S / 1024;
-        for (let k = 0; k < 5; k++) { let px = a + rand(0.15, 0.85) * c, py = b + rand(0.15, 0.85) * c; x.beginPath(); x.moveTo(px, py); for (let s = 0; s < 4; s++) { px += rand(-40, 40) * S / 1024; py += rand(-40, 40) * S / 1024; x.lineTo(px, py); } x.stroke(); }
-        for (const [cx, cy] of [[a, b], [a + c, b], [a, b + c], [a + c, b + c]]) blob(x, cx, cy, c * 0.32, 'rgba(250,253,255,0.95)', 'rgba(250,253,255,0)');
-        x.restore();
-      } else { // soft snow with blue shadows
-        x.fillStyle = '#eef6fc'; x.fillRect(a, b, c, c);
-        x.save(); x.beginPath(); x.rect(a, b, c, c); x.clip();
-        for (let k = 0; k < 26; k++) blob(x, a + rand(0, c), b + rand(0, c), rand(30, 90) * S / 1024, k % 3 ? 'rgba(180,210,240,0.28)' : 'rgba(255,255,255,0.8)');
-        for (let k = 0; k < 14; k++) { const px = a + rand(0, c), py = b + rand(0, c); x.strokeStyle = 'rgba(150,190,230,0.35)'; x.lineWidth = 3 * S / 1024; x.beginPath(); x.ellipse(px, py, rand(14, 30) * S / 1024, rand(5, 10) * S / 1024, rand(0, 3), 0, Math.PI); x.stroke(); }
-        x.restore();
-      }
-      for (let k = 0; k < 90; k++) { x.fillStyle = pick(['rgba(255,255,255,0.95)', 'rgba(190,240,255,0.9)']); x.fillRect(a + rand(0, c), b + rand(0, c), 2 * S / 1024, 2 * S / 1024); }
-      bevel(x, a, b, c, 0.55);
-    }
-  },
+  snow(x, S) { snowy(x, S, (i, j) => (i + j) % 2 === 1); },
+  ice(x, S) { snowy(x, S, () => true); },
+  volcanic(x, S) { volcanic(x, S, false); },
   stone(x, S) {
     const c = S / 2, n = 4, s = c / n;
     x.fillStyle = '#4e4640'; x.fillRect(0, 0, S, S);
@@ -153,13 +190,15 @@ function metalGlow(S) {
 const SIDE = {
   grass(x, W, H) { x.fillStyle = '#7a4e2c'; x.fillRect(0, 0, W, H); for (let k = 0; k < 40; k++) { x.fillStyle = pick(['#6a4226', '#8a5a34', '#93694a']); x.beginPath(); x.ellipse(rand(0, W), rand(H * 0.35, H), rand(6, 16), rand(4, 9), rand(0, 3), 0, 7); x.fill(); } x.fillStyle = '#58a63e'; x.beginPath(); x.moveTo(0, 0); for (let t = 0; t <= W; t += 16) x.lineTo(t, H * 0.22 + Math.sin(t * 0.21) * H * 0.06 + (t % 48 ? 0 : H * 0.1)); x.lineTo(W, 0); x.fill(); x.fillStyle = 'rgba(255,255,255,0.22)'; x.fillRect(0, 0, W, H * 0.05); },
   snow(x, W, H) { const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#9fd6f4'); g.addColorStop(1, '#5f98c8'); x.fillStyle = g; x.fillRect(0, 0, W, H); for (let k = 0; k < 18; k++) { x.fillStyle = 'rgba(255,255,255,0.18)'; const a = rand(0, W); x.fillRect(a, 0, rand(3, 10), H); } x.fillStyle = '#f2f8fd'; x.beginPath(); x.moveTo(0, 0); for (let t = 0; t <= W; t += 24) { x.lineTo(t, H * 0.24); x.lineTo(t + 8, H * (0.3 + (t % 72 ? 0.05 : 0.32))); x.lineTo(t + 16, H * 0.24); } x.lineTo(W, 0); x.fill(); },
+  volcanic(x, W, H) { x.fillStyle = '#2a2226'; x.fillRect(0, 0, W, H); for (let k = 0; k < 30; k++) { x.fillStyle = pick(['#352a30', '#221a1e', '#3e3238']); x.beginPath(); x.ellipse(rand(0, W), rand(0, H), rand(10, 30), rand(6, 14), rand(0, 3), 0, 7); x.fill(); } x.strokeStyle = '#6a1606'; x.lineWidth = 4; for (let k = 0; k < 6; k++) { let px = rand(0, W), py = 0; x.beginPath(); x.moveTo(px, py); while (py < H) { px += rand(-12, 12); py += rand(10, 24); x.lineTo(px, py); } x.stroke(); } },
   stone(x, W, H) { x.fillStyle = '#4e4640'; x.fillRect(0, 0, W, H); const rows = 2, bh = H / rows; for (let r = 0; r < rows; r++) for (let k = -1; k < 6; k++) { const bw = W / 3, a = k * bw + (r % 2 ? bw / 2 : 0); rrect(x, a + 3, r * bh + 3, bw - 6, bh - 6, 6); x.fillStyle = pick(['#9c968f', '#a8a19a', '#8f8983', '#b3ada6']); x.fill(); const g = x.createLinearGradient(0, r * bh, 0, r * bh + bh); g.addColorStop(0, 'rgba(255,255,255,0.25)'); g.addColorStop(1, 'rgba(0,0,0,0.25)'); x.fillStyle = g; x.fill(); } },
   sand(x, W, H) { const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#e2b874'); g.addColorStop(1, '#b98a52'); x.fillStyle = g; x.fillRect(0, 0, W, H); for (let r = 0; r < 4; r++) { x.strokeStyle = 'rgba(120,80,40,0.25)'; x.lineWidth = 3; x.beginPath(); for (let t = 0; t <= W; t += 12) { const py = H * (0.3 + r * 0.18) + Math.sin(t * 0.03 + r) * 5; t ? x.lineTo(t, py) : x.moveTo(t, py); } x.stroke(); } for (let k = 0; k < 30; k++) { x.fillStyle = pick(['#a07848', '#8a6a4a', '#d0a46a']); x.beginPath(); x.ellipse(rand(0, W), rand(H * 0.3, H), rand(4, 9), rand(3, 6), 0, 0, 7); x.fill(); } },
   deck(x, W, H) { x.fillStyle = '#7a4a28'; x.fillRect(0, 0, W, H); for (let r = 0; r < 2; r++) { x.fillStyle = r ? '#6a3e22' : '#8a5530'; x.fillRect(0, r * H / 2 + 3, W, H / 2 - 6); for (let g = 0; g < 4; g++) { x.strokeStyle = 'rgba(50,25,10,0.3)'; x.lineWidth = 2; const y0 = r * H / 2 + rand(8, H / 2 - 8); x.beginPath(); x.moveTo(0, y0); x.lineTo(W, y0 + rand(-4, 4)); x.stroke(); } } x.fillStyle = '#2a1a10'; for (let t = 30; t < W; t += W / 3) for (const yy of [H * 0.25, H * 0.75]) { x.beginPath(); x.arc(t, yy, 4, 0, 7); x.fill(); } },
   metal(x, W, H) { x.fillStyle = '#4c566c'; x.fillRect(0, 0, W, H); const sh = H * 0.32; x.save(); x.beginPath(); x.rect(0, 0, W, sh); x.clip(); x.fillStyle = '#1c1c22'; x.fillRect(0, 0, W, sh); x.fillStyle = '#ffc83a'; for (let t = -sh; t < W + sh; t += sh * 1.4) { x.beginPath(); x.moveTo(t, sh); x.lineTo(t + sh * 0.7, sh); x.lineTo(t + sh * 1.4, 0); x.lineTo(t + sh * 0.7, 0); x.closePath(); x.fill(); } x.restore(); x.fillStyle = 'rgba(255,255,255,0.12)'; x.fillRect(0, sh, W, 3); for (let t = W / 6; t < W; t += W / 3) { rrect(x, t - 30, H * 0.5, 60, H * 0.3, 6); x.fillStyle = '#3a4255'; x.fill(); } },
 };
-const SIDEGLOW = { metal(x, W, H) { x.fillStyle = '#000'; x.fillRect(0, 0, W, H); x.fillStyle = '#39d8ff'; for (let t = W / 6; t < W; t += W / 3) x.fillRect(t - 22, H * 0.62, 44, 6); } };
-const LOOK = { grass: { r: 0.95, n: 1.2 }, snow: { r: 0.5, n: 0.8 }, stone: { r: 0.88, n: 3.2 }, sand: { r: 0.97, n: 1.6 }, deck: { r: 0.8, n: 3 }, metal: { r: 0.42, m: 0.35, n: 2.2 } };
+SIDE.ice = SIDE.snow;
+const SIDEGLOW = { volcanic(x, W, H) { x.fillStyle = '#000'; x.fillRect(0, 0, W, H); x.strokeStyle = '#ff5a14'; x.lineWidth = 3; x.shadowColor = '#ff6a1a'; x.shadowBlur = 8; for (let k = 0; k < 6; k++) { let px = rand(0, W), py = 0; x.beginPath(); x.moveTo(px, py); while (py < H) { px += rand(-12, 12); py += rand(10, 24); x.lineTo(px, py); } x.stroke(); } }, metal(x, W, H) { x.fillStyle = '#000'; x.fillRect(0, 0, W, H); x.fillStyle = '#39d8ff'; for (let t = W / 6; t < W; t += W / 3) x.fillRect(t - 22, H * 0.62, 44, 6); } };
+const LOOK = { grass: { r: 0.95, n: 1.2 }, snow: { r: 0.5, n: 0.8 }, ice: { r: 0.22, n: 0.6 }, volcanic: { r: 0.8, n: 2.6 }, stone: { r: 0.88, n: 3.2 }, sand: { r: 0.97, n: 1.6 }, deck: { r: 0.8, n: 3 }, metal: { r: 0.42, m: 0.35, n: 2.2 } };
 
 // the two materials of one ground (top, sides)
 export function floorMats(kind) {
@@ -169,6 +208,7 @@ export function floorMats(kind) {
   const top = new THREE.MeshStandardMaterial({ map: tex(cv), roughness: lk.r, metalness: lk.m || 0 });
   if (!lite) { top.normalMap = normalFrom(cv, lk.n); top.normalScale.set(1, 1); }
   if (kind === 'metal') { top.emissiveMap = metalGlow(S); top.emissive = new THREE.Color(0xffffff); top.emissiveIntensity = 0.9; }
+  if (kind === 'volcanic') { const [gc, gx] = canvas(S, S); volcanic(gx, S, true); top.emissiveMap = tex(gc); top.emissive = new THREE.Color(0xffffff); top.emissiveIntensity = 1.1; }
   const W = lite ? 384 : 768, H = W / 3, [sc, sx] = canvas(W, H); SIDE[kind](sx, W, H);
   const side = new THREE.MeshStandardMaterial({ map: tex(sc), roughness: lk.r, metalness: lk.m || 0 });
   if (SIDEGLOW[kind]) { const [gc, gx] = canvas(W, H); SIDEGLOW[kind](gx, W, H); side.emissiveMap = tex(gc); side.emissive = new THREE.Color(0xffffff); side.emissiveIntensity = 0.9; }
@@ -185,5 +225,11 @@ export function floorSlab(kind, x0, z0, w, d, yTop, h, T) {
   }
   const { top, side } = floorMats(kind), m = new THREE.Mesh(g, [side, side, top, side, side, side]);
   m.position.set(x0 + w / 2, yTop - h / 2, z0 + d / 2); m.castShadow = true; m.receiveShadow = true;
+  return m;
+}
+// a bridge of the world's ground from (xa, za) to (xb, zb): its top is at yTop
+export function floorBridge(kind, xa, za, xb, zb, yTop, w, h, T) {
+  const len = Math.hypot(xb - xa, zb - za), m = floorSlab(kind, 0, 0, w, len, 0, h, T);
+  m.position.set((xa + xb) / 2, yTop - h / 2, (za + zb) / 2); m.rotation.y = Math.atan2(xb - xa, zb - za);
   return m;
 }
