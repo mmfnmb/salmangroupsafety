@@ -165,24 +165,15 @@ export const sky = (() => {
         vec2 g = floor(vec2(atan(vP.z, vP.x)*90.0, h*90.0)); float st = step(0.985, h21(g)) * smoothstep(0.35,0.9,h);
         c += st * uStars * (0.6 + 0.4*sin(time*3.0 + h21(g+3.1)*40.0)) * vec3(1.0,0.95,0.85);
         // a fantasy nebula: soft pink, purple and teal clouds of light (strong at night)
-        vec3 q = vP * 3.0; float nb = sin(q.x * 1.3 + sin(q.y * 2.1 + time * 0.02) * 1.7) * sin(q.z * 1.1 + sin(q.x * 1.7) * 1.3) + sin(q.y * 3.3 - q.z * 1.9 + time * 0.015) * 0.5;
-        nb = smoothstep(0.15, 1.2, nb) * smoothstep(0.05, 0.4, h);
-        c += nb * uNeb * mix(vec3(0.95, 0.35, 0.85), vec3(0.3, 0.75, 1.0), sin(q.x + q.z * 0.7) * 0.5 + 0.5) * 0.32;
-        // big twinkling magic stars (a few, bright)
-        vec2 g2 = floor(vec2(atan(vP.z, vP.x) * 28.0, h * 28.0)); float big = step(0.992, h21(g2 + 7.7)) * smoothstep(0.2, 0.7, h);
-        vec2 cc = fract(vec2(atan(vP.z, vP.x) * 28.0, h * 28.0)) - 0.5; float sp = max(0.0, 1.0 - length(cc) * 2.6) + max(0.0, 1.0 - abs(cc.x) * 22.0) * max(0.0, 1.0 - abs(cc.y) * 3.0) * 0.6 + max(0.0, 1.0 - abs(cc.y) * 22.0) * max(0.0, 1.0 - abs(cc.x) * 3.0) * 0.6;
-        c += big * sp * uStars * 0.5 * (0.5 + 0.5 * sin(time * 2.0 + h21(g2) * 30.0)) * mix(vec3(1.0, 0.8, 1.0), vec3(0.7, 0.9, 1.0), h21(g2 + 1.3));
-        // shooting stars: a few streaks fly across the sky every few seconds
-        for (int i = 0; i < 3; i++) { float fi = float(i); float per = 5.0 + fi * 2.3; float tt = mod(time + fi * 3.7, per); float seed = floor((time + fi * 3.7) / per) + fi * 13.0;
-          vec3 a0 = normalize(vec3(h21(vec2(seed, 1.0)) * 2.0 - 1.0, 0.45 + h21(vec2(seed, 2.0)) * 0.4, h21(vec2(seed, 3.0)) * 2.0 - 1.0));
-          vec3 dir = normalize(cross(a0, vec3(0.0, 1.0, 0.0)) + vec3(0.0, -0.35, 0.0)); float life = clamp(tt / 0.9, 0.0, 1.0);
-          vec3 head = normalize(a0 + dir * life * 0.5); vec3 n = normalize(cross(head, dir)); float off = abs(dot(normalize(vP), n));
-          float along = dot(normalize(vP) - head, dir); float tail = smoothstep(-0.18, 0.0, along) * (1.0 - smoothstep(0.0, 0.01, along));
-          c += vec3(1.0, 0.9, 1.0) * tail * (1.0 - smoothstep(0.0, 0.0035, off)) * step(tt, 0.9) * sin(life * 3.14159) * uStars * 0.9; }
+        if (uNeb > 0.01 && h > 0.05) { vec3 q = vP * 3.0; float nb = sin(q.x * 1.3 + sin(q.y * 2.1) * 1.7) * sin(q.z * 1.1 + q.x * 0.9) + sin(q.y * 3.3 - q.z * 1.9 + time * 0.015) * 0.5;
+          nb = smoothstep(0.15, 1.2, nb) * smoothstep(0.05, 0.4, h); c += nb * uNeb * mix(vec3(0.95, 0.35, 0.85), vec3(0.3, 0.75, 1.0), sin(q.x + q.z * 0.7) * 0.5 + 0.5) * 0.32; }
+        // big twinkling magic stars
+        if (uStars > 0.3 && h > 0.2) { vec2 g2 = floor(vec2(atan(vP.z, vP.x) * 28.0, h * 28.0)); float rnd = h21(g2 + 7.7);
+          if (rnd > 0.992) { vec2 cc = fract(vec2(atan(vP.z, vP.x) * 28.0, h * 28.0)) - 0.5; float sp = max(0.0, 1.0 - length(cc) * 2.6) + (max(0.0, 1.0 - abs(cc.x) * 22.0) * max(0.0, 1.0 - abs(cc.y) * 3.0) + max(0.0, 1.0 - abs(cc.y) * 22.0) * max(0.0, 1.0 - abs(cc.x) * 3.0)) * 0.6;
+            c += sp * uStars * 0.5 * (0.5 + 0.5 * sin(time * 2.0 + rnd * 300.0)) * vec3(0.95, 0.85, 1.0); } }
         // a soft fantasy rainbow across the day sky, opposite the sun
-        { float rd = dot(normalize(vP), normalize(vec3(-sunDir.x, 0.0, -sunDir.z))); float ang = acos(clamp(rd, -1.0, 1.0)); float bw = (ang - 0.72) / 0.09;
-          vec3 bow = clamp(vec3(abs(bw * 6.0 - 3.0) - 1.0, 2.0 - abs(bw * 6.0 - 2.0), 2.0 - abs(bw * 6.0 - 4.0)), 0.0, 1.0);
-          c += bow * step(0.0, bw) * step(bw, 1.0) * smoothstep(-0.02, 0.12, h) * uBow * 0.55; }
+        if (uBow > 0.01 && h > -0.02) { float rd = dot(normalize(vP), normalize(vec3(-sunDir.x, 0.0, -sunDir.z))); float bw = (rd - 0.62) / 0.07;
+          if (bw > 0.0 && bw < 1.0) { vec3 bow = clamp(vec3(abs(bw * 6.0 - 3.0) - 1.0, 2.0 - abs(bw * 6.0 - 2.0), 2.0 - abs(bw * 6.0 - 4.0)), 0.0, 1.0); c += bow * smoothstep(-0.02, 0.12, h) * uBow * 0.55; } }
         // sun halo
         float sd = max(dot(normalize(vP), sunDir), 0.0);
         c += vec3(1.0,0.85,0.6) * (pow(sd, 400.0)*4.0 + pow(sd, 18.0)*0.45) * uSunGlow;
@@ -190,6 +181,19 @@ export const sky = (() => {
       }`,
   });
   const s = new THREE.Mesh(new THREE.SphereGeometry(800, 48, 24), m); s.renderOrder = -1; s.frustumCulled = false; scene.add(s); return s;
+})();
+export const meteors = (() => {
+  const g = new THREE.Group(), geo = new THREE.PlaneGeometry(1, 1); geo.translate(-0.5, 0, 0);
+  const cols = new Float32Array(geo.attributes.position.count * 3); for (let i = 0; i < geo.attributes.position.count; i++) { const k = geo.attributes.position.getX(i) > -0.5 ? 1 : 0.0; cols.set([k, k, k], i * 3); } geo.setAttribute('color', new THREE.BufferAttribute(cols, 3));
+  for (let i = 0; i < 3; i++) { const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0xffeaff, vertexColors: true, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, side: THREE.DoubleSide })); m.frustumCulled = false; m.renderOrder = -1; m.userData = { t: 2 + i * 3.1, dur: 0.9 }; g.add(m); }
+  g.userData.step = (dt, camPos) => {
+    g.position.copy(camPos); const on = skyU.uStars.value;
+    for (const m of g.children) { const u = m.userData; u.t -= dt;
+      if (u.t <= 0) { const a = Math.random() * Math.PI * 2, e = 0.45 + Math.random() * 0.45, r = 560; u.p = new THREE.Vector3(Math.cos(a) * Math.cos(e) * r, Math.sin(e) * r, Math.sin(a) * Math.cos(e) * r); u.d = new THREE.Vector3(-Math.sin(a), -0.4, Math.cos(a)).normalize(); u.t = 4 + Math.random() * 5; u.age = 0; }
+      u.age = (u.age ?? 9) + dt; const k = u.age / u.dur; m.visible = on > 0.3 && k < 1;
+      if (m.visible) { const pos = u.p.clone().addScaledVector(u.d, k * 160); m.position.copy(pos); const zx = pos.clone().multiplyScalar(-1).normalize(); zx.addScaledVector(u.d, -zx.dot(u.d)).normalize(); const yx = new THREE.Vector3().crossVectors(zx, u.d); m.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(u.d, yx, zx)); m.scale.set(70, 1.4, 1); m.material.opacity = Math.sin(k * Math.PI) * Math.min(1, on / 2) * 0.9; } }
+  };
+  scene.add(g); return g;
 })();
 export const hemi = new THREE.HemisphereLight(0xfffaf0, 0xa8e6a0, 1.35);
 scene.add(hemi);
@@ -299,9 +303,10 @@ export function randomTime() {
 }
 function stepTime(dt) { if (tod.p < 1 && !G.paused) { tod.p = Math.min(1, tod.p + dt / tod.secs); setPreset(tod.a, tod.b, tod.p * tod.p * (3 - 2 * tod.p)); } }
 
+const AR = { t: performance.now(), n: 0, slow: 0, fast: 0, pr: 0, noBloom: false };
 export function applyQuality() {
   const q = QUALITY[save.quality] || QUALITY.med;
-  renderer.setPixelRatio(Math.min(devicePixelRatio, q.pr));
+  renderer.setPixelRatio(Math.min(devicePixelRatio, q.pr)); AR.pr = 0; AR.noBloom = false;
   renderer.shadowMap.enabled = q.shadow > 0; sun.castShadow = q.shadow > 0;
   if (q.shadow) { sun.shadow.mapSize.set(q.shadow, q.shadow); sun.shadow.map?.dispose(); sun.shadow.map = null; }
   motes.visible = q.extras;
@@ -333,12 +338,22 @@ export function renderSplit(dt = 0, n = 2) {
   renderer.setScissorTest(false); renderer.setViewport(0, 0, w, h);
   camera.aspect = w / h; camera.fov = vertical ? 74 : 62; camera.updateProjectionMatrix();
 }
+export const autoResState = AR;
+function autoRes() {
+  if (AR.off) return; const now = performance.now(); AR.n++; if (now - AR.t < 1000) return;
+  const fps = AR.n * 1000 / (now - AR.t); AR.t = now; AR.n = 0; if (document.hidden) return;
+  const q = QUALITY[save.quality] || QUALITY.med, max = Math.min(devicePixelRatio, q.pr), want = save.fps ? save.fps * 0.85 : 45;
+  if (!AR.pr) AR.pr = renderer.getPixelRatio();
+  if (fps < want) { AR.slow++; AR.fast = 0; } else if (fps > want + 12) { AR.fast++; AR.slow = 0; } else { AR.slow = 0; AR.fast = 0; }
+  if (AR.slow >= 2) { AR.slow = 0; if (AR.pr > 0.75) { AR.pr = Math.max(0.75, AR.pr - 0.2); renderer.setPixelRatio(AR.pr); resize(); } else AR.noBloom = true; }
+  else if (AR.fast >= 5) { AR.fast = 0; if (AR.noBloom) AR.noBloom = false; else if (AR.pr < max) { AR.pr = Math.min(max, AR.pr + 0.15); renderer.setPixelRatio(AR.pr); resize(); } }
+}
 export function renderScene(dt = 0) {
-  stepTime(dt); skyU.time.value += dt; seaU.time.value += dt * (G.paused ? 0 : 1);
+  stepTime(dt); skyU.time.value += dt; seaU.time.value += dt * (G.paused ? 0 : 1); meteors.userData.step(dt, camera.position); autoRes();
   sky.position.copy(camera.position); motes.material.uniforms.center.value.copy(camera.position);
   sea.position.x = Math.round(camera.position.x / 50) * 50; sea.position.z = Math.round(camera.position.z / 50) * 50;
   for (const h of BD.hooks) h(dt); // the extra quality files (world/gfx.js, world/life.js) hook in here
-  if ((QUALITY[save.quality] || QUALITY.med).bloom) composer.render(); else renderer.render(scene, camera);
+  if ((QUALITY[save.quality] || QUALITY.med).bloom && !AR.noBloom) composer.render(); else renderer.render(scene, camera);
 }
 
 export function resize() {
@@ -490,7 +505,7 @@ export const toast = (() => {
   return f;
 })();
 
-Object.assign(BD, { scene, camera, renderer, sun, hemi, rim, sky, sea, motes, composer, bloom, G, M, save, QUALITY, sfx, fog: scene.fog });
+Object.assign(BD, { autoRes: AR, scene, camera, renderer, sun, hemi, rim, sky, sea, motes, composer, bloom, G, M, save, QUALITY, sfx, fog: scene.fog });
 // load the extra quality files once (only when a game or the open world starts, so the menu stays light)
 export function loadExtras() {
   if (BD.extras) return; BD.extras = true;

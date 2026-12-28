@@ -79,20 +79,17 @@ function gooShader(c, reg) {
           wp = instanceMatrix * wp;
         #endif
         vGW = (modelMatrix * wp).xyz; }`);
-    sh.fragmentShader = 'varying vec3 vGW; uniform vec2 gC; uniform float gR; uniform float gE; uniform float gT;\nfloat gN(vec2 p){ return sin(p.x*0.35+gT*1.3)*0.5 + sin(p.y*0.41-gT*1.1)*0.5 + sin((p.x+p.y)*0.23+gT*0.7); }\nfloat gIn = 0.0;\n' + sh.fragmentShader
+    // one cheap noise for the edge; the liquid's look is worked out once and used for colour, shine and glow
+    sh.fragmentShader = 'varying vec3 vGW; uniform vec2 gC; uniform float gR; uniform float gE; uniform float gT;\nfloat gIn = 0.0, gRim = 0.0, gVein = 0.0;\n' + sh.fragmentShader
       .replace('#include <map_fragment>', `#include <map_fragment>
-        { float d = distance(vGW.xz, gC) + gN(vGW.xz) * 1.6;
+        if (gR > 0.0) { float wob = sin(vGW.x * 0.35 + gT * 1.3) + sin(vGW.z * 0.41 - gT * 1.1); float d = distance(vGW.xz, gC) + wob * 0.8;
           gIn = 1.0 - smoothstep(gR - 0.9, gR + 0.9, d);
-          float vein = smoothstep(0.82, 1.0, sin(vGW.x*1.7 + gN(vGW.xz*1.9)*2.5) * sin(vGW.z*1.5 - gT*0.6));
-          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.025, 0.012, 0.035), gIn * 0.96); }`)
+          if (gIn > 0.0) { gVein = smoothstep(0.86, 1.0, sin(vGW.x * 1.7 + wob * 1.2) * sin(vGW.z * 1.5 - gT * 0.6)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.025, 0.012, 0.035), gIn * 0.96); }
+          gRim = smoothstep(gR - 1.6, gR - 0.2, d) * (1.0 - smoothstep(gR - 0.2, gR + 0.8, d)) * step(gR, 9000.0); }`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = mix(roughnessFactor, 0.55, gIn);')
-      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-        { float d = distance(vGW.xz, gC) + gN(vGW.xz) * 1.6;
-          float rim = smoothstep(gR - 1.6, gR - 0.2, d) * (1.0 - smoothstep(gR - 0.2, gR + 0.8, d));
-          float vein = smoothstep(0.86, 1.0, sin(vGW.x*1.7 + gN(vGW.xz*1.9)*2.5) * sin(vGW.z*1.5 - gT*0.6));
-          totalEmissiveRadiance += vec3(0.9, 0.04, 0.12) * (vein * gIn * 0.7 + rim * 1.6 * step(1.0, gR) * step(gR, 9000.0)); }`);
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += vec3(0.9, 0.04, 0.12) * (gVein * gIn * 0.7 + gRim * 1.6);');
   };
-  c.customProgramCacheKey = () => 'goo1';
+  c.customProgramCacheKey = () => 'goo2';
 }
 function darkMat(reg, m) {
   if (!m) return m; let c = reg.mats.get(m.uuid);
