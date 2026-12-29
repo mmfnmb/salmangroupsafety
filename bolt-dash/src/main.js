@@ -7,7 +7,7 @@ import { makeBody, loadChars, charsReady, kkBoneFix, TIER, CHAR } from './chars.
 import { t, LANG, LANGS, setLang, translateDom } from './i18n.js';
 import { ITEMS, ITEM, CATS, SKINS, BATS, THUMB, computeBoneFix, dress, randomEquip, makeThumbs, holdItem, skinFx, updateGold, makePet , SET_ITEMS, owns, wears } from './cosmetics.js';
 import { Runner, think } from './runner.js';
-import { finishLevel } from './level.js';
+import { Level, finishLevel } from './level.js';
 import { MODES, MODE_LIST } from './modes.js';
 import { cardOvr, cardTier } from './sports.js';
 import './party.js';
@@ -29,6 +29,8 @@ import { story, loadStoryPacks, loadKK, storyState, storyHas, STORY_CHAPTERS, S 
 window.__BD.loadKK = loadKK;
 import { world as worldMode, initWorld, vortex, loadPacks, need, useBuff, WORLD_MODELS, life, saveLife , prefetchWorld } from './world.js';
 import { placePowerBoxes, updatePowers } from './items.js';
+import { board, initBoard, startBoard, exitBoard, boardThumb } from './board.js';
+import { EMOTES, EMOTE, emotePose, toggleWheel, wheelOpen, closeWheel, victoryMove, TITLES, titleName, botTitle, TRAILS, botTrail, DYES, hex } from './style.js';
 import { WEAPONS, giveWeapon, fire, botFire, updateProjectiles, updatePickups, tickWeapons, clearProjectiles, dropWeapon } from './weapons.js';
 import { editor, customMode, getMap, PIECES, MAP_TYPES, piecesFor } from './build.js';
 import { comm, initCommunity, allMaps, featuredMaps, mapHash, publishMap, unpublishMap, recordPlay, liked, toggleLike, setFeatured, PUBLISH_PRICE, MAX_MAPS } from './community.js';
@@ -497,6 +499,7 @@ function updateDive(dt) {
 // ---------------------------------------------------------------- menu UI
 const MODE_CHOICES = [
   { id: 'show', name: t('The Show'), sub: t('7 rounds in a row. Win the last one to take the crown'), thumb: 'fall' },
+  { id: 'board', name: t('Dice Island'), sub: t('A board game with dice, coins and crowns. A mini game after every turn'), thumb: 'board' },
   ...MODE_LIST.map((m) => ({ id: m.id, name: m.name, sub: m.team ? t('Teams') + ' · ' + m.weapons : m.weapons, thumb: m.id, special: m.special })),
 ];
 const choices = () => [...MODE_CHOICES, ...featuredMaps().map((m) => ({ id: 'cm:' + m.key, name: m.name, sub: t('Featured player map') + ' · ' + m.author, thumb: 'race' }))];
@@ -560,7 +563,7 @@ async function openOv(kind) {
     T.textContent = t('Choose a mode');
     const ev = eventMode();
     // the modes in groups: the show, classic races, the bright fantasy maps, party games, team games, sports, player maps
-    const SPORT = new Set(['golf', 'volley', 'football', 'puck', 'ballClassic']), grp = (m) => (m.id === 'show' ? 'show' : m.id.startsWith('cm:') ? 'maps' : MODES[m.id]?.fantasy ? 'fantasy' : SPORT.has(m.id) ? 'sports' : MODES[m.id]?.team ? 'team' : MODES[m.id]?.kind === 'race' ? 'race' : 'party');
+    const SPORT = new Set(['golf', 'volley', 'football', 'puck', 'ballClassic']), grp = (m) => (m.id === 'show' || m.id === 'board' ? 'show' : m.id.startsWith('cm:') ? 'maps' : MODES[m.id]?.fantasy ? 'fantasy' : SPORT.has(m.id) ? 'sports' : MODES[m.id]?.team ? 'team' : MODES[m.id]?.kind === 'race' ? 'race' : 'party');
     const GROUPS = [['show', t('The Show')], ['fantasy', t('Fantasy maps')], ['race', t('Classic races')], ['party', t('Party games')], ['team', t('Team games')], ['sports', t('Sports')], ['maps', t('Player maps')]];
     const card = (m) => `<button class="pick" data-mode="${m.id}" aria-pressed="${m.id === flow.choice}">${m.id === ev ? '<span class="tagx">×2</span>' : m.special ? '<span class="tagx" style="background:#6a3fd1">★</span>' : ''}${THUMB['mode:' + m.thumb] ? `<img alt="" src="${THUMB['mode:' + m.thumb]}">` : '<div class="ph" data-ph="' + m.thumb + '">' + t('Loading picture…') + '</div>'}<b>${m.name}</b><span>${m.sub}</span></button>`;
     B.innerHTML = GROUPS.map(([g, label]) => { const list = choices().filter((m) => grp(m) === g); return list.length ? `<h3 class="pickH${g === 'fantasy' ? ' fan' : ''}">${label}</h3><div class="picks">${list.map(card).join('')}</div>` : ''; }).join('');
@@ -585,6 +588,9 @@ async function openOv(kind) {
       <b>${t('Music')}</b>${seg('sM', [['on', t('On')], ['off', t('Off')]], save.music === false ? 'off' : 'on')}
       <b>${t('Announcer')}</b>${seg('sA', [['on', t('On')], ['off', t('Off')]], save.announcer !== false ? 'on' : 'off')}
       <div class="annRow"><button class="btn alt" id="sAT">${t('Test the announcer voice')}</button><small id="sAS"></small></div>
+      <b>${t('Bots')}</b>${seg('sBot', [['easy', t('Easy')], ['normal', t('Normal')], ['hard', t('Hard')]], save.botLevel || 'normal')}
+      <b>${t('Warm-up before rounds')}</b>${seg('sWu', [['on', t('On')], ['off', t('Off')]], save.warmup === false ? 'off' : 'on')}
+      <b>${t('Weapon crates')}</b>${seg('sWc', [['on', t('On')], ['off', t('Off')]], save.weapons === false ? 'off' : 'on')}
       <b>${t('Power boxes in races')}</b>${seg('sPw', [['on', t('On')], ['off', t('Off')]], save.powers === false ? 'off' : 'on')}
       <b>${t('Vibration')}</b>${seg('sV', [['on', t('On')], ['off', t('Off')]], save.buzz === false ? 'off' : 'on')}
       <b>${t('Camera speed')}</b>${seg('sC', [[0.6, t('Slow')], [1, t('Normal')], [1.6, t('Fast')]], save.sens)}
@@ -592,7 +598,7 @@ async function openOv(kind) {
     <button class="btn alt" id="sIntro">${t('Watch the intro film again')}</button>`;
     const bind = (id, fn) => $(id).addEventListener('click', (e) => { const b = e.target.closest('[data-v]'); if (!b) return; fn(b.dataset.v); persist2(); sfx.click(); openOv('settings'); });
     bind('sQ', (v) => { save.quality = v; applyQuality(); }); bind('sF', (v) => { save.fpsCap = parseInt(v, 10) || 0; nextFrameT = 0; }); bind('sS', (v) => { save.muted = v === 'off'; sfx.musicRefresh(); }); bind('sM', (v) => { save.music = v === 'on'; sfx.musicRefresh(); }); bind('sC', (v) => { save.sens = parseFloat(v); }); bind('sV', (v) => { save.buzz = v === 'on'; if (save.buzz) feel.buzz(60); }); bind('sA', (v) => { ann.set(v === 'on'); if (v === 'on') ann.say('quip', {}, 3); });
-    bind('sPw', (v) => { save.powers = v === 'on'; });
+    bind('sPw', (v) => { save.powers = v === 'on'; }); bind('sWu', (v) => { save.warmup = v === 'on'; }); bind('sWc', (v) => { save.weapons = v === 'on'; }); bind('sBot', (v) => { save.botLevel = v; });
     $('sAT').addEventListener('click', () => { if (!ann.on) ann.set(true); ann.test(); setTimeout(showVoice, 2500); });
     const showVoice = () => ann.status().then((st) => { const el = $('sAS'); if (!el) return; el.textContent = { claude: t('Voice: Claude'), recorded: t('Voice: recorded commentators'), live: t('Voice: live AI voice on this device'), device: t('Voice: this device'), 'device-nolang': t('This device has no voice for this language'), off: t('Reading aloud is turned off for this game in its Permissions menu'), none: t('This device can\'t speak: captions only') }[st.kind] + (st.err && st.kind === 'claude' ? ' (' + st.err + ')' : ''); });
     showVoice();
@@ -601,17 +607,28 @@ async function openOv(kind) {
   } else if (kind === 'profile') {
     T.textContent = t('Your profile');
     const st = save.stats;
+    const lvl = levelOf(save.xp).lvl, chip = (on, lock, attrs, label) => `<button class="chipx${on ? ' on' : ''}" ${lock ? 'disabled' : ''} ${attrs}>${label}</button>`;
+    const myTitle = TITLES.some((x) => x.id === save.title && x.has(save)) ? save.title : 'rookie';
     B.innerHTML = `<b>${t('Your name')}</b><div class="field"><input id="nameIn" maxlength="14" value="${save.name.replace(/"/g, '')}" style="text-transform:none"><button class="btn" id="nameGo">${t('Save')}</button></div>
+      <b>${t('Title (under your name)')}</b><div class="chipsx">${TITLES.map((x) => { const has = x.has(save); return chip(myTitle === x.id, !has, `data-title="${x.id}"`, has ? x.name() : `🔒 ${x.name()}<small>${x.need()}</small>`); }).join('')}</div>
+      <b>${t('Victory move')}</b><div class="chipsx">${EMOTES.map((e) => chip(victoryMove() === e.id, false, `data-vic="${e.id}"`, `${e.icon} ${e.name()}`)).join('')}</div>
+      <b>${t('Trail behind your feet')}</b><div class="chipsx">${TRAILS.map((x) => chip((save.equip.trail || '') === x.id, lvl < x.lvl, `data-trail="${x.id}"`, lvl < x.lvl ? `🔒 ${x.name()}<small>${t('Level {n}', { n: x.lvl })}</small>` : x.name())).join('')}</div>
+      <b>${t('Colour')}</b><div class="dyes">${DYES.map((c) => `<button class="dye${(save.equip.dye ?? null) === c ? ' on' : ''}" data-dye="${c == null ? '' : c}" style="background:${c == null ? 'linear-gradient(135deg,#fff 44%,#ff4a5e 44%,#ff4a5e 56%,#fff 56%)' : hex(c)}" aria-label="${c == null ? t('None') : hex(c)}"></button>`).join('')}</div>
       <div class="statg"><div><b>${st.games || 0}</b>${t('Shows played')}</div><div><b>${st.rounds || 0}</b>${t('Rounds')}</div><div><b>${st.qual || 0}</b>${t('Qualified')}</div><div><b>${save.wins}</b>${t('Crowns')}</div><div><b>${levelOf(save.xp).lvl}</b>${t('Level')}</div><div><b>${(st.earned || 0).toLocaleString('en')}</b>${t('Coins earned')}</div></div>${cardHTML()}`;
     $('nameIn').addEventListener('keydown', (e) => e.stopPropagation());
     $('nameGo').addEventListener('click', () => { const v = cleanName($('nameIn').value).slice(0, 14); if (v) { save.name = v; persist2(); toast(t('Saved')); refreshMenu(); } });
+    const re = () => { persist2(); sfx.click(); openOv('profile'); };
+    B.querySelectorAll('[data-title]').forEach((b) => b.addEventListener('click', () => { save.title = b.dataset.title; re(); }));
+    B.querySelectorAll('[data-vic]').forEach((b) => b.addEventListener('click', () => { save.victory = b.dataset.vic; toast(EMOTE[save.victory].icon + ' ' + EMOTE[save.victory].name(), 1.2); re(); }));
+    B.querySelectorAll('[data-trail]').forEach((b) => b.addEventListener('click', () => { if (b.dataset.trail) save.equip.trail = b.dataset.trail; else delete save.equip.trail; re(); }));
+    B.querySelectorAll('[data-dye]').forEach((b) => b.addEventListener('click', () => { if (b.dataset.dye) save.equip.dye = +b.dataset.dye; else delete save.equip.dye; heroDress(); re(); }));
   }
 }
 // map preview pictures for the mode cards: build the map, snap it from its fly-over start, throw it away
 function modeThumb(id) {
   if (THUMB['mode:' + id]) return;
   try {
-    const md = MODES[id], wasVis = lobby.root.visible; lobby.root.visible = false;
+    const md = id === 'board' ? boardThumb : MODES[id], wasVis = lobby.root.visible; lobby.root.visible = false;
     md.build(); finishLevel(G.level); const f = (md.fly || [[0, 20, 20, 0, 0, 0]])[0];
     const w = 384, h = 216, rt = new THREE.WebGLRenderTarget(w, h, { samples: 4 }); rt.texture.colorSpace = THREE.SRGBColorSpace;
     const cam = new THREE.PerspectiveCamera(55, w / h, 0.1, 900); cam.position.set(f[0], f[1], f[2]); cam.lookAt(f[3], f[4], f[5]);
@@ -834,7 +851,7 @@ function newShow(choice) {
   const n = choice === 'show' ? 16 : choice === 'football' ? 14 : choice === 'training' ? 2 : choice === 'slasher' ? 4 : choice === 'paint' ? 12 : choice === 'hide' ? 10 : 8;
   const players = [{ name: save.name, equip: { ...save.equip }, isPlayer: true }];
   const names = [...NAMES].sort(() => Math.random() - 0.5);
-  for (let i = 1; i < n; i++) players.push({ name: names[i % names.length], equip: randomEquip(), isPlayer: false });
+  for (let i = 1; i < n; i++) { const e = randomEquip(); const tr = botTrail(); if (tr) e.trail = tr; players.push({ name: names[i % names.length], equip: e, isPlayer: false, title: botTitle() }); }
   if (flow.local2) for (let k = 1; k < flow.nLocal; k++) players[k] = { name: t('Player ' + (k + 1)), equip: randomEquip(false), isPlayer: false, isPlayer2: true, localIdx: k };
   let rounds;
   // the Show: 7 rounds, 16 players -> 12 -> 6 (teams) -> 5 -> 4 -> 3 -> 2 -> 1 crown
@@ -847,6 +864,7 @@ function newShow(choice) {
   return { choice, players, rounds, coins: 0, place: null };
 }
 function startMatchmaking(choice) {
+  if (choice === 'board') return beginBoard();
   sfx.unlock(); sfx.click();
   let cmMap = null;
   if (choice.startsWith('cm:')) { cmMap = allMaps().find((m) => m.key === choice.slice(3)); if (!cmMap) { toast(t('That map no longer exists')); choice = 'show'; flow.choice = 'show'; } }
@@ -902,7 +920,7 @@ function startRound() {
   const parts = flow.show.players.filter((p) => !p.out);
   G.runners = parts.map((p, i) => {
     const team = md.team ? md.teamOf(i) : null;
-    const r = new Runner({ i, isPlayer: p.isPlayer, isPlayer2: !!p.isPlayer2, equip: p.equip, team, name: p.name }); if (p.isPlayer2) r.localIdx = p.localIdx || 1;
+    const r = new Runner({ i, isPlayer: p.isPlayer, isPlayer2: !!p.isPlayer2, equip: p.equip, team, name: p.name, title: p.isPlayer ? save.title : p.title }); if (p.isPlayer2) r.localIdx = p.localIdx || 1;
     r.part = p; const s = md.spawn(i, parts.length); r.reset(s.x, s.y ?? 0, s.z, s.facing ?? PI);
     if (md.bats) dress(r.model, md.forceBat ? { ...r.equip, bat: md.forceBat } : r.equip, { bat: true });
     return r;
@@ -925,7 +943,7 @@ function startRound() {
   for (const c of CTLS || []) if (c && c !== ctl) c.pitch = md.camPitch ?? 0.26;
   // intro card
   const total = flow.show.rounds.length;
-  $('inRound').textContent = total > 1 ? (flow.round === total - 1 ? t('Final round') : t('Round {n} of {m}', { n: flow.round + 1, m: total })) : t('Round');
+  $('inRound').textContent = flow.board ? t('Mini game') : total > 1 ? (flow.round === total - 1 ? t('Final round') : t('Round {n} of {m}', { n: flow.round + 1, m: total })) : t('Round');
   $('inName').textContent = md.name; $('inDesc').textContent = md.desc;
   $('inGoal').textContent = md.goalText ? md.goalText() : md.team ? t('The winning team qualifies') : md.kind === 'race' ? t('First {n} to finish qualify', { n: flow.q }) : flow.q === 1 ? t('Last one standing wins') : t('Last {n} standing qualify', { n: flow.q });
   $('inWeap').textContent = md.weapons;
@@ -933,7 +951,7 @@ function startRound() {
   const roulOn = total > 1 && !flow.show.online;
   if (roulOn) startRoul(md, total); else flow.roul = null;
   show('intro', !roulOn); show('hud', false);
-  flow.state = 'fly'; flow.flyT = 0;
+  flow.state = 'fly'; flow.flyT = 0; flow.warmDone = false;
   { const roundTxt = total > 1 ? (flow.round === total - 1 ? 'the final round of a tournament' : `round ${flow.round + 1} of ${total} in a tournament`) : 'a single live match';
     ann.match({ mode: md.name, desc: md.desc, round: roundTxt, kind: md.team ? 'team game' : md.kind === 'race' ? 'race' : 'survival', players: G.runners.map((r) => r.name), me: G.player?.name || save.name });
     setTimeout(() => { if (flow.state === 'fly' || flow.state === 'count') ann.say('intro', { mode: md.name }, 3); }, 700); }
@@ -984,13 +1002,50 @@ function pickRole(role) {
   };
   tick();
 }
+// ---- warm-up: before a round you try the moves on a little practice pad (far from the map, so nothing in the
+// round can be spoiled) while the rules stay on screen. One bot stands there so you can push, grab and throw it.
+const warm = { on: false, L: null, t: 0, T: 8, moved: [] }, PAD = { x: 0, y: 0, z: 1600, h: 7 };
+function warmOK(md) { return save.warmup !== false && !flow.show.online && !flow.local2 && G.player && !G.autoPlayer && !md.positions && !['world', 'story', 'training', 'slasher', 'custom', 'community'].includes(md.id); }
+function startWarm(md) {
+  const { x, y, z, h } = PAD, cur = G.level, L = new Level({ killY: -30 }); G.level = cur; warm.L = L;
+  L.floor(x - h, x + h, z + h, z - h, y); L.fence(x - h, z - h, x + h, z - h, y); L.fence(x - h, z + h, x + h, z + h, y); L.fence(x - h, z - h, x - h, z + h, y); L.fence(x + h, z - h, x + h, z + h, y);
+  for (const [a, b] of [[-3.5, -3], [4, 3.5]]) { L.model('Cube_Crate', x + a, y + 0.5, z + b, 1, rand(0, 6)); L.box(x + a, y + 0.5, z + b, 0.5, 0.5, 0.5); }
+  for (const [a, b] of [[-4.5, 4.5], [4.5, -4.5]]) L.box(x + a, y + 0.6, z + b, 1.2, 0.6, 1.2); // two steps to jump on (grass blocks)
+  L.inst('Cube_Grass_Single', [[-4.5, 4.5], [4.5, -4.5]].map(([a, b]) => ({ x: x + a, y: y + 0.2, z: z + b, s: 1.2 })));
+  const p = G.player, dummy = G.runners.find((r) => !r.isPlayer && !r.out);
+  warm.moved = [p, dummy].filter(Boolean);
+  p.reset(x, y, z + 2.5, PI); if (dummy) { dummy.reset(x, y, z - 1.5, 0); }
+  ctl.yaw = PI + PI; ctl.pitch = 0.3;
+  const seen = (save.stats.modes || []).includes(md.id); warm.T = seen ? 7 : 14; warm.t = 0; warm.on = true;
+  $('intro').classList.add('warm'); show('inWarm', true); show('intro', true); show('hud', false);
+  $('touch').hidden = !IS_TOUCH; $('keys').hidden = IS_TOUCH;
+  flow.state = 'warm';
+}
+function endWarm() {
+  if (!warm.on) return; warm.on = false;
+  const md = G.modeObj, n = G.runners.length;
+  for (const r of warm.moved) { const i = G.runners.indexOf(r); if (i < 0) continue; const s = md.spawn(i, n); r.reset(s.x, s.y ?? 0, s.z, s.facing ?? PI); r.sync?.(0); }
+  warm.moved = []; warm.L?.dispose(); warm.L = null;
+  $('intro').classList.remove('warm'); show('inWarm', false);
+  ctl.yaw = (G.player?.facing ?? PI) + PI; ctl.pitch = md.camPitch ?? 0.26; sfx.click();
+  beginPlay();
+}
+function stepWarm(dt) {
+  warm.t += dt; $('inWarmT').style.transform = `scaleX(${clamp(1 - warm.t / warm.T, 0, 1)})`;
+  for (const r of warm.moved) if (r.pos.y < PAD.y - 5) { r.reset(PAD.x, PAD.y + 1, PAD.z, r.facing); }
+  if (warm.t >= warm.T) endWarm();
+}
+$('inReady').addEventListener('click', (e) => { e.stopPropagation(); endWarm(); });
+addEventListener('keydown', (e) => { if (flow.state === 'warm' && (e.code === 'Enter' || e.code === 'Escape') && !e.repeat) endWarm(); });
 function beginPlay() {
+  if (!flow.warmDone && warmOK(G.modeObj)) { flow.warmDone = true; return startWarm(G.modeObj); }
   show('intro', false); show('hud', true);
   $('touch').hidden = !IS_TOUCH; $('keys').hidden = IS_TOUCH; $('touch2').hidden = !(IS_TOUCH && flow.local2); $('touch3').hidden = !(IS_TOUCH && flow.nLocal >= 3); $('touch4').hidden = !(IS_TOUCH && flow.nLocal >= 4);
   flow.state = 'count'; flow.count = 3.6;
   buildHud();
 }
 function cleanupRound() {
+  closeWheel();
   if (flow.roul) { flow.roul = null; show('roul', false); document.body.classList.remove('roulOn'); }
   if (flow.cine) { flow.cine = null; $('cine').hidden = true; }
   clearAbilities(); vfxClear(); $('abil').hidden = true;
@@ -1002,6 +1057,8 @@ G.finish = (r) => {
   if (r.finished || flow.done) return;
   if (!r.isRemote) r.ft = flow.roundT;
   r.finished = true; r.place = ++flow.finishedCount; r.play(r.place === 1 ? 'Wave' : 'Yes', 0.2);
+  // your victory move when you make it (Profile); bots sometimes do a little emote too
+  setTimeout(() => { if (!r.out && G.runners.includes(r)) { if (r.isPlayer) r.emote(victoryMove()); else if (Math.random() < 0.5) r.emote(pick(EMOTES).id); } }, 450);
   if (r.weapon) dropWeapon(r);
   fx.confetti(V(r.pos.x, r.pos.y + 1, r.pos.z), r.isPlayer ? 140 : 30);
   if (r.isPlayer) { banner(r.place <= flow.q ? t('Qualified!') : t('A bit too late'), r.place <= flow.q); sfx.win(); }
@@ -1034,6 +1091,7 @@ G.endRound = () => {
   else if (md.kind === 'race') qualified = G.runners.filter((r) => r.finished).sort((a, b) => a.place - b.place).slice(0, flow.q);
   else if (md.survivors) qualified = md.survivors();
   else { const al = G.runners.filter((r) => !r.out); qualified = al.length ? al : []; }
+  if (flow.board) { boardEnd(md, qualified); return; } // a Dice Island mini game: back to the board
   if (flow.show.online) { let w = null;
     if (md.kind === 'race') { for (const r of G.runners) if (r.finished && (w == null || (r.ft ?? 1e9) < (w.ft ?? 1e9))) w = r; }
     else { const al = G.runners.filter((r) => !r.out); w = al.length === 1 ? al[0] : al.length ? null : G.runners.reduce((b, r) => (!b || (r.ot ?? 0) > (b.ot ?? 0) ? r : b), null); }
@@ -1064,6 +1122,50 @@ G.endRound = () => {
   else setTimeout(() => showResult(won, last, qualified, earned), 700);
   if (flow.show.online) setTimeout(() => { if (flow.show?.online && (flow.state === 'result' || flow.done)) afterOnline(); }, 6500);
 };
+// ---------------------------------------------------------------- Dice Island (the board game, see board.js)
+function boardPlayers() {
+  const players = [{ name: save.name, equip: { ...save.equip }, isPlayer: true }], names = [...NAMES].sort(() => Math.random() - 0.5);
+  for (let i = 1; i < 4; i++) players.push({ name: names[i], equip: randomEquip(), isPlayer: false });
+  if (flow.local2) for (let k = 1; k < Math.min(4, flow.nLocal); k++) players[k] = { name: t('Player ' + (k + 1)), equip: randomEquip(false), isPlayer: false, isPlayer2: true, localIdx: k };
+  return players;
+}
+function beginBoard(parts, turns) {
+  sfx.unlock(); sfx.click(); ann.stop(); cleanupRound(); editor.close();
+  for (const id of ['menu', 'ov', 'mm', 'hud', 'result', 'intro', 'roul', 'banner', 'xhair', 'spec', 'pause', 'big', 'keys', 'touch', 'touch2', 'touch3', 'touch4']) show(id, false);
+  lobby.root.visible = false; dive.root.visible = false; applyTime('fantasy'); sfx.music('menu');
+  flow.show = { choice: 'board', players: parts || boardPlayers(), rounds: [{ m: 'sumo', q: 1 }], coins: 0, place: null }; flow.round = 0; flow.board = true;
+  for (const p of flow.show.players) p.out = false;
+  startBoard(flow.show.players, turns);
+}
+// a mini game between turns: one normal round with the four board players
+function boardMini(id) {
+  const md = MODES[id];
+  flow.show.rounds = [{ m: id, q: md.kind === 'race' ? 3 : md.kind === 'survival' ? 1 : null }]; flow.round = 0;
+  for (const p of flow.show.players) p.out = false;
+  startRound();
+}
+// rank everyone in the mini game (ties share a place), say who won, then go back to the board
+function boardEnd(md, qualified) {
+  const q = new Set(qualified), h = md.team ? md.hud?.() || {} : null;
+  const score = (r) => (h ? h[r.team] ?? 0 : md.kind === 'race' ? (r.finished ? 1000 - r.place : (md.progress?.(r) ?? 0) / 1000) : (q.has(r) ? 2e6 : 0) + (r.out ? r.ot ?? 0 : 1e6));
+  const rs = [...G.runners].sort((a, b) => score(b) - score(a));
+  let place = 0, last = null;
+  const ranked = rs.map((r, i) => { const s = score(r); if (s !== last) { place = i + 1; last = s; } return { part: r.part, place }; });
+  const w = ranked.filter((x) => x.place === 1).map((x) => (x.part.isPlayer ? t('You') : x.part.name));
+  banner(t('{x} won the mini game!', { x: w.join(' & ') }), ranked.find((x) => x.part.isPlayer)?.place === 1);
+  setTimeout(() => {
+    if (!flow.board) return;
+    cleanupRound(); for (const id of ['hud', 'big', 'banner', 'keys', 'touch', 'touch2', 'touch3', 'touch4', 'xhair', 'spec', 'result', 'intro', 'pause']) show(id, false);
+    G.paused = false; applyTime('fantasy'); sfx.music('menu'); board.back(ranked);
+  }, 2600);
+}
+initBoard({
+  rig, playOn, toMenu, startMini: boardMini, portrait: (e) => THUMB.portrait(e),
+  setState: (s) => { flow.state = s; }, getState: () => flow.state,
+  reward: (n, won) => { reward(n, t('Dice Island')); save.xp += won ? 60 : 25; if (won && !save.diceWin) { save.diceWin = true; setTimeout(() => toast(t('New title: {x}', { x: titleName('dice') }), 3), 2500); } const st = save.stats; st.games = (st.games || 0) + 1; if (won) track('win'); persist2(); },
+  again: (parts, turns) => beginBoard(parts, turns),
+});
+
 // ---------------------------------------------------------------- the open world
 function backgroundLoad() {
   if (navigator.connection?.saveData) return; // the player asked their phone to save data
@@ -1146,7 +1248,9 @@ function netDrive(dt) {
     if (Math.hypot(tx - b.position.x, ty - b.position.y, tz - b.position.z) > 6) b.position.set(tx, ty, tz);
     else b.position.set(b.position.x + (tx - b.position.x) * k, b.position.y + (ty - b.position.y) * k, b.position.z + (tz - b.position.z) * k);
     b.velocity.set(s.v[0], s.v[1], s.v[2]); r.facing = s.f; if (s.s === 'dive' || s.s === 'run' || s.s === 'getup') r.state = s.s;
-    const sp = Math.hypot(s.v[0], s.v[2]); r.play(s.s === 'dive' ? 'Jump_Idle' : !s.gr ? 'Jump_Idle' : sp > 1.2 ? 'Run' : 'Idle');
+    const sp = Math.hypot(s.v[0], s.v[2]);
+    if (s.em && s.em !== r.lastEm) { r.lastEm = s.em; r.emote(String(s.em).split(':')[0]); } // their emote (only ids from our own list play)
+    if (!r.emo) r.play(s.s === 'dive' ? 'Jump_Idle' : !s.gr ? 'Jump_Idle' : sp > 1.2 ? 'Run' : 'Idle');
     if (s.fin && !r.finished) { r.ft = s.ft ?? flow.roundT; G.finish(r); }
     if (s.out && !r.out) { r.ot = s.ot ?? flow.roundT; G.eliminate(r); }
   }
@@ -1234,16 +1338,18 @@ function updateCeremony(dt) {
       const k = clamp((cer.t - 2.2) / 1.5, 0, 1), e = 1 - Math.pow(1 - k, 3);
       if (!c.crowned) { c.crown.position.y = c.top + 6 - e * 5.95; c.crown.rotation.y += dt * (6 - e * 4.5); if (cer.t > 1.0 && !c.look) { c.look = true; playOn(c.rg, 'Idle'); } }
       if (k >= 1 && !c.crowned) {
-        c.crowned = true; c.crown.parent?.remove(c.crown); dress(c.o, { ...c.equip, head: 'h-crown' }, { bat: false });
+        c.crowned = true; c.crT = cer.t; c.crown.parent?.remove(c.crown); dress(c.o, { ...c.equip, head: 'h-crown' }, { bat: false });
         playOn(c.rg, 'Dance'); sfx.win(); G.shake = 0.35;
         fx.confetti(V(g.position.x + c.x, g.position.y + c.top + 1.5, g.position.z + c.z), 220);
         fx.burst(V(g.position.x + c.x, g.position.y + c.top, g.position.z + c.z), 0xffd23f, 40, 9, 1.4);
       }
       // fireworks round the box once the crown is on
+      // the crowned winner does their victory move (yours from the Profile)
+      if (c.crowned) { const id = c.me ? victoryMove() : 'dance', d = EMOTE[id].dur, o = emotePose(id, (cer.t - c.crT) % (d + 0.4), d); c.o.position.y = o.dy; c.o.rotation.set(o.rx, o.ry, o.rz); }
       if (c.crowned && cer.t < cer.end - 0.8) { cer.boom -= dt; if (cer.boom <= 0) { cer.boom = rand(0.22, 0.45); fx.burst(V(g.position.x + c.x + rand(-5, 5), g.position.y + rand(3, 7), g.position.z + c.z + rand(-4, -1)), pick([0xffd23f, 0xff4f9a, 0x36e0a8, 0x7fb8ff, 0xb07cff]), 26, 7, 1.2); if (Math.random() < 0.5) sfx.star(); } }
       continue;
     }
-    if (c.win) { if (cer.t > 1.6 && !c.cheer) { c.cheer = true; playOn(c.rg, pick(['Wave', 'Yes', 'Dance'])); } continue; }
+    if (c.win) { if (cer.t > 1.6 && !c.cheer) { c.cheer = true; c.emo = c.me ? victoryMove() : pick(['hop', 'dance', 'spin', 'yes']); playOn(c.rg, pick(['Wave', 'Yes', 'Dance'])); } if (c.emo) { const d = EMOTE[c.emo].dur, o = emotePose(c.emo, (cer.t - 1.6) % (d + 0.5), d); c.o.position.y = o.dy; c.o.rotation.set(o.rx, o.ry, o.rz); } continue; }
     const k = cer.t - c.delay;
     if (k > 0 && c.crate) { c.crate.position.z = Math.min(c.z - 0.6, c.crate.position.z + dt * 9); }
     if (k > 0.2) {
@@ -1287,6 +1393,7 @@ $('rNext').addEventListener('click', () => {
 $('rMenu').addEventListener('click', () => { sfx.click(); toMenu(); });
 for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, () => sfx.unlock(), { capture: true }); // sound (and music) can only start after a tap or key
 function toMenu() {
+  if (flow.board) { flow.board = false; exitBoard(); }
   ann.stop(); cleanupRound(); editor.close(); applyTime('day'); sfx.music('menu');
   flow.state = 'menu'; lobby.view = 'play'; lobby.root.visible = true; dive.root.visible = false;
   for (const id of ['hud', 'result', 'pause', 'big', 'mm', 'intro', 'roul', 'bui', 'banner', 'xhair', 'spec']) show(id, false);
@@ -1297,6 +1404,11 @@ function toMenu() {
 }
 function togglePause(force) { if (flow.state !== 'play') return; G.paused = force ?? !G.paused; show('pause', G.paused); }
 $('hPause').addEventListener('click', () => togglePause(true));
+// emotes in a round: B or the smiley button opens the wheel
+const emoteOK = () => G.player && !G.player.out && ['play', 'warm', 'result', 'count'].includes(flow.state) && !G.paused;
+function openEmotes() { if (!emoteOK()) return; sfx.click(); toggleWheel((id) => { G.player?.emote(id); if (G.player && !flow.show?.online) for (const r of G.runners) if (r !== G.player && !r.isPlayer2 && !r.out && r.pos.distanceTo(G.player.pos) < 9 && Math.random() < 0.25) setTimeout(() => r.emote(pick(EMOTES).id), rand(300, 900)); }); }
+$('hEmo').addEventListener('click', openEmotes);
+addEventListener('keydown', (e) => { if (e.code === 'KeyB' && !e.repeat) openEmotes(); });
 $('pResume').addEventListener('click', () => togglePause(false));
 $('pQuit').addEventListener('click', () => { G.paused = false; sfx.click(); toMenu(); });
 $('playBtn').addEventListener('click', () => startMatchmaking(flow.choice));
@@ -1520,6 +1632,7 @@ function stepRound(dt) {
   const live = flow.state === 'play'; G.live = live; // (bots may not use their powers during the countdown)
   for (const r of G.runners) {
     if (live && !flow.done) { if (r.isPlayer && !G.autoPlayer) readPlayerInput(r); else if (r.isPlayer2) readLocalInput(r); else if (r.isRemote) { r.input.x = r.input.z = 0; } else think(r, dt); }
+    else if (flow.state === 'warm' && r.isPlayer) readPlayerInput(r);
     else { r.input.x = r.input.z = 0; r.input.jump = r.input.dive = r.input.fire = false; if (r.isPlayer) ctl.jump = ctl.dive = ctl.fire = false; }
     r.update(dt);
   }
@@ -1673,11 +1786,12 @@ function frame(now = performance.now()) {
   let dt = rdt; if (G.hitStop > 0) { G.hitStop -= rdt; dt = rdt * 0.2; }
   if (flow.state !== 'menu' && camera.view?.enabled) { camera.clearViewOffset(); lobbyOff.x = lobbyOff.y = 0; }
   if (flow.state === 'menu') { updateLobby(dt); lobbyCam(dt); }
+  else if (flow.state === 'board') board.update(dt);
   else if (flow.state === 'ceremony') updateCeremony(dt);
   else if (flow.state === 'mm') updateMatchmaking(dt);
   else if (flow.state === 'fly') flyCam(dt);
   else if (flow.cine && !G.paused) updateCine(dt);
-  else if ((flow.state === 'count' || flow.state === 'play' || flow.state === 'result') && !G.paused && G.modeObj) { stepRound(dt); updateSpec(dt); playCam(rdt); }
+  else if ((flow.state === 'count' || flow.state === 'play' || flow.state === 'result' || flow.state === 'warm') && !G.paused && G.modeObj) { if (flow.state === 'warm') stepWarm(dt); stepRound(dt); updateSpec(dt); playCam(rdt); }
   else if (flow.state === 'build') { editor.updateCamera(dt); }
   if (!G.paused) { puffs.update(dt); confetti.update(dt); vfxUpdate(dt); }
   ann.update(dt, flow.state === 'play' && !G.paused && !flow.cine);
@@ -1716,5 +1830,5 @@ translateDom();
   playIntro(false); initCommunity();
   // after the menu is up, quietly download the rest (the open world, the quality files, the radio); the films stream when you watch them
   setTimeout(backgroundLoad, 2500);
-  window.__boltdash = { applyTime, lobby, G, flow, ctl, MODES, comm, setTab, save, camera, renderer, scene, render: (dt) => renderScene(dt), giveWeapon, startRound, startMatchmaking, toMenu, openBuild, editor, sim(sec, hook) { for (let i = 0; i < sec * 60; i++) { hook && hook(i / 60); if (flow.state === 'fly') { flow.flyT = 99; flyCam(1 / 60); } if (flow.cine) updateCine(1 / 60); else if (flow.state === 'count' || flow.state === 'play') { stepRound(1 / 60); playCam(1 / 60); } } } };
+  window.__boltdash = { board, applyTime, lobby, G, flow, ctl, MODES, comm, setTab, save, camera, renderer, scene, render: (dt) => renderScene(dt), giveWeapon, startRound, startMatchmaking, toMenu, openBuild, editor, sim(sec, hook) { for (let i = 0; i < sec * 60; i++) { hook && hook(i / 60); if (flow.state === 'fly') { flow.flyT = 99; flyCam(1 / 60); } if (flow.cine) updateCine(1 / 60); else if (flow.state === 'count' || flow.state === 'play') { stepRound(1 / 60); playCam(1 / 60); } } } };
 })();

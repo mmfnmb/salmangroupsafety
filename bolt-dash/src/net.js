@@ -131,7 +131,7 @@ export function backToRoom() { if (!net.room) return; net.room.presence({ st: 'l
 export function sendMe(r, dt) {
   if (!net.room || !r) return; net.sendT -= dt; if (net.sendT > 0) return; net.sendT = 1 / 30;
   const p = r.body.position, v = r.body.velocity;
-  net.room.presence({ st: 'play', g: { p: [+p.x.toFixed(2), +p.y.toFixed(2), +p.z.toFixed(2)], v: [+v.x.toFixed(1), +v.y.toFixed(1), +v.z.toFixed(1)], f: +r.facing.toFixed(2), s: r.state, gr: r.grounded ? 1 : 0, fin: r.finished ? 1 : 0, out: r.out ? 1 : 0, ft: r.ft ?? null, ot: r.ot ?? null, r: net.round || 0 } }).catch(() => {});
+  net.room.presence({ st: 'play', g: { p: [+p.x.toFixed(2), +p.y.toFixed(2), +p.z.toFixed(2)], v: [+v.x.toFixed(1), +v.y.toFixed(1), +v.z.toFixed(1)], f: +r.facing.toFixed(2), s: r.state, gr: r.grounded ? 1 : 0, fin: r.finished ? 1 : 0, out: r.out ? 1 : 0, ft: r.ft ?? null, ot: r.ot ?? null, r: net.round || 0, em: r.emo ? r.emo.id + ':' + r.emoN : 0 } }).catch(() => {});
 }
 // a seeded random, so every page builds the same level
 export function mulberry(seed) { let a = seed >>> 0; return () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }

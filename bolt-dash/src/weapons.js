@@ -1,5 +1,5 @@
 // Weapons: pickups, projectiles (foam darts, rockets, grenades) and what each one does.
-import { THREE, CANNON, M, G, V, PI, rand, clamp, scene, world, fx, puffs, sfx, toast, G_STATIC, G_HAZARD } from './core.js';
+import { THREE, CANNON, M, G, V, PI, rand, clamp, scene, world, fx, puffs, sfx, toast, G_STATIC, G_HAZARD, save } from './core.js';
 import { t } from './i18n.js';
 import { holdItem } from './cosmetics.js';
 import { feel } from './vfx.js';
@@ -152,6 +152,7 @@ export function clearProjectiles() { while (projs.length) remove(projs.length - 
 // pickup boxes: touching one gives a random weapon from the map's list
 export function updatePickups() {
   const L = G.level; if (!L || !L.pickupPool.length) return;
+  if (save.weapons === false) { for (const p of L.pickups) if (p.obj.visible) p.obj.visible = false; return; } // Settings: no weapon crates
   for (const p of L.pickups) {
     if (!p.on) continue;
     for (const r of G.runners) {

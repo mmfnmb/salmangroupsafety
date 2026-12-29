@@ -294,6 +294,8 @@ export function paint(model, tint) {
     if (!m.emissive) m.emissive = new THREE.Color(0);
     m.emissive.setHex(o.emi ?? 0); m.emissiveIntensity = o.ei ?? 1;
     m.transparent = o.op != null; m.opacity = o.op ?? 1;
+    // your dye colour (Profile > Colour) on the main parts of the body
+    if (u.equip?.dye != null && (n === 'Main' || n === 'Main2' || n === 'Main_Light')) m.color.lerp(new THREE.Color(u.equip.dye), n === 'Main' ? 0.8 : n === 'Main2' ? 0.55 : 0.3);
     if (tint) m.color.lerp(new THREE.Color(tint), 0.65);
   }
   u.fx = skin.fx || null;

@@ -2,7 +2,8 @@
 import { camera, THREE, CANNON, M, G, V, PI, rand, pick, clamp, boneOffset, damp, scene, world, sfx, fx, puffs, SkeletonUtils, G_STATIC, G_RUNNER, G_HAZARD, G_BALL, G_PROJ, matRunner } from './core.js';
 import { abilityUpdate, useAbility, useUlt } from './abilities.js';
 import { feel } from './vfx.js';
-import { toast } from './core.js';
+import { toast, save } from './core.js';
+import { EMOTE, emotePose, bubble, trailTick, titleName } from './style.js';
 import { t } from './i18n.js';
 const STORM_TIME = 14;
 import { makeBody } from './chars.js';
@@ -11,13 +12,16 @@ import { dress, paint, holdItem, HAND, ITEM, skinFx, teamFlag, makePet, petPerk 
 export const RUN = 10.5, AIR_ACC = 30, GROUND_ACC = 80, JUMP_V = 12.2, DIVE_V = 14.5;
 const ray = new CANNON.RaycastResult();
 // a name over the head (yours in gold, team mates in their colour); others' names show only when they are near
-function nameTag(name, col) {
-  const cv = document.createElement('canvas'), x = cv.getContext('2d'), f = '700 44px system-ui, sans-serif'; x.font = f;
-  const w = Math.min(500, Math.ceil(x.measureText(name).width) + 44); cv.width = w; cv.height = 64;
-  x.font = f; x.fillStyle = 'rgba(20,16,40,0.55)'; x.beginPath(); x.roundRect(2, 4, w - 4, 56, 28); x.fill();
+function nameTag(name, col, title) {
+  const cv = document.createElement('canvas'), x = cv.getContext('2d'), f = '700 44px system-ui, sans-serif', f2 = '800 26px system-ui, sans-serif'; x.font = f;
+  let w = Math.ceil(x.measureText(name).width) + 44; if (title) { x.font = f2; w = Math.max(w, Math.ceil(x.measureText(title).width) + 36); }
+  w = Math.min(500, w); const H = title ? 96 : 64; cv.width = w; cv.height = H;
+  x.font = f; x.fillStyle = 'rgba(20,16,40,0.55)'; x.beginPath(); x.roundRect(2, 4, w - 4, H - 8, 28); x.fill();
   x.fillStyle = col; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(name, w / 2, 34);
+  // your title under the name, smaller (Profile > Title)
+  if (title) { x.font = f2; x.fillStyle = '#b8f5dd'; x.fillText(title, w / 2, 72); }
   const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
-  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false })); sp.scale.set((w / 64) * 0.32, 0.32, 1); sp.renderOrder = 5; return sp;
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false })); sp.scale.set((w / 64) * 0.32, (H / 64) * 0.32, 1); sp.renderOrder = 5; return sp;
 }
 export function groundAt(x, y, z, depth = 2.5) {
   ray.reset();
@@ -31,7 +35,7 @@ export function wallAhead(p, dx, dz, h = 0.45, dist = 1.1) {
 }
 
 export class Runner {
-  constructor({ i, isPlayer, isPlayer2 = false, equip, team = null, name = '' }) {
+  constructor({ i, isPlayer, isPlayer2 = false, equip, team = null, name = '', title = null }) {
     this.i = i; this.isPlayer = isPlayer; this.isPlayer2 = isPlayer2; this.team = team; this.name = name;
     this.root = new THREE.Group(); scene.add(this.root);
     const body = makeBody(equip); this.model = body.model; this.base = body.base; this.kk = body.kk; this.clips = body.clips;
@@ -56,7 +60,7 @@ export class Runner {
       spin.add(a); spin.position.y = 2.35; this.root.add(spin); this.marker = spin;
     }
 
-    if (name) { this.tag = nameTag(name, isPlayer || isPlayer2 ? '#ffd23f' : team ? ({ red: '#ff8a8a', blue: '#8ac4ff', green: '#8affb0', yellow: '#ffe68a' }[team] || '#ffffff') : '#ffffff'); this.tag.position.y = isPlayer ? 2.95 : 2.55; this.root.add(this.tag); }
+    if (name) { this.tag = nameTag(name, isPlayer || isPlayer2 ? '#ffd23f' : team ? ({ red: '#ff8a8a', blue: '#8ac4ff', green: '#8affb0', yellow: '#ffe68a' }[team] || '#ffffff') : '#ffffff', title ? titleName(title) : null); this.tag.position.y = isPlayer ? 2.95 : 2.55; this.root.add(this.tag); }
     this.body = new CANNON.Body({ mass: 1, material: matRunner, fixedRotation: true, linearDamping: 0.01, angularDamping: 0.4, collisionFilterGroup: G_RUNNER, collisionFilterMask: G_STATIC | G_RUNNER | G_HAZARD | G_BALL });
     this.body.addShape(new CANNON.Sphere(0.42), new CANNON.Vec3(0, 0.42, 0));
     this.body.addShape(new CANNON.Sphere(0.4), new CANNON.Vec3(0, 1.05, 0));
@@ -66,6 +70,7 @@ export class Runner {
     this.reset(0, 0, 0);
   }
   reset(x, y, z, facing = PI) {
+    if (this.lifting) this.dropLift(false); if (this.lifter) this.lifter.dropLift(false); this.hang = null;
     this.body.position.set(x, y + 0.2, z); this.body.velocity.set(0, 0, 0); this.body.angularVelocity.set(0, 0, 0);
     this.body.quaternion.set(0, 0, 0, 1); this.body.fixedRotation = true; this.body.updateMassProperties();
     this.state = 'run'; this.stateT = 0; this.grounded = false; this.wasGrounded = true; this.coyote = 0; this.jumpBuf = 0;
@@ -75,10 +80,20 @@ export class Runner {
     this.input = { x: 0, z: 0, jump: false, dive: false, fire: false, push: false, grab: false, ab: false, ult: false, storm: false };
     this.anger = 0; this.storm = 0; // Storm Bolt: anger fills when you get hit; at full you can transform (never from 1st place)
     this.stars.visible = false; this.model.rotation.set(0, 0, 0); this.model.position.set(0, 0, 0); this.root.quaternion.identity();
-    this.ai = this.ai || { lane: rand(-4, 4), laneT: rand(1, 3), skill: rand(0.78, 0.99), speed: rand(0.93, 1.03), think: 0, lastP: null, stuck: 0, wander: null, wanderT: 0, aimT: 0 };
+    // how good the bots are: Settings > Bots (easy, normal, hard)
+    const lv = save.botLevel === 'easy' ? [0.55, 0.76, 0.85, 0.95] : save.botLevel === 'hard' ? [0.93, 1, 1, 1.07] : [0.78, 0.99, 0.93, 1.03];
+    this.ai = this.ai || { lane: rand(-4, 4), laneT: rand(1, 3), skill: rand(lv[0], lv[1]), speed: rand(lv[2], lv[3]), think: 0, lastP: null, stuck: 0, wander: null, wanderT: 0, aimT: 0 };
     this.play('Idle', 0);
     this.sync();
   }
+  // an emote: its clip (if this character has it), a body move from style.js and an emoji bubble
+  emote(id) {
+    const e = EMOTE[id]; if (!e || this.out || this.state !== 'run' || this.lifting || this.lifter || this.hang) return;
+    this.endEmote(); this.emo = { id, k: 0, dur: e.dur }; this.emoN = (this.emoN || 0) + 1; // the count tells online players it's a new one
+    if (this.actions[e.clip]) this.play(e.clip, 0.12); else if (e.alt && this.actions[e.alt]) this.play(e.alt, 0.12);
+    const b = bubble(e.icon); b.position.set(0, 2.5, 0); this.root.add(b); this.emo.bub = b;
+  }
+  endEmote() { const m = this.emo; if (!m) return; this.emo = null; m.bub?.removeFromParent(); m.bub?.material.dispose(); }
   play(name, fade = 0.15, speed = 1) {
     const a = this.actions[name]; if (!a) return;
     a.timeScale = speed;
@@ -205,6 +220,7 @@ export class Runner {
         const perk = ITEM[this.equip?.back]?.perk;
         let speed = RUN * (this.isPlayer ? (G.modeObj?.playerSpeed?.() ?? 1) : this.ai.speed) * (perk === 'speed' ? 1.1 : 1) * (this.perk === 'speed' ? 1.04 : 1) * this.formMul * this.formMulStorm * (this.carrying ? 0.93 : 1) * (this.food === 'speed' ? 1.07 : this.food === 'slow' ? 0.92 : 1) * (this.slowT > 0 ? 0.4 : 1) * (G.modeObj?.speedMul || 1);
         let tx = ix * speed + gvx + zx, tz = iz * speed + gvz + zz;
+        if (this.grounded && this.equip?.trail) trailTick(this, dt, Math.hypot(v.x, v.z));
         if (this.boostT > 0) { tx += this.boostDir.x * 8; tz += this.boostDir.z * 8; if (Math.random() < dt * 25) puffs.emit({ pos: V(b.position.x, b.position.y + 0.3, b.position.z), vel: V(rand(-1, 1), rand(0.5, 1.5), rand(-1, 1)), life: 0.35, size: 0.14, drag: 2, color: 0xffd23f }); }
         const acc = (this.grounded ? (this.slipT > 0 ? 9 : GROUND_ACC) : AIR_ACC * (this.launchT > 0 ? 0.15 : 1)) * dt;
         if (this.launchT > 0) { /* thrown by a spring or a launcher: fly the arc it was aimed on, no steering (or braking) till it runs out */ }
@@ -283,7 +299,7 @@ export class Runner {
         if (!this.grounded) { if (this.curName !== 'Jump' || !this.actions.Jump.isRunning()) this.play('Jump_Idle', 0.2); }
         else if (this.curName === 'Jump_Land' && this.actions.Jump_Land.isRunning() && hs < 3) { /* landing */ }
         else if (hs > 1.2) { this.play('Run', 0.12, clamp(hs / 8, 0.7, 1.6)); if (Math.random() < dt * 5) puffs.emit({ pos: V(b.position.x + rand(-0.2, 0.2), b.position.y + 0.08, b.position.z + rand(-0.2, 0.2)), vel: V(rand(-0.5, 0.5), rand(0.4, 1), rand(-0.5, 0.5)), life: 0.35, size: rand(0.1, 0.16), drag: 2, color: 0xf6f0e4 }); }
-        else this.play('Idle', 0.2);
+        else if (!this.emo) this.play('Idle', 0.2); // standing still: an emote keeps its own clip
       }
     }
     this.wasGrounded = this.grounded;
@@ -452,10 +468,17 @@ export class Runner {
       let dy = this.facing - this.model.rotation.y; dy = Math.atan2(Math.sin(dy), Math.cos(dy));
       this.model.rotation.y += dy * Math.min(1, dt * 14);
       const lean = this.lifter ? -0.35 : this.state === 'dive' ? 1.25 : this.state === 'getup' ? 1.2 : 0;
-      this.model.rotation.x = damp(this.model.rotation.x, lean, 14, dt);
+      this.leanX = damp(this.leanX ?? 0, lean, 14, dt); this.model.rotation.x = this.leanX; // kept apart so an emote's turn doesn't pile up
       this.model.position.y = this.lifter ? 0 : this.state === 'dive' || this.state === 'getup' ? 0.35 : 0;
       // lying on a water slide: the slide sets the whole body's turn (see fantasy.js)
       if (this.slidePose) { this.model.quaternion.copy(this.slidePose.q); this.model.position.copy(this.slidePose.off); }
+      // an emote's body move on top (stops if you start running or something hits you)
+      const em = this.emo;
+      if (em) {
+        em.k += dt; const v = this.body.velocity, moving = Math.hypot(v.x, v.z) > 2.2 && !this.finished;
+        if (em.k > em.dur || this.state !== 'run' || moving || this.out) this.endEmote();
+        else { const o = emotePose(em.id, em.k, em.dur); this.model.position.y += o.dy; this.model.rotation.x += o.rx; this.model.rotation.z = o.rz; if (o.ry) this.root.rotation.y = o.ry; if (em.bub) em.bub.position.y = 2.5 + o.dy * 0.5; }
+      } else if (this.model.rotation.z) this.model.rotation.z = damp(this.model.rotation.z, 0, 12, dt);
     }
     if (this.stars.visible) {
       this.stars.rotation.y += dt * 8; this.stars.position.set(0, 1.85, 0);
@@ -477,7 +500,7 @@ export class Runner {
     this.squash = damp(this.squash, this.grounded || this.state === 'tumble' ? 1 : 1 + Math.min(0.1, Math.abs(this.body.velocity.y) / 60), 12, dt);
     const s = this.base; this.model.scale.set(s / Math.sqrt(this.squash), s * this.squash, s / Math.sqrt(this.squash));
   }
-  dispose() { if (this.tag) { this.tag.material.map.dispose(); this.tag.material.dispose(); } this.pet?.o.removeFromParent(); this.root.removeFromParent(); if (!this.out) world.removeBody(this.body); this.out = true; }
+  dispose() { this.endEmote(); if (this.tag) { this.tag.material.map.dispose(); this.tag.material.dispose(); } this.pet?.o.removeFromParent(); this.root.removeFromParent(); if (!this.out) world.removeBody(this.body); this.out = true; }
 }
 
 // ---------------------------------------------------------------- bot brain (works on any map)

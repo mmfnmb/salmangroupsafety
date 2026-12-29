@@ -1304,3 +1304,104 @@ A gold present! It counts 3
 +1 for your team!
 Take it to your basket!
 The 2 best teams qualify
++3 coins
++6 coins
++8 coins
+-3 coins
+A big wind blows {x} back 3 spaces
+A crown costs {n} coins. Not enough yet!
+A free {x}!
+A rainbow! Hop 3 more spaces
+Around the island
+Bonus crowns!
+Bought: {x}
+Buy the crown ({n} coins)
+Coin collector
+Coin rain! Everyone gets 3 coins
+Crown Warp
+Crown Warp!
+Double Dice
+Everything can still change
+Final results
+Jump right next to the crown
+Last turn!
+Leave the shop
+Little Dice
+Lucky one
+Lucky space!
+Mini game results
+Mini game star
+Mini game time!
+Not enough coins
+Not now
+Over the bridge
+Roll the dice, collect coins and buy crowns. Most crowns wins!
+Roll two dice
+Roll!
+Rolls only 1, 2 or 3
+Stop!
+The crown flies to a new space
+The crown!
+The shop
+Trick space!
+Turn {n} of {m}
+Welcome to Dice Island!
+Whoosh! {x} is teleported
+You earned {n} coins
+You win Dice Island!
+Your bag is full
+Your turn!
+{x} and {y} swap places!
+{x} flies next to the crown
+{x} gives 2 coins to everyone
+{x} got a crown!
+{x} wins Dice Island!
+{x}'s turn!
+Dice Island
+A board game with dice, coins and crowns. A mini game after every turn
+Mini game
+{x} won the mini game!
+Bots
+Easy
+Hard
+Warm-up! Try the moves
+I'm ready!
+Warm-up before rounds
+Weapon crates
+Yes!
+No way
+Spin
+Happy hops
+Back flip
+Laugh
+Emotes
+Rookie
+Runner
+Play 10 rounds
+Super Jumper
+Play 30 rounds
+Always Through
+Qualify 25 times
+Explorer
+Play 15 different games
+Crown Hunter
+Win a crown
+Champion
+Win 5 crowns
+Coin Collector
+Earn 5000 coins
+Dice Master
+Win Dice Island
+Party Star
+Reach level 10
+None
+Sparkles
+Pink puffs
+Mint bubbles
+Hot steps
+Galaxy dust
+Title (under your name)
+Victory move
+Trail behind your feet
+Colour
+New title: {x}
