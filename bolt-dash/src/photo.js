@@ -2,6 +2,7 @@
 // frame, and phsnap. Photos are kept in a small album (the last 8) that you see in your profile.
 import { G, V, PI, clamp, store, sfx, toast, renderer, camera, canvas, renderScene, cbFilter } from './core.js';
 import { t } from './i18n.js';
+import { APP, savePhoto } from './app.js';
 import { EMOTES } from './style.js';
 
 const FILTERS = [
@@ -178,7 +179,7 @@ function snap() {
   const fl = el.querySelector('.phflash'); fl.style.transition = 'none'; fl.style.opacity = '1'; requestAnimationFrame(() => { fl.style.transition = 'opacity .35s'; fl.style.opacity = '0'; });
   sfx.pop?.() || sfx.click();
   const sh = document.createElement('div'); sh.className = 'phshot';
-  sh.innerHTML = `<img alt="" src="${url}"><p>${t('Saved in your album (Profile). Press and hold the photo to save it on your phone.')}</p><div class="phb"><a class="phgo" download="bolt-dash-photo.jpg" href="${url}">💾 ${t('Save')}</a><button data-a="keep">📸 ${t('Another one')}</button><button data-a="close">✔ ${t('Done')}</button></div>`;
+  sh.innerHTML = `<img alt="" src="${url}"><p>${APP ? t('Saved in your album (Profile). Tap Save to put it in your phone\'s pictures too.') : t('Saved in your album (Profile). Press and hold the photo to save it on your phone.')}</p><div class="phb"><a class="phgo" download="bolt-dash-photo.jpg" href="${url}">💾 ${t('Save')}</a><button data-a="keep">📸 ${t('Another one')}</button><button data-a="close">✔ ${t('Done')}</button></div>`;
   el.appendChild(sh);
   // inside the Claude app a plain download link does nothing: there the save goes through the app (it asks you first)
   const a = sh.querySelector('.phgo');
@@ -187,13 +188,15 @@ function snap() {
     a.removeAttribute('download'); a.removeAttribute('href'); a.setAttribute('role', 'button');
     a.addEventListener('click', async (e) => {
       e.preventDefault(); sfx.click();
-      try { const bin = atob(url.split(',')[1]), buf = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i); const blob = new Blob([buf], { type: 'image/jpeg' }); await dl.save({ filename: `bolt-dash-photo-${Date.now()}.jpg`, data: blob }); toast(t('Photo saved!'), 1.4); }
-      catch (err) { if (err?.code !== 'declined') toast(t('Could not save here. Press and hold the photo instead.'), 2.2); }
+      try { const bin = atob(url.split(',')[1]), buf = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i); const blob = new Blob([buf], { type: 'image/jpeg' }); appSaver.url = url; await dl.save({ filename: `bolt-dash-photo-${Date.now()}.jpg`, data: blob }); toast(APP && appSaver.where === 'documents' ? t('Photo saved in Documents / Bolt Dash') : t('Photo saved!'), 1.8); }
+      catch (err) { if (err?.code !== 'declined') toast(APP ? t('Could not save the photo. It is still in your album.') : t('Could not save here. Press and hold the photo instead.'), 2.2); }
     });
   });
 }
 let dlP = null;
-const saver = () => (dlP ||= (window.claude?.use ? Promise.resolve(window.claude.use('downloads')).catch(() => null) : Promise.resolve(null)));
+// in the Android app the photo goes to the phone's pictures
+const appSaver = { save: async ({ filename }) => { appSaver.where = await savePhoto(appSaver.url, filename); } };
+const saver = () => APP ? Promise.resolve(appSaver) : (dlP ||= (window.claude?.use ? Promise.resolve(window.claude.use('downloads')).catch(() => null) : Promise.resolve(null)));
 
 // the album, for the profile page
 export function albumHtml() {

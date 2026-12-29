@@ -19,6 +19,8 @@
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
+/* the Android app: online rooms and other players' maps need claude.ai, so they are put away there */
+.inapp #onlineBtn,.inapp #bPlay,.inapp .tcard .pub{display:none!important}
 html,body{height:100%;margin:0;overflow:hidden;background:var(--sky);color:var(--ink);font-family:var(--body);user-select:none;-webkit-user-select:none;touch-action:none}
 canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
 .layer{position:fixed;inset:0;pointer-events:none;

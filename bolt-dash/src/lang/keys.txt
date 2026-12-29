@@ -1838,3 +1838,9 @@ Your friends come in with the code {c}
 You are in your friend's home! The room owner picks the game
 The room owner picks the game
 Room code: {c}
+Saved in your album (Profile). Tap Save to put it in your phone's pictures too.
+Photo saved in Documents / Bolt Dash
+Could not save the photo. It is still in your album.
+Press Back again to leave the game
+Build your own Race, Survival or Ball map, then play it from your home
+Pick a map type to build. Test it yourself, then play it with your friends from your home (Games, My maps).

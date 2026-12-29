@@ -49,9 +49,11 @@ export const sfx = (() => {
   let ctx = null, master = null;
   const ensure = () => {
     if (!ctx) { try { ctx = new (window.AudioContext || window.webkitAudioContext)(); master = ctx.createGain(); master.gain.value = 0.5; master.connect(ctx.destination); } catch { return false; } }
-    if (ctx.state === 'suspended') ctx.resume();
+    if (ctx.state === 'suspended' && !document.hidden) ctx.resume();
     return true;
   };
+  // the music and sounds go quiet while the game is in the background (another tab, or the phone's home screen)
+  document.addEventListener('visibilitychange', () => { if (!ctx) return; try { if (document.hidden) ctx.suspend(); else ctx.resume(); } catch { /* old browsers */ } });
   const tone = (f0, f1, dur, type = 'sine', vol = 0.3, delay = 0) => {
     if (save.muted || !ensure()) return;
     const t = ctx.currentTime + delay, o = ctx.createOscillator(), g = ctx.createGain();

@@ -1,0 +1,68 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<!-- The store pictures are drawn here and photographed by make-art.js. Open with #icon, #fg, #bg, #mono, #feature, #splash or #shot -->
+<link rel="stylesheet" href="../../www/fonts/fonts.css">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;background:transparent}
+#c{position:relative;overflow:hidden}
+.sun{position:absolute;inset:0;background:radial-gradient(circle at 50% 42%,#fff3a0 0%,#ffd23f 16%,#ff9f2e 34%,#ff4f9a 62%,#7b4dff 100%)}
+.rays{position:absolute;inset:-30%;background:repeating-conic-gradient(from 0deg at 50% 47%,rgba(255,255,255,.17) 0deg 9deg,rgba(255,255,255,0) 9deg 22.5deg)}
+.vig{position:absolute;inset:0;background:radial-gradient(circle at 50% 45%,rgba(0,0,0,0) 55%,rgba(40,10,90,.35) 100%)}
+.bolt{position:absolute;filter:drop-shadow(0 .6vmin 0 rgba(33,18,74,.25))}
+.zap{position:absolute}
+.logo{font-family:"Lilita One","Lalezar",sans-serif;color:#fff;line-height:.92;letter-spacing:.01em;
+  -webkit-text-stroke:var(--st,10px) #4f25c9;paint-order:stroke fill;text-shadow:0 var(--sh,10px) 0 #2b1170}
+.logo .d{color:#ffd23f}
+.ar{font-family:"Lalezar","Cairo",sans-serif;color:#fff;-webkit-text-stroke:6px #4f25c9;paint-order:stroke fill;text-shadow:0 6px 0 #2b1170}
+.cap{position:absolute;left:0;right:0;text-align:center;font-family:"Lilita One","Lalezar",sans-serif;color:#fff;-webkit-text-stroke:9px #4f25c9;paint-order:stroke fill;text-shadow:0 8px 0 #2b1170}
+.cap[dir=rtl]{font-family:"Lalezar","Cairo",sans-serif}
+.frame{position:absolute;border-radius:34px;overflow:hidden;border:10px solid #fff;box-shadow:0 14px 0 rgba(33,18,74,.35),0 30px 60px rgba(33,18,74,.35)}
+.frame img{display:block;width:100%;height:100%;object-fit:cover}
+.chip{position:absolute;font-family:"Lilita One","Lalezar",sans-serif;background:#ffd23f;color:#4f25c9;border-radius:999px;padding:8px 26px 4px;box-shadow:0 6px 0 #e09a00}
+</style>
+</head>
+<body>
+<div id="c"></div>
+<script>
+const P = new URLSearchParams(location.hash.slice(1).split('?')[1] || ''), kind = location.hash.slice(1).split('?')[0];
+const c = document.getElementById('c');
+const ZAP = (x, y, w, rot, col = '#ffffff', op = 1) => `<svg class="zap" style="left:${x}px;top:${y}px;width:${w}px;transform:rotate(${rot}deg);opacity:${op}" viewBox="0 0 100 160"><path d="M62 0 L14 92 H46 L32 160 L88 58 H54 Z" fill="${col}" stroke="#4f25c9" stroke-width="7" stroke-linejoin="round"/></svg>`;
+const sunBg = () => '<div class="sun"></div><div class="rays"></div><div class="vig"></div>';
+function size(w, h) { c.style.width = w + 'px'; c.style.height = h + 'px'; }
+if (kind === 'icon') { // the Google Play icon: everything on one square (Play rounds the corners itself)
+  size(1024, 1024);
+  c.innerHTML = sunBg() + ZAP(700, 60, 220, 18, '#ffffff', .95) + ZAP(90, 110, 150, -20, '#ffd23f', .95) +
+    '<img class="bolt" src="src/bolt-head.png" style="width:800px;left:118px;bottom:-30px">';
+} else if (kind === 'bg') { // the adaptive icon's back layer
+  size(1024, 1024); c.innerHTML = sunBg() + ZAP(660, 150, 210, 18, '#ffffff', .9) + ZAP(180, 200, 140, -20, '#ffd23f', .9);
+} else if (kind === 'fg') { // the adaptive icon's front layer: Bolt's head, inside the middle 2/3 (the launcher cuts the rest)
+  size(1024, 1024); c.innerHTML = '<img class="bolt" src="src/bolt-wave.png" style="width:720px;left:170px;top:150px">';
+} else if (kind === 'mono') { // Android 13 themed icons: one colour shape
+  size(1024, 1024); c.innerHTML = '<img src="src/bolt-wave.png" style="position:absolute;width:720px;left:170px;top:150px;filter:brightness(0)">';
+} else if (kind === 'feature') { // the big picture on top of the store page, 1024x500
+  size(1024, 500);
+  c.innerHTML = `<img src="${P.get('img')}" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:saturate(1.15) blur(1.5px);transform:scale(1.18)">
+    <div style="position:absolute;inset:0;background:linear-gradient(90deg,rgba(91,45,220,.92) 0%,rgba(123,77,255,.75) 38%,rgba(123,77,255,0) 66%)"></div>
+    ${ZAP(395, 40, 70, 16, '#ffd23f')}
+    <div class="logo" style="position:absolute;left:58px;top:92px;font-size:132px;--st:14px;--sh:12px">BOLT<br><span class="d">DASH</span></div>
+    <div class="ar" style="position:absolute;left:62px;top:362px;font-size:40px" dir="rtl">${P.get('ar') || 'ألعاب بارتي 3D'}</div>
+    <img class="bolt" src="src/bolt-jump.png" style="height:430px;right:110px;top:30px;transform:rotate(-6deg)">`;
+} else if (kind === 'splash') { // the first screen while the app opens
+  size(2732, 2732);
+  c.innerHTML = sunBg() + `<img class="bolt" src="src/bolt-wave.png" style="height:900px;left:50%;top:640px;transform:translateX(-50%)">
+    <div class="logo" style="position:absolute;left:0;right:0;top:1600px;text-align:center;font-size:300px;--st:26px;--sh:22px">BOLT <span class="d">DASH</span></div>`;
+} else if (kind === 'shot') { // a store screenshot: a real picture of the game in a frame, with a short line on top
+  const W = +P.get('w') || 1920, H = +P.get('h') || 1080, rtl = P.get('rtl') === '1';
+  size(W, H);
+  const fw = W * 0.80, fh = fw * 9 / 16, top = H - fh - H * 0.055;
+  c.innerHTML = sunBg() + `<div class="cap" ${rtl ? 'dir="rtl"' : ''} style="top:${H * 0.035}px;font-size:${H * 0.085}px">${P.get('cap')}</div>
+    <div class="frame" style="left:${(W - fw) / 2}px;top:${top}px;width:${fw}px;height:${fh}px"><img src="${P.get('img')}"></div>
+    ${P.get('bolt') ? `<img class="bolt" src="src/bolt-${P.get('bolt')}.png" style="height:${H * 0.42}px;${rtl ? 'left' : 'right'}:${W * 0.015}px;bottom:${H * 0.02}px">` : ''}`;
+}
+document.title = 'ready';
+</script>
+</body>
+</html>

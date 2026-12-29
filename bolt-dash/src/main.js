@@ -30,6 +30,7 @@ import { story, loadStoryPacks, loadKK, storyState, storyHas, STORY_CHAPTERS, S 
 window.__BD.loadKK = loadKK;
 import { world as worldMode, initWorld, vortex, loadPacks, loadPack, need, useBuff, WORLD_MODELS, life, saveLife , prefetchWorld } from './world.js';
 import { home as homeMode, HOME_MODELS } from './home.js';
+import { APP, onBack } from './app.js';
 import { placePowerBoxes, updatePowers } from './items.js';
 import { board, initBoard, startBoard, exitBoard, boardThumb } from './board.js';
 import { openPhoto, closePhoto, photoOn, photoUpdate, albumHtml, showAlbumPhoto } from './photo.js';
@@ -1714,7 +1715,33 @@ const photoTarget = () => (G.player && !G.player.out ? G.player : (G.runners || 
 $('pPhoto').addEventListener('click', () => { const r = photoTarget(); if (!r) return; show('pause', false); openPhoto(r, () => { if (flow.state === 'play' && G.paused) show('pause', true); }); });
 addEventListener('keydown', (e) => { if (e.code !== 'KeyP' || e.repeat || photoOn() || flow.state !== 'play' || G.paused || flow.local2 || flow.show?.online || document.activeElement?.tagName === 'INPUT') return; const r = photoTarget(); if (!r) return; G.paused = true; openPhoto(r, () => { G.paused = false; }); });
 $('playBtn').addEventListener('click', () => startMatchmaking(flow.choice));
-document.addEventListener('visibilitychange', () => { if (document.hidden && flow.state === 'play') togglePause(true); });
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && flow.state === 'play') togglePause(true);
+  const v = $('introVid'); if (!v.hidden) { if (document.hidden) v.pause(); else v.play().catch(() => {}); } // a film waits too
+});
+// the phone's Back button (only in the Android app): close what's open, pause a game, or go back one screen;
+// on the main menu a second press leaves the game
+onBack(() => {
+  const seen = (el) => el && !el.hidden && el.offsetParent !== null;
+  if (photoOn()) { closePhoto(); return true; }
+  const pop = [...document.querySelectorAll('[data-x]')].reverse().find(seen); if (pop) { pop.click(); return true; }
+  if (!$('ov').hidden) { $('ovClose').click(); return true; }
+  if (!$('introVid').hidden) { $('introSkip').click(); return true; }
+  if (flow.state === 'play') { if (G.paused) $('pResume').click(); else { sfx.click(); togglePause(true); } return true; }
+  if (flow.state === 'warm') { endWarm(); return true; }
+  if (flow.state === 'mm') { $('mmCancel').click(); return true; }
+  if (flow.state === 'result') { $('rMenu').click(); return true; }
+  if (flow.state === 'build') { $('bBack').click(); return true; }
+  if (flow.state !== 'menu') return true; // the countdown or the flight in: it's over in a moment
+  const bb = [...document.querySelectorAll('#vBuild [data-bback]')].find(seen); if (bb) { bb.click(); return true; }
+  if ($('vPlay').hidden) { sfx.click(); setTab('play'); return true; }
+  return false;
+}, () => toast(t('Press Back again to leave the game'), 2));
+// in the app, the parts that need claude.ai (online rooms, maps shared by other players) are put away for now
+if (APP) {
+  $('bCreate').querySelector('span').textContent = t('Build your own Race, Survival or Ball map, then play it from your home');
+  const p = $('bCreatePane').querySelector('header p'); if (p) p.textContent = t('Pick a map type to build. Test it yourself, then play it with your friends from your home (Games, My maps).');
+}
 function banner(text, good) { const b = $('banner'); b.textContent = text; b.className = ''; void b.offsetWidth; b.className = good ? 'good' : 'bad'; b.hidden = false; flow.bannerT = 2.2; G.shake = Math.max(G.shake || 0, 0.22); }
 G.banner = banner;
 G.faceCam = (f) => { ctl.yaw = f + PI; };
@@ -2135,5 +2162,5 @@ translateDom();
   playIntro(false); initCommunity();
   // after the menu is up, quietly download the rest (the open world, the quality files, the radio); the films stream when you watch them
   setTimeout(backgroundLoad, 2500);
-  window.__boltdash = { net, board, applyTime, lobby, G, flow, ctl, MODES, comm, setTab, save, camera, renderer, scene, render: (dt) => renderScene(dt), giveWeapon, startRound, startMatchmaking, toMenu, openBuild, editor, sim(sec, hook) { for (let i = 0; i < sec * 60; i++) { hook && hook(i / 60); if (flow.state === 'fly') { flow.flyT = 99; flyCam(1 / 60); } if (flow.cine) updateCine(1 / 60); else if (flow.state === 'count' || flow.state === 'play') { stepRound(1 / 60); playCam(1 / 60); } } } };
+  window.__boltdash = { THREE, net, board, applyTime, lobby, G, flow, ctl, MODES, comm, setTab, save, camera, renderer, scene, render: (dt) => renderScene(dt), giveWeapon, startRound, startMatchmaking, toMenu, openBuild, editor, sim(sec, hook) { for (let i = 0; i < sec * 60; i++) { hook && hook(i / 60); if (flow.state === 'fly') { flow.flyT = 99; flyCam(1 / 60); } if (flow.cine) updateCine(1 / 60); else if (flow.state === 'count' || flow.state === 'play') { stepRound(1 / 60); playCam(1 / 60); } } } };
 })();
