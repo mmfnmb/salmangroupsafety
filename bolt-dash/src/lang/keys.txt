@@ -1443,3 +1443,19 @@ Jellies popped
 Save the cake together
 The jellies ate the cake. Try again!
 You popped {n}
+Duck
+Car
+Toy Factory
+Work together! Stand on a machine button to make a toy, then carry it to the truck to fill the orders before their timers run out. Get stars!
+Co-op · Carry toys
+Order done! +{n}
+Nobody ordered that toy!
+{n} stars! Great teamwork
+No stars this time. Try again!
+An order ran out of time!
+Take it to the truck!
+Nobody needs this one right now
+Points · next star at {n} · {s}s
+3 stars! · {s}s
+Get {n} points for the first star
+{n} orders done

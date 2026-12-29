@@ -522,3 +522,186 @@ const jelly = {
   cleanup() { bossBar(false); for (const r of G.runners || []) r.jellies = 0; },
 };
 MODES.jelly = jelly; MODE_LIST.push(jelly);
+
+// ---------------------------------------------------------------- Toy Factory: fill the orders before time runs out
+//  Orders for toys pop up on the board. Stand on a machine's button to make its toy, carry it to the delivery
+//  truck. Finish orders before their timers run out. 1, 2 or 3 stars at the end: one star and everyone wins.
+const TOYS = {
+  ball: { icon: '🔴', name: () => t('Ball'), col: 0xff4a5e },
+  duck: { icon: '🦆', name: () => t('Duck'), col: 0xffd23f },
+  car: { icon: '🚙', name: () => t('Car'), col: 0x3d8bff },
+  bear: { icon: '🧸', name: () => t('Teddy'), col: 0xb87a4b },
+};
+const TOY_IDS = Object.keys(TOYS), MX = { ball: { sx: -1, z: -3.2 }, duck: { sx: -1, z: 4.4 }, car: { sx: 1, z: -3.2 }, bear: { sx: 1, z: 4.4 } }, TRUCK = { x: 0 };
+function toyMesh(kind) {
+  const g = new THREE.Group(), c = TOYS[kind].col;
+  if (kind === 'ball') { const b = new THREE.Mesh(new THREE.SphereGeometry(0.42, 20, 14), std(c, { roughness: 0.3 })); g.add(b); const s = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.06, 8, 24), std(0xffffff)); s.rotation.y = PI / 2; g.add(s); }
+  else if (kind === 'duck') { const b = new THREE.Mesh(new THREE.SphereGeometry(0.38, 16, 12), std(c)); b.scale.set(1, 0.85, 1.2); g.add(b); const h = new THREE.Mesh(new THREE.SphereGeometry(0.24, 14, 10), std(c)); h.position.set(0, 0.36, 0.22); g.add(h); const bk = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.22, 8), std(0xff8a3d)); bk.rotation.x = PI / 2; bk.position.set(0, 0.33, 0.48); g.add(bk); }
+  else if (kind === 'car') { const b = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.3, 0.95), std(c, { roughness: 0.35 })); b.position.y = 0.05; g.add(b); const top = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.25, 0.5), std(0xd8f4ff)); top.position.set(0, 0.32, -0.05); g.add(top); for (const [x, z] of [[-0.32, 0.3], [0.32, 0.3], [-0.32, -0.3], [0.32, -0.3]]) { const w = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.1, 12), std(0x22223a)); w.rotation.z = PI / 2; w.position.set(x, -0.1, z); g.add(w); } }
+  else { const b = new THREE.Mesh(new THREE.SphereGeometry(0.32, 14, 10), std(c)); b.scale.y = 1.1; g.add(b); const h = new THREE.Mesh(new THREE.SphereGeometry(0.26, 14, 10), std(c)); h.position.y = 0.45; g.add(h); for (const sx of [-1, 1]) { const e = new THREE.Mesh(new THREE.SphereGeometry(0.1, 10, 8), std(c)); e.position.set(sx * 0.2, 0.66, 0); g.add(e); } const sn = new THREE.Mesh(new THREE.SphereGeometry(0.1, 10, 8), std(0xf2d6b8)); sn.position.set(0, 0.42, 0.22); g.add(sn); }
+  g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+  return g;
+}
+let ordEl = null;
+function orderPanel(list, on = true) {
+  if (!on) { ordEl?.remove(); ordEl = null; return; }
+  if (!ordEl) {
+    ordEl = document.createElement('div'); ordEl.id = 'orders';
+    ordEl.innerHTML = `<style>#orders{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 6px);transform:translateX(-50%);z-index:6;display:flex;gap:8px;pointer-events:none}
+#orders .o{background:#fff;border-radius:14px;padding:6px 10px 8px;box-shadow:0 4px 0 rgba(33,18,74,.3);min-width:74px;text-align:center}
+#orders .o span{font-size:26px;line-height:1.1;letter-spacing:2px}
+#orders .o span s{opacity:.25;text-decoration:none}
+#orders .o i{display:block;height:6px;border-radius:4px;background:#eee;margin-top:4px;overflow:hidden}
+#orders .o i b{display:block;height:100%;background:var(--mint,#36e0a8);border-radius:4px}
+#orders .o.hot i b{background:#ff5a6e}
+#orders .o.done{background:#d8ffe9}</style><div class="l"></div>`;
+    document.body.appendChild(ordEl);
+  }
+  const html = list.map((o) => `<div class="o${o.left / o.time < 0.3 ? ' hot' : ''}${o.done ? ' done' : ''}"><span>${o.toys.map((k, i) => (o.got[i] ? `<s>${TOYS[k].icon}</s>` : TOYS[k].icon)).join('')}</span><i><b style="width:${Math.max(0, (o.left / o.time) * 100).toFixed(0)}%"></b></i></div>`).join('');
+  const l = ordEl.querySelector('.l'); if (l.innerHTML !== html) { l.innerHTML = html; l.style.display = 'contents'; }
+}
+
+const factory = {
+  id: 'factory', name: t('Toy Factory'), short: t('Co-op'), kind: 'survival', coop: true, icon: 'star', camDist: 7, camPitch: 0.55, noItems: true, noLift: true, noAbilities: true, noPush: true,
+  desc: t('Work together! Stand on a machine button to make a toy, then carry it to the truck to fill the orders before their timers run out. Get stars!'),
+  weapons: t('Co-op · Carry toys'),
+  build() {
+    const L = new Level({ killY: -10 }); G.level = L;
+    const W = 14, D = 10.5; this.W = W; this.D = D;
+    L.floor(-W, W, D, -D);
+    L.fence(-W, -D, W, -D); L.fence(-W, D, W, D); L.fence(-W, -D, -W, D); L.fence(W, -D, W, D);
+    // a belt across the middle that carries you sideways (and the way back the other side)
+    L.conveyor(-W + 1, -1, -1.2, 1.2, 0, 1, 0, 4); L.conveyor(1, W - 1, -1.2, 1.2, 0, -1, 0, 4);
+    // the four toy machines on the side walls (two each side), each with a big button pad in front
+    this.mach = TOY_IDS.map((k) => {
+      const sd = MX[k].sx, mz = MX[k].z, x = sd * (W - 1.8), c = TOYS[k].col, g = new THREE.Group(); g.position.set(x, 0, mz); g.rotation.y = -sd * PI / 2; L.root.add(g);
+      const body = new THREE.Mesh(new THREE.BoxGeometry(3, 3, 2.2), std(0xf2eefc, { roughness: 0.5 })); body.position.y = 1.5; body.castShadow = true; g.add(body);
+      const band = new THREE.Mesh(new THREE.BoxGeometry(3.05, 0.7, 2.25), std(c, { emissive: c, emissiveIntensity: 0.15 })); band.position.y = 2.3; g.add(band);
+      const roof = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 3.1, 16), std(c)); roof.rotation.z = PI / 2; roof.position.y = 3.05; g.add(roof);
+      const chute = new THREE.Mesh(new THREE.BoxGeometry(1.3, 1.1, 0.6), std(0x3a3355)); chute.position.set(0, 0.75, 1.15); g.add(chute);
+      for (const gx of [-0.95, 0.95]) { const gear = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.1, 6, 10), std(0xb8b8d0, { metalness: 0.5, roughness: 0.3 })); gear.position.set(gx, 1.55, 1.12); g.add(gear); }
+      const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.28, 14, 10), new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 0.3 })); lamp.position.set(0.9, 3.65, 0); g.add(lamp);
+      // the toy on top, big, so you know what it makes
+      const sign = toyMesh(k); sign.position.set(0, 4.05, 0); sign.scale.setScalar(1.7); g.add(sign);
+      L.box(x, 1.5, mz, 1.1, 1.5, 1.5);
+      const px = sd * (W - 4.6);
+      const pad = new THREE.Mesh(new THREE.CylinderGeometry(1.05, 1.15, 0.16, 28), std(c, { emissive: c, emissiveIntensity: 0.25 })); pad.position.set(px, 0.08, mz); L.root.add(pad);
+      const ring = new THREE.Mesh(new THREE.RingGeometry(1.15, 1.35, 32), glow(0xffffff, 0.0)); ring.rotation.x = -PI / 2; ring.position.set(px, 0.1, mz); L.root.add(ring);
+      return { k, x: px, z: mz, ox: sd * (W - 3.35), oz: mz + 1.3, g, pad, ring, lamp, sign, charge: 0 };
+    });
+    // the delivery truck at the back, its open side facing you
+    const tr = new THREE.Group(); tr.position.set(TRUCK.x, 0, -D + 1.6); tr.rotation.y = PI; L.root.add(tr);
+    const cab = new THREE.Mesh(new THREE.BoxGeometry(2.6, 2.2, 1.8), std(0xff5a6e, { roughness: 0.4 })); cab.position.set(-2.6, 1.4, 0); tr.add(cab);
+    const win = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.9, 1.4), std(0xd8f4ff, { roughness: 0.1 })); win.position.set(-1.28, 1.8, 0); tr.add(win);
+    const box = new THREE.Mesh(new THREE.BoxGeometry(4.4, 2.6, 2.4), std(0xfff4d6)); box.position.set(1.0, 1.6, 0); tr.add(box);
+    const open = new THREE.Mesh(new THREE.BoxGeometry(3.6, 1.6, 0.1), std(0x3a3355)); open.position.set(1.0, 1.6, -1.21); tr.add(open);
+    const stripe = new THREE.Mesh(new THREE.BoxGeometry(4.45, 0.35, 2.45), std(0x36e0a8)); stripe.position.set(1.0, 2.6, 0); tr.add(stripe);
+    for (const [x, z] of [[-2.6, 1], [-2.6, -1], [2.2, 1], [2.2, -1], [0, 1], [0, -1]]) { const w = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 0.4, 16), std(0x22223a)); w.rotation.x = PI / 2; w.position.set(x, 0.5, z * 1.15); tr.add(w); }
+    L.box(TRUCK.x + 0.8, 1.4, -D + 1.6, 3.6, 1.4, 1.2);
+    this.dropAt = { x: TRUCK.x - 1, z: -D + 4.2 };
+    this.drop = new THREE.Mesh(new THREE.RingGeometry(1.7, 2.1, 36), glow(0x36e0a8, 0.8)); this.drop.rotation.x = -PI / 2; this.drop.position.set(this.dropAt.x, 0.08, this.dropAt.z); L.root.add(this.drop);
+    const arrow = L.model('k/indicator-special-arrow', this.dropAt.x, 2.6, this.dropAt.z, 1.4); this.arrow = arrow;
+    // crates to run around
+    for (const [x, z] of [[-5, 4.5], [5, 4.5], [-6, -6.5], [6, -6.5]]) { L.model('k/crate', x, 0, z, 1.5, rand(0, 3)); L.box(x, 0.75, z, 0.75, 0.75, 0.75); }
+    L.scenery(50, -50, 34, { towers: [[-40, -16, 3], [40, 14, 3]] });
+    this.toys = []; this.orders = []; this.ordT = 1.5; this.score = 0; this.done = 0; this.missed = 0; this.time = 120; this.t = 0; this.ended = false; this.made = 0;
+    const n = 1; this.goal = [60, 120, 180].map((x) => x * n);
+    this.fly = [[0, 20, 22, 0, 1, -2], [-6, 6, 2, -12, 2, -3], [0, 7, 17, 0, 1, 0]];
+  },
+  spawn(i, n) { if (i === 0) { const k = clamp(n / 8, 0.4, 1); this.goal = [Math.round(320 * k / 10) * 10, Math.round(560 * k / 10) * 10, Math.round(800 * k / 10) * 10]; } const a = i % 4, b = Math.floor(i / 4); return { x: -4.5 + a * 3, y: 0, z: 6.5 + b * 1.8, facing: PI }; },
+  newOrder() {
+    const big = this.t > 40 ? 3 : this.t > 15 ? 2 : 1, n = 1 + Math.floor(Math.random() * big + (Math.random() < 0.3 ? 1 : 0)), toys = [];
+    for (let i = 0; i < Math.min(3, n); i++) toys.push(pick(TOY_IDS));
+    const time = 16 + toys.length * 8; this.orders.push({ toys, got: toys.map(() => false), time, left: time, done: false }); sfx.beep?.();
+  },
+  makeToy(m) {
+    const o = toyMesh(m.k); o.position.set(m.ox, 0.5, m.oz); G.level.root.add(o);
+    this.toys.push({ k: m.k, obj: o, x: m.ox - Math.sign(m.ox) * rand(0, 0.6), z: m.oz + rand(-0.3, 0.5), by: null, free: 0.3, pop: 0 }); this.made++;
+    fx.burst(V(m.ox, 1, m.oz), TOYS[m.k].col, 12, 4); sfx.pickup();
+  },
+  dropToy(r, fling) {
+    const s = r.toy; if (!s) return; r.toy = null; r.carrying = false; s.by = null; s.free = 0.6;
+    s.x = clamp(r.pos.x + (fling ? rand(-1.5, 1.5) : 0), -this.W + 1, this.W - 1); s.z = clamp(r.pos.z + (fling ? rand(-1.5, 1.5) : 0), -this.D + 1, this.D - 1);
+  },
+  onHit(r) { this.dropToy(r, true); },
+  onShot(r) { this.dropToy(r, true); },
+  // which toys are still needed (oldest order first), minus those already being carried
+  needed() {
+    const need = []; for (const o of this.orders) if (!o.done) o.toys.forEach((k, i) => { if (!o.got[i]) need.push(k); });
+    return need;
+  },
+  deliver(r) {
+    const s = r.toy; let ok = false;
+    for (const o of this.orders) { if (o.done) continue; const i = o.toys.findIndex((k, j) => k === s.k && !o.got[j]); if (i >= 0) { o.got[i] = true; ok = true; if (o.got.every(Boolean)) { o.done = true; o.doneT = 0.8; const pts = o.toys.length * 10 + Math.floor(o.left / 3); this.score += pts; this.done++; fx.confetti(V(this.dropAt.x, 2.5, this.dropAt.z), 80); sfx.star(); toast(t('Order done! +{n}', { n: pts }), 1.3); } break; } }
+    r.toy = null; r.carrying = false; s.obj.removeFromParent(); this.toys.splice(this.toys.indexOf(s), 1);
+    if (!ok) { if (r.isPlayer) toast(t('Nobody ordered that toy!'), 1.1); } else { fx.burst(V(this.dropAt.x, 1.4, this.dropAt.z), TOYS[s.k].col, 12, 4); if (r.isPlayer) sfx.coin(); }
+  },
+  update(dt) {
+    this.t += dt;
+    if (!this.ended) this.time -= dt;
+    if (this.time <= 0 && !this.ended) {
+      this.ended = true; this.endT = 2.2; this.stars = this.goal.filter((g) => this.score >= g).length;
+      toast(this.stars ? t('{n} stars! Great teamwork', { n: this.stars }) + ' ' + '⭐'.repeat(this.stars) : t('No stars this time. Try again!'), 3); if (this.stars) { sfx.win(); fx.confetti(V(0, 4, 0), 200); }
+    }
+    if (this.ended) { this.endT -= dt; if (this.endT <= 0 && !this.over) { this.over = true; G.endRound(); } this.panel(); return; }
+    // orders come in; old ones run out
+    this.ordT -= dt; const open = this.orders.filter((o) => !o.done).length;
+    if ((this.ordT <= 0 && open < 4) || open === 0) { this.newOrder(); this.ordT = this.t > 60 ? rand(4.5, 7) : rand(6, 9); }
+    for (let i = this.orders.length - 1; i >= 0; i--) {
+      const o = this.orders[i]; if (o.done) { o.doneT -= dt; if (o.doneT <= 0) this.orders.splice(i, 1); continue; }
+      o.left -= dt; if (o.left <= 0) { this.orders.splice(i, 1); this.missed++; this.score = Math.max(0, this.score - 5); toast(t('An order ran out of time!'), 1.3); sfx.crack(); }
+    }
+    // machines: stand on the button to fill it up; a toy pops out
+    const al = live();
+    for (const m of this.mach) {
+      const on = al.filter((r) => Math.hypot(r.pos.x - m.x, r.pos.z - m.z) < 1.2 && r.pos.y < 1).length;
+      const waiting = this.toys.filter((s) => s.k === m.k && !s.by).length;
+      if (on && waiting < 2) m.charge += dt * (0.9 + on * 0.3); else m.charge = Math.max(0, m.charge - dt * 0.5);
+      m.ring.material.opacity = m.charge > 0 ? 0.4 + m.charge * 0.5 : 0; m.ring.scale.setScalar(1 + m.charge * 0.15);
+      m.lamp.material.emissiveIntensity = 0.3 + m.charge * 1.4; m.pad.position.y = on ? 0.03 : 0.08; m.sign.rotation.y += dt * (0.8 + m.charge * 6);
+      if (m.charge >= 1) { m.charge = 0; this.makeToy(m); }
+    }
+    // toys: carried over the head, or picked up when you walk into them
+    for (const s of [...this.toys]) {
+      s.free -= dt;
+      if (s.by) {
+        const r = s.by; if (r.out || r.state === 'tumble' || r.lifter) { this.dropToy(r, true); continue; }
+        s.obj.position.set(r.pos.x, r.pos.y + 2.0 + Math.sin(G.t * 8) * 0.05, r.pos.z); s.obj.rotation.y = r.facing;
+        if (Math.hypot(r.pos.x - this.dropAt.x, r.pos.z - this.dropAt.z) < 2.1) this.deliver(r);
+        continue;
+      }
+      s.pop = Math.min(1, s.pop + dt * 3); s.obj.position.set(s.x, 0.45 + Math.abs(Math.sin(G.t * 3 + s.x)) * 0.1, s.z); s.obj.rotation.y += dt * 1.5; s.obj.scale.setScalar(0.4 + s.pop * 0.6);
+      if (s.free > 0) continue;
+      for (const r of al) { if (r.toy || r.state === 'tumble' || r.lifter || r.busy || r.carrying) continue; if (Math.hypot(r.pos.x - s.x, r.pos.z - s.z) < 1.1 && r.pos.y < 1.5) { s.by = r; r.toy = s; r.carrying = true; if (r.isPlayer) { sfx.pickup(); toast(this.needed().includes(s.k) ? t('Take it to the truck!') : t('Nobody needs this one right now'), 1.2); } break; } }
+    }
+    this.drop.material.opacity = 0.55 + Math.sin(this.t * 4) * 0.25; if (this.arrow) this.arrow.position.y = 2.6 + Math.sin(this.t * 3) * 0.25;
+    this.panel();
+  },
+  panel() { orderPanel(this.orders); },
+  onFall(r) { this.dropToy(r, false); r.reset(rand(-4, 4), 3, 6, PI); },
+  hudInfo() { const nx = this.goal.find((g) => this.score < g); return { value: this.score, label: nx ? t('Points · next star at {n} · {s}s', { n: nx, s: Math.max(0, Math.ceil(this.time)) }) : t('3 stars! · {s}s', { s: Math.max(0, Math.ceil(this.time)) }) }; },
+  survivors() { return this.stars ? [...G.runners] : []; },
+  goalText() { return t('Get {n} points for the first star', { n: this.goal[0] }); },
+  resultText() { return `${'⭐'.repeat(this.stars || 0)}${'☆'.repeat(3 - (this.stars || 0))} · ` + t('{n} orders done', { n: this.done }); },
+  target(r, dt) {
+    const p = r.pos, ai = r.ai;
+    if (r.toy) { // to the truck (if someone needs it), else put it down by the truck anyway
+      return { x: this.dropAt.x, z: this.dropAt.z, near: 0.3, noDodge: true };
+    }
+    // what's still needed, minus what teammates already carry or are fetching
+    const need = this.needed();
+    for (const o of G.runners) { if (o === r) continue; const k = o.toy?.k || o.ai?.want; const i = need.indexOf(k); if (i >= 0) need.splice(i, 1); }
+    ai.wantT = (ai.wantT || 0) - dt;
+    if (!ai.want || ai.wantT <= 0 || !need.includes(ai.want)) { ai.want = need.length ? need[0] : null; ai.wantT = rand(2, 4); }
+    const k = ai.want;
+    if (!k) { ai.wob = (ai.wob || rand(0, 6)) + dt * 0.5; return { x: Math.cos(ai.wob + r.i) * 5, z: 2 + Math.sin(ai.wob + r.i) * 2, near: 0.6, noDodge: true }; } // nothing to do: wait in the middle
+    // a loose toy of that kind: grab it
+    let best = null, bd = 1e9; for (const s of this.toys) { if (s.by || s.k !== k || s.free > 0) continue; const d = Math.hypot(s.x - p.x, s.z - p.z); if (d < bd) { bd = d; best = s; } }
+    if (best) return { x: best.x, z: best.z, near: 0.1, noDodge: true };
+    // none: go press its machine button (unless a teammate is already on it)
+    const m = this.mach.find((q) => q.k === k), busy = G.runners.some((o) => o !== r && Math.hypot(o.pos.x - m.x, o.pos.z - m.z) < 1.2);
+    return { x: m.x + (busy ? 1.6 : 0), z: m.z + (busy ? 1.2 : 0), near: 0.15, noDodge: true };
+  },
+  cleanup() { orderPanel([], false); for (const r of G.runners || []) { r.toy = null; r.carrying = false; if (r.ai) r.ai.want = null; } },
+};
+MODES.factory = factory; MODE_LIST.push(factory);
