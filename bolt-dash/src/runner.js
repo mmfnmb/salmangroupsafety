@@ -176,7 +176,14 @@ export class Runner {
   slow(t) { if (this.perk === 'noslow') t *= 0.35; this.slowT = Math.max(this.slowT, t); }
   slip(t) { if (this.perk === 'grip' || this.food === 'grip') t *= 0.4; this.slipT = Math.max(this.slipT, t); }
   stun(t) { if (this.storm > 0) return; this.gain(0.06); if (this.perk === 'recover' || this.food === 'recover') t *= 0.65; this.stunT = Math.max(this.stunT, t); this.stars.visible = true; }
+  // a shield bubble (Knock-Off Party) takes the hit instead: it pops after 3
+  shieldHit(src) {
+    this.shieldN = Math.max(0, (this.shieldN || 0) - 1); sfx.pan(); fx.burst(V(this.pos.x, this.pos.y + 0.9, this.pos.z), 0x5bc8ff, 14, 5);
+    if (src?.body && src !== this) { const dx = src.pos.x - this.pos.x, dz = src.pos.z - this.pos.z, d = Math.hypot(dx, dz) || 1, v = src.body.velocity; v.x += (dx / d) * 6; v.z += (dz / d) * 6; }
+    if (this.isPlayer) toast(this.shieldN ? t('Blocked! Shield: {n} left', { n: this.shieldN }) : t('Your shield popped!'), 1);
+  }
   knock(vec, doTumble = true) {
+    if (this.shieldN > 0) { this.shieldHit(); return; }
     if (this.storm > 0) { vec = { x: vec.x * 0.3, y: vec.y * 0.3, z: vec.z * 0.3 }; doTumble = false; } else if (!doTumble) this.gain(0.08);
     if (this.perk === 'heavy') { vec = { x: vec.x * 0.7, y: vec.y * 0.8, z: vec.z * 0.7 }; if (Math.random() < 0.35) doTumble = false; } if (doTumble) this.tumble(vec); else { const v = this.body.velocity; v.x += vec.x; v.y = Math.max(v.y, vec.y); v.z += vec.z; this.grounded = false; } }
   eliminate() {
@@ -358,10 +365,12 @@ export class Runner {
     if (this.isPlayer) G.modeObj?.onPush?.(this);
     G.modeObj?.onAnyPush?.(this); // (co-op: everyone's push knocks the jellies)
     const o = this.nearest(1.8); if (!o) return;
+    if (o.shieldN > 0) { o.shieldHit(this); return; } // (a shield bubble blocks it)
     const a = Math.atan2(o.pos.x - this.pos.x, o.pos.z - this.pos.z), v = o.body.velocity;
     const pw = (this.food === 'power' ? 13.5 : 11) * this.formMul; v.x = Math.sin(a) * pw; v.z = Math.cos(a) * pw; v.y = Math.max(v.y, 3.5); o.grounded = false; if (this.storm > 0) { v.x = Math.sin(a) * 2; v.z = Math.cos(a) * 2; v.y = 17; o.stun(0.9); fx.burst(V(o.pos.x, o.pos.y + 1, o.pos.z), 0xc58cff, 24, 9); } else o.stun(0.35);
     fx.burst(V(o.pos.x, o.pos.y + 0.8, o.pos.z), 0xffffff, 10, 5); sfx.bat(); feel.hit(V(o.pos.x, o.pos.y + 1, o.pos.z), this.storm > 0 ? 1 : 0.45, feel.mine(this, o));
     if (o.grabbed?.grabbed === this) o.grabbed = null;
+    G.modeObj?.onPushHit?.(this, o, a);
   }
   // Grab (hold): hang on to the player in front of you; they slow down and get pulled back, max 2.5 s
   grabUpdate(dt, held) {

@@ -15,11 +15,19 @@ export const WEAPONS = {
   homing: { name: t('Homing Rocket'), model: 'k/rocketlauncherModern', proj: 'rocket', speed: 16, ammo: 1, cd: 1, radius: 1.7, homing: true, assist: 0.6 },
   grenade: { name: t('Grenade'), model: 'k/grenade', throw: true, ammo: 2, cd: 0.8, fuse: 1.5, radius: 2.4, len: 0.7 },
   sticky: { name: t('Sticky Bomb'), model: 'k/grenade-a', throw: true, ammo: 2, cd: 0.8, fuse: 0.9, slime: true, len: 0.7 },
+  boomerang: { name: t('Boomerang'), model: 'pr/boomerang', boomer: true, ammo: 5, cd: 0.25, color: 0xffa23d, len: 0.8, assist: 0.5 },
+  gold: { name: t('Golden Blaster'), model: 'k/blaster-a', proj: 'dart', speed: 52, ammo: 3, cd: 0.5, color: 0xffc93c, assist: 0.5, gold: true },
 };
+// the boomerang is drawn here (two rounded arms in a V)
+{ const g = new THREE.Group(), m1 = new THREE.MeshStandardMaterial({ color: 0xffa23d, roughness: 0.45 }), m2 = new THREE.MeshStandardMaterial({ color: 0x5b3dd1, roughness: 0.45 });
+  for (const [s, m] of [[1, m1], [-1, m2]]) { const a = new THREE.Mesh(new THREE.CapsuleGeometry(0.07, 0.42, 4, 8), m); a.rotation.z = PI / 2; a.position.set(s * 0.18, 0, 0); const arm = new THREE.Group(); arm.add(a); arm.rotation.y = s * 0.55; g.add(arm); }
+  g.traverse((o) => { if (o.isMesh) o.castShadow = true; }); M['pr/boomerang'] = { scene: g }; }
+const GOLD = new THREE.MeshStandardMaterial({ color: 0xffc93c, metalness: 0.85, roughness: 0.25, emissive: 0x7a5200, emissiveIntensity: 0.35 });
 export const HINT = {
   push: t('Knocks whoever it hits backwards'), rapid: t('Lots of shots that push a little each'), freeze: t('Freezes whoever it hits'), pull: t('Pulls whoever it hits towards you'),
   fly: t('Shoot someone to launch them, or shoot the ground to fly yourself'), confuse: t('Reverses the controls of whoever it hits'), rpg: t('Breaks floors and crates'), homing: t('Flies by itself to the nearest player'),
   grenade: t('Throw it and it blows up after 1.5 seconds'), sticky: t('Leaves a sticky puddle that slows players'),
+  boomerang: t('Throw it: it flies out and comes back, hitting everyone on the way'), gold: t('Super strong! Knock-offs with it count double'),
 };
 
 const projs = [];
@@ -27,6 +35,7 @@ export function giveWeapon(r, id) {
   const w = WEAPONS[id];
   r.weapon = { id, ammo: w.ammo, cd: 0 };
   holdItem(r.model, 'gun:' + id, { model: w.model, grip: 1, len: w.len ?? 1.5 });
+  if (w.gold) r.model.userData.held?.obj.traverse((o) => { if (o.isMesh) o.material = GOLD; });
   if (r.isPlayer) { toast(`${w.name}: ${HINT[id]}`, 2.6); sfx.pickup(); }
 }
 export function dropWeapon(r) { r.weapon = null; holdItem(r.model, null); }
@@ -41,7 +50,7 @@ export function assist(r, dir, cone, range = 28) {
   return best;
 }
 export function fire(r, aim, lock) {
-  const wp = r.weapon; if (!wp || wp.cd > 0) return;
+  const wp = r.weapon; if (!wp || wp.cd > 0 || wp.flying) return;
   const w = WEAPONS[wp.id]; wp.cd = w.cd; wp.ammo--;
   let dir = aim.clone().normalize();
   // the player aims with the crosshair (and its lock); bots get a little help instead
@@ -55,6 +64,10 @@ export function fire(r, aim, lock) {
   if (wp.id === 'fly' && !hit) {
     // nobody in the sights: blast the ground and fly up
     r.body.velocity.y = 23; r.grounded = false; r.launchT = 0.6; fx.boom(V(r.pos.x, r.pos.y, r.pos.z), 1.2); sfx.boing();
+  } else if (w.boomer) { // out in a curve, then back to your hand
+    const flat = Math.hypot(dir.x, dir.z) || 1, f = V(dir.x / flat, 0, dir.z / flat);
+    spawn({ kind: 'boomer', w, owner: r, pos: o, p0: o.clone(), f, t: 0, side: Math.random() < 0.5 ? 1 : -1, hit: new Set(), back: false, model: w.model, scale: 1.2 });
+    wp.flying = true; const h = r.model.userData.held; if (h) h.obj.visible = false; sfx.swing();
   } else if (w.throw) {
     const flat = Math.hypot(dir.x, dir.z) || 1;
     spawn({ kind: 'grenade', w, owner: r, pos: o, vel: V(dir.x / flat * 12, 7 + Math.max(0, dir.y) * 8, dir.z / flat * 12), fuse: w.fuse, model: w.model, scale: 4 });
@@ -65,7 +78,12 @@ export function fire(r, aim, lock) {
     spawn({ kind: 'dart', w, owner: r, pos: o, vel: dir.clone().multiplyScalar(w.speed), life: 1.2, model: 'k/bullet-foam-tip', scale: w.small ? 7 : 10 });
     sfx.shoot();
   }
-  if (wp.ammo <= 0) dropWeapon(r);
+  if (wp.ammo <= 0 && !w.boomer) dropWeapon(r);
+}
+// the boomerang came back to your hand
+function caught(r) {
+  const wp = r.weapon; if (wp?.id !== 'boomerang') return; wp.flying = false;
+  const h = r.model.userData.held; if (h) h.obj.visible = true; if (wp.ammo <= 0) dropWeapon(r);
 }
 function spawn(p) {
   p.obj = M[p.model].scene.clone(); p.obj.scale.setScalar(p.scale); scene.add(p.obj);
@@ -83,6 +101,7 @@ function hitRunner(p, a, b) {
   return null;
 }
 function dartHit(p, r) {
+  if (r.shieldN > 0) { r.shieldHit(p.owner); return; }
   const d = p.vel.clone().setY(0).normalize(), id = p.w === WEAPONS.push ? 'push' : Object.keys(WEAPONS).find((k) => WEAPONS[k] === p.w);
   fx.burst(V(r.pos.x, r.pos.y + 1, r.pos.z), p.w.color, 8, 4); if (id !== 'rapid') feel.hit(V(r.pos.x, r.pos.y + 1, r.pos.z), 0.5, feel.mine(r, p.owner));
   if (id === 'push') r.knock(d.multiplyScalar(13).add(V(0, 7, 0)));
@@ -94,11 +113,21 @@ function dartHit(p, r) {
   else if (id === 'pull') r.knock(d.multiplyScalar(-11).add(V(0, 6, 0)));
   else if (id === 'fly') r.knock(V(d.x * 2, 21, d.z * 2));
   else if (id === 'confuse') { r.confuse(4); fx.burst(V(r.pos.x, r.pos.y + 1.8, r.pos.z), 0xffd23f, 10, 3); }
+  else if (id === 'gold') { r.knock(d.multiplyScalar(21).add(V(0, 10, 0))); fx.burst(V(r.pos.x, r.pos.y + 1, r.pos.z), 0xffd23f, 26, 7); sfx.boom(); }
   G.modeObj?.onShot?.(r, p.owner, id);
 }
 export function updateProjectiles(dt) {
   for (let i = projs.length - 1; i >= 0; i--) {
     const p = projs[i], a = p.pos.clone();
+    if (p.kind === 'boomer') {
+      p.t += dt; const own = p.owner; let b;
+      if (!p.back) { const k = Math.min(1, p.t / 0.6); b = p.p0.clone().addScaledVector(p.f, 12 * Math.sin(k * PI / 2)).add(V(p.f.z, 0, -p.f.x).multiplyScalar(p.side * 2.4 * Math.sin(k * PI))); if (k >= 1) { p.back = true; p.hit.clear(); } }
+      else { const to = V(own.pos.x, own.pos.y + 1.1, own.pos.z), d = to.sub(a), L = d.length(); if (L < 0.9 || p.t > 3.4 || own.out) { remove(i); caught(own); continue; } b = a.clone().addScaledVector(d.normalize(), Math.min(L, 21 * dt)); }
+      const r = hitRunner(p, a, b);
+      if (r && !p.hit.has(r)) { p.hit.add(r); const dv = b.clone().sub(a).setY(0).normalize();
+        if (r.shieldN > 0) r.shieldHit(own); else { r.knock(dv.multiplyScalar(11).add(V(0, 6, 0))); fx.burst(V(r.pos.x, r.pos.y + 1, r.pos.z), 0xffa23d, 10, 4); feel.hit(V(r.pos.x, r.pos.y + 1, r.pos.z), 0.5, feel.mine(r, own)); G.modeObj?.onShot?.(r, own, 'boomerang'); } }
+      p.pos.copy(b); p.obj.position.copy(b); p.obj.rotation.y += dt * 24; continue;
+    }
     if (p.kind === 'grenade') {
       p.vel.y -= 25 * dt;
       const b = a.clone().addScaledVector(p.vel, dt);
@@ -170,7 +199,7 @@ export function updatePickups() {
 // bots: shoot when someone is in range
 export function botFire(r) {
   const wp = r.weapon; if (!wp) return;
-  const w = WEAPONS[wp.id], range = w.throw ? 14 : w.proj === 'rocket' ? 24 : 20;
+  const w = WEAPONS[wp.id], range = w.throw ? 14 : w.boomer ? 11 : w.proj === 'rocket' ? 24 : 20;
   let best = null, bd = range;
   for (const f of foes(r)) { const d = Math.hypot(f.pos.x - r.pos.x, f.pos.z - r.pos.z); if (d < bd && Math.abs(f.pos.y - r.pos.y) < 10) { bd = d; best = f; } }
   if (wp.id === 'fly') { if (!best || Math.random() < 0.35 || G.modeObj?.wantsUp?.(r)) { fire(r, V(Math.sin(r.facing), -1, Math.cos(r.facing))); } else fire(r, V(best.pos.x - r.pos.x, best.pos.y - r.pos.y, best.pos.z - r.pos.z)); return; }

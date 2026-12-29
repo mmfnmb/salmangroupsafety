@@ -90,7 +90,7 @@ function throwJelly(r) {
 
 // see-through and pale, so everyone can tell nobody can touch you
 let ghostMat = null;
-function ghostLook(r, on = true) {
+export function ghostLook(r, on = true) {
   ghostMat ||= new THREE.MeshStandardMaterial({ color: 0xeaf2ff, emissive: 0x8899dd, emissiveIntensity: 0.35, roughness: 0.3, transparent: true, opacity: 0.45, depthWrite: false });
   r.model.traverse((o) => {
     if (!o.isMesh) return;

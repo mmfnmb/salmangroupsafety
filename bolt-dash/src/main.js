@@ -33,6 +33,7 @@ import { board, initBoard, startBoard, exitBoard, boardThumb } from './board.js'
 import { openPhoto, closePhoto, photoOn, photoUpdate, albumHtml, showAlbumPhoto } from './photo.js';
 import './coop.js';
 import './temple.js';
+import { brawlRules } from './brawl.js';
 import { roundStars, starRow, RANKS, rankOf, rankGain, rankBadge, EMOTES, EMOTE, emotePose, toggleWheel, wheelOpen, closeWheel, victoryMove, TITLES, titleName, botTitle, TRAILS, botTrail, DYES, hex } from './style.js';
 import { WEAPONS, giveWeapon, fire, botFire, updateProjectiles, updatePickups, tickWeapons, clearProjectiles, dropWeapon } from './weapons.js';
 import { editor, customMode, getMap, PIECES, MAP_TYPES, piecesFor } from './build.js';
@@ -548,6 +549,7 @@ function refreshMenu() {
   const sel = selectedMode();
   $('modeName').textContent = sel.name; $('modeSub').textContent = sel.sub;
   // the Show can be played solo, as a duo or a squad of 4 (with bots, or player 2 on this device)
+  $('ruBtn').hidden = flow.choice !== 'brawl';
   $('sqBtn').hidden = flow.choice !== 'show' || !!flow.local2; $('sqTxt').textContent = SQ_NAME()[save.squad] || SQ_NAME()[1];
   const im = THUMB['mode:' + sel.thumb]; $('modeImg').hidden = !im; if (im) $('modeImg').src = im;
   $('wheelBadge').hidden = save.wheelDay === today(); $('dailyBadge').hidden = !dailyState().can;
@@ -593,6 +595,18 @@ async function openOv(kind) {
     T.textContent = t('Redeem code');
     B.innerHTML = `<p style="margin:0;font-weight:700;color:var(--ink-2)">${t('Type a code to get your prize. Some codes give a rare character if you are lucky.')}</p><div class="field"><input id="codeIn" maxlength="20" autocomplete="off" placeholder="XXXX-XXXX"><button class="btn" id="codeGo">${t('Redeem')}</button></div><div class="prize" id="codeOut"></div>`;
     $('codeGo').addEventListener('click', redeem); $('codeIn').addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter') redeem(); });
+  } else if (kind === 'rules') { // Knock-Off Party: you choose the rules
+    T.textContent = t('Knock-Off Party rules');
+    const R = brawlRules(), seg = (id, opts, cur) => `<div class="seg" id="${id}">${opts.map(([v, n]) => `<button data-v="${v}" aria-pressed="${String(v) === String(cur)}">${n}</button>`).join('')}</div>`, onoff = (id, v) => seg(id, [['on', t('On')], ['off', t('Off')]], v ? 'on' : 'off');
+    B.innerHTML = `<b>${t('Points to win')}</b>${seg('ruG', [[5, '5'], [10, '10'], [15, '15'], [20, '20']], R.goal)}
+      <b>🏆 ${t('Golden Blaster (knock-offs count double)')}</b>${onoff('ruGo', R.gold)}
+      <b>🔥 ${t('Powers that stay with you (fire, ice, boom, ghost)')}</b>${onoff('ruP', R.powers)}
+      <b>🫧 ${t('Shield bubbles')}</b>${onoff('ruS', R.shields)}
+      <b>🪃 ${t('Weapon crates (boomerangs and blasters)')}</b>${onoff('ruW', R.weapons)}
+      <button class="btn" id="ruOk">${t('Done')}</button>`;
+    const bind = (id, k, num) => $(id).addEventListener('click', (e) => { const b = e.target.closest('[data-v]'); if (!b) return; save.brawl = { ...brawlRules(), [k]: num ? +b.dataset.v : b.dataset.v === 'on' }; persist2(); sfx.click(); openOv('rules'); });
+    bind('ruG', 'goal', true); bind('ruGo', 'gold'); bind('ruP', 'powers'); bind('ruS', 'shields'); bind('ruW', 'weapons');
+    $('ruOk').addEventListener('click', () => { closeOv(); refreshMenu(); });
   } else if (kind === 'settings') {
     T.textContent = t('Settings');
     const seg = (id, opts, cur) => `<div class="seg" id="${id}">${opts.map(([v, n]) => `<button data-v="${v}" aria-pressed="${String(v) === String(cur)}">${n}</button>`).join('')}</div>`;
@@ -932,6 +946,7 @@ function setNLocal(n) {
 $('mp2Btn').querySelector('span').textContent = t('1 Player');
 $('mp2Btn').addEventListener('click', () => { sfx.click(); setNLocal(flow.local2 ? (flow.nLocal % 4) + 1 : 2); });
 const SQ_NAME = () => ({ 1: t('Solo'), 2: t('Duos'), 4: t('Squads of 4') });
+$('ruBtn').addEventListener('click', () => { sfx.click(); openOv('rules'); });
 $('sqBtn').addEventListener('click', () => { sfx.click(); save.squad = save.squad === 1 ? 2 : save.squad === 2 ? 4 : 1; persist2(); refreshMenu(); toast(save.squad > 1 ? t('{x}: if your squad gets through, you all do!', { x: SQ_NAME()[save.squad] }) : t('Solo: every player for themselves'), 2.2); });
 $('mmCancel').addEventListener('click', () => { sfx.click(); toMenu(); });
 function updateMatchmaking(dt) {

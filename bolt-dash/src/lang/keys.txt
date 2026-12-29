@@ -1540,3 +1540,38 @@ Open all four gates and get everyone to the trophy
 Seconds left · gates open: {n} of {m}
 Wrong order! Start again, look at the wall
 Step on the colour buttons in the order on the wall
+Rules
+Knock-Off Party rules
+Points to win
+Golden Blaster (knock-offs count double)
+Powers that stay with you (fire, ice, boom, ghost)
+Shield bubbles
+Weapon crates (boomerangs and blasters)
+Knock-Off Party
+Knock-off
+Everyone against everyone! Push, shoot and throw the others off the island. Whoever knocked them off gets a point. First to the goal wins. Choose the rules yourself!
+Boomerang + Blasters
+Golden Blaster
+Powers
+Shields
+Just pushes
+Fire fists! Your pushes hit much harder
+Ice fists! Your pushes freeze them
+Boom fists! Your pushes go boom
+Ghost! You are hard to see and the bots lose you
+First to {n} wins
+Knock the others off! First to {n} points wins
+{p} won with {n} knock-offs!
+Your points · {s}s left
+Knock-off!
+{p} knocked you off!
+{p} reached {n} points!
+Oops! Back you go
+Shield! It blocks 3 hits
+The Golden Blaster is in the middle!
+{p} has the Golden Blaster!
+Blocked! Shield: {n} left
+Your shield popped!
+Boomerang
+Throw it: it flies out and comes back, hitting everyone on the way
+Super strong! Knock-offs with it count double
