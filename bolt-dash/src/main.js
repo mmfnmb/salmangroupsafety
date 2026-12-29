@@ -1,5 +1,5 @@
 // Game flow: lobby menu, matchmaking, show rounds, HUD, camera, input, build mode.
-import { applyTime, randomTime, camera2, camera3, camera4, renderSplit, THREE, CANNON, M, G, V, PI, rand, pick, clamp, damp, $, IS_TOUCH, store, save, persist, sfx, toast, renderer, scene, camera, canvas, sky, sun, world, puffs, confetti, fx, loadAssets, place, instanced, SkeletonUtils, renderScene, applyQuality, loadExtras, autoResReset } from './core.js';
+import { applyCB, applyTime, randomTime, camera2, camera3, camera4, renderSplit, THREE, CANNON, M, G, V, PI, rand, pick, clamp, damp, $, IS_TOUCH, store, save, persist, sfx, toast, renderer, scene, camera, canvas, sky, sun, world, puffs, confetti, fx, loadAssets, place, instanced, SkeletonUtils, renderScene, applyQuality, loadExtras, autoResReset } from './core.js';
 import { useAbility, abilitiesOn, abilityText, clearAbilities, CINE, cineTick } from './abilities.js';
 import { vfxUpdate, vfxClear, feel } from './vfx.js';
 import { ann } from './announcer.js';
@@ -594,6 +594,7 @@ async function openOv(kind) {
       <div class="annRow"><button class="btn alt" id="sAT">${t('Test the announcer voice')}</button><small id="sAS"></small></div>
       <b>${t('Bots')}</b>${seg('sBot', [['easy', t('Easy')], ['normal', t('Normal')], ['hard', t('Hard')]], save.botLevel || 'normal')}
       <b>${t('Warm-up before rounds')}</b>${seg('sWu', [['on', t('On')], ['off', t('Off')]], save.warmup === false ? 'off' : 'on')}
+      <b>${t('Colour-blind help')}</b>${seg('sCb', [['off', t('Off')], ['protan', t('Red-weak')], ['deutan', t('Green-weak')], ['tritan', t('Blue-weak')]], save.cb || 'off')}
       <b>${t('Vote for the next game')}</b>${seg('sVo', [['on', t('On')], ['off', t('Off')]], save.vote === false ? 'off' : 'on')}
       <b>${t('Weapon crates')}</b>${seg('sWc', [['on', t('On')], ['off', t('Off')]], save.weapons === false ? 'off' : 'on')}
       <b>${t('Power boxes in races')}</b>${seg('sPw', [['on', t('On')], ['off', t('Off')]], save.powers === false ? 'off' : 'on')}
@@ -603,7 +604,7 @@ async function openOv(kind) {
     <button class="btn alt" id="sIntro">${t('Watch the intro film again')}</button>`;
     const bind = (id, fn) => $(id).addEventListener('click', (e) => { const b = e.target.closest('[data-v]'); if (!b) return; fn(b.dataset.v); persist2(); sfx.click(); openOv('settings'); });
     bind('sQ', (v) => { save.quality = v; applyQuality(); }); bind('sF', (v) => { save.fpsCap = parseInt(v, 10) || 0; nextFrameT = 0; }); bind('sS', (v) => { save.muted = v === 'off'; sfx.musicRefresh(); }); bind('sM', (v) => { save.music = v === 'on'; sfx.musicRefresh(); }); bind('sC', (v) => { save.sens = parseFloat(v); }); bind('sV', (v) => { save.buzz = v === 'on'; if (save.buzz) feel.buzz(60); }); bind('sA', (v) => { ann.set(v === 'on'); if (v === 'on') ann.say('quip', {}, 3); });
-    bind('sPw', (v) => { save.powers = v === 'on'; }); bind('sWu', (v) => { save.warmup = v === 'on'; }); bind('sVo', (v) => { save.vote = v === 'on'; }); bind('sWc', (v) => { save.weapons = v === 'on'; }); bind('sBot', (v) => { save.botLevel = v; });
+    bind('sPw', (v) => { save.powers = v === 'on'; }); bind('sWu', (v) => { save.warmup = v === 'on'; }); bind('sVo', (v) => { save.vote = v === 'on'; }); bind('sCb', (v) => { save.cb = v; applyCB(); }); bind('sWc', (v) => { save.weapons = v === 'on'; }); bind('sBot', (v) => { save.botLevel = v; });
     $('sAT').addEventListener('click', () => { if (!ann.on) ann.set(true); ann.test(); setTimeout(showVoice, 2500); });
     const showVoice = () => ann.status().then((st) => { const el = $('sAS'); if (!el) return; el.textContent = { claude: t('Voice: Claude'), recorded: t('Voice: recorded commentators'), live: t('Voice: live AI voice on this device'), device: t('Voice: this device'), 'device-nolang': t('This device has no voice for this language'), off: t('Reading aloud is turned off for this game in its Permissions menu'), none: t('This device can\'t speak: captions only') }[st.kind] + (st.err && st.kind === 'claude' ? ' (' + st.err + ')' : ''); });
     showVoice();

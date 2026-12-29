@@ -1,6 +1,6 @@
 // Photo mode: the game stops, the camera is free to turn round your character, you pick a pose, a filter and a
 // frame, and phsnap. Photos are kept in a small album (the last 8) that you see in your profile.
-import { G, V, PI, clamp, store, sfx, toast, renderer, camera, canvas, renderScene } from './core.js';
+import { G, V, PI, clamp, store, sfx, toast, renderer, camera, canvas, renderScene, cbFilter } from './core.js';
 import { t } from './i18n.js';
 import { EMOTES } from './style.js';
 
@@ -109,7 +109,7 @@ function mark() {
   el.querySelectorAll('[data-filter]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.filter === S.filter)));
   el.querySelectorAll('[data-frame]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.frame === S.frame)));
   el.querySelector('[data-pose=still]').setAttribute('aria-pressed', String(S.still));
-  canvas.style.filter = FILTERS.find((f) => f.id === S.filter)?.css || '';
+  canvas.style.filter = ((FILTERS.find((f) => f.id === S.filter)?.css || '') + ' ' + cbFilter()).trim();
   // the frame preview, drawn at screen size
   const w = innerWidth, h = innerHeight; fr.width = w; fr.height = h; const c = fr.getContext('2d'); c.clearRect(0, 0, w, h); drawFrame(c, w, h, S.frame, stampText());
 }
@@ -143,7 +143,7 @@ export function openPhoto(target, back) {
 }
 export function closePhoto() { if (S.on) { S.back = null; close(); } }
 function close() {
-  S.on = false; sfx.click(); document.body.classList.remove('photo'); canvas.style.filter = ''; el.hidden = true; el.querySelector('.phshot')?.remove();
+  S.on = false; sfx.click(); document.body.classList.remove('photo'); canvas.style.filter = cbFilter(); el.hidden = true; el.querySelector('.phshot')?.remove();
   canvas.removeEventListener('pointerdown', down); removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', up);
   canvas.removeEventListener('wheel', wheel); removeEventListener('keydown', key); pts.clear();
   const r = S.tgt; if (r?.emo) r.endEmote(); if (r?.faceM) r.face(null); S.tgt = null;

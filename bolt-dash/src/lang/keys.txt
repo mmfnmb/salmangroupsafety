@@ -1503,3 +1503,7 @@ Vote for the next game
 {n} players voting
 A tie! The wheel picked one
 Team game
+Colour-blind help
+Red-weak
+Green-weak
+Blue-weak

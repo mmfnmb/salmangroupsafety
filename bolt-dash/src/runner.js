@@ -60,7 +60,8 @@ export class Runner {
       spin.add(a); spin.position.y = 2.35; this.root.add(spin); this.marker = spin;
     }
 
-    if (name) { this.tag = nameTag(mate ? '🤝 ' + name : name, isPlayer || isPlayer2 ? '#ffd23f' : mate ? '#7dffb0' : team ? ({ red: '#ff8a8a', blue: '#8ac4ff', green: '#8affb0', yellow: '#ffe68a' }[team] || '#ffffff') : '#ffffff', title ? titleName(title) : null); this.tag.position.y = isPlayer ? 2.95 : 2.55; this.root.add(this.tag); }
+    const sym = team && save.cb && save.cb !== 'off' ? { red: '▲ ', blue: '● ', green: '■ ', yellow: '★ ' }[team] || '' : ''; // colour-blind help: a shape for each team
+    if (name) { this.tag = nameTag(sym + (mate ? '🤝 ' + name : name), isPlayer || isPlayer2 ? '#ffd23f' : mate ? '#7dffb0' : team ? ({ red: '#ff8a8a', blue: '#8ac4ff', green: '#8affb0', yellow: '#ffe68a' }[team] || '#ffffff') : '#ffffff', title ? titleName(title) : null); this.tag.position.y = isPlayer ? 2.95 : 2.55; this.root.add(this.tag); }
     this.body = new CANNON.Body({ mass: 1, material: matRunner, fixedRotation: true, linearDamping: 0.01, angularDamping: 0.4, collisionFilterGroup: G_RUNNER, collisionFilterMask: G_STATIC | G_RUNNER | G_HAZARD | G_BALL });
     this.body.addShape(new CANNON.Sphere(0.42), new CANNON.Vec3(0, 0.42, 0));
     this.body.addShape(new CANNON.Sphere(0.4), new CANNON.Vec3(0, 1.05, 0));
