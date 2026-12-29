@@ -1,5 +1,5 @@
 // The character: physics body, movement, status effects, animation, bot brain.
-import { camera, THREE, CANNON, M, G, V, PI, rand, pick, clamp, boneOffset, damp, scene, world, sfx, fx, puffs, SkeletonUtils, G_STATIC, G_RUNNER, G_HAZARD, G_BALL, G_PROJ, matRunner } from './core.js';
+import { camera, THREE, CANNON, M, G, V, PI, rand, pick, clamp, boneOffset, damp, scene, world, sfx, fx, puffs, SkeletonUtils, G_STATIC, G_RUNNER, G_HAZARD, G_BALL, G_PROJ, matRunner, freeModel } from './core.js';
 import { abilityUpdate, useAbility, useUlt, aim, bones } from './abilities.js';
 import { feel } from './vfx.js';
 import { toast, save } from './core.js';
@@ -690,7 +690,7 @@ export class Runner {
     this.squash = damp(this.squash, this.grounded || this.state === 'tumble' ? 1 : 1 + Math.min(0.1, Math.abs(this.body.velocity.y) / 60), 12, dt);
     const s = this.base; this.model.scale.set(s / Math.sqrt(this.squash), s * this.squash, s / Math.sqrt(this.squash));
   }
-  dispose() { this.endEmote(); if (this.tag) { this.tag.material.map.dispose(); this.tag.material.dispose(); } this.pet?.o.removeFromParent(); this.root.removeFromParent(); if (!this.out) world.removeBody(this.body); this.out = true; }
+  dispose() { this.endEmote(); if (this.tag) { this.tag.material.map.dispose(); this.tag.material.dispose(); } this.pet?.o.removeFromParent(); this.root.removeFromParent(); freeModel(this.root); if (this.pet) freeModel(this.pet.o); if (!this.out) world.removeBody(this.body); this.out = true; }
 }
 
 // ---------------------------------------------------------------- bot brain (works on any map)

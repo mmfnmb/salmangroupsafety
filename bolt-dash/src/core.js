@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import * as CANNON from 'cannon-es';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
@@ -34,11 +35,11 @@ export const save = {
   owned: store.get('owned', ['skin-blue', 'bat-golf']), equip: store.get('equip', { skin: 'skin-blue', bat: 'bat-golf' }),
   xp: store.get('xp', 0), gift: store.get('gift', false), daily: store.get('daily', null), maps: store.get('maps', null),
   name: store.get('name', 'Bolt'), buzz: store.get('buzz', true), comboTip: store.get('comboTip', 0), paintV: store.get('paintV', {}), home: store.get('home', null), paintOff: store.get('paintOff', false), powers: store.get('powers', true), botLevel: store.get('botLevel', 'normal'), warmup: store.get('warmup', true), weapons: store.get('weapons', true), title: store.get('title', 'rookie'), squad: store.get('squad', 1), rp: store.get('rp', 0), vote: store.get('vote', true), cb: store.get('cb', 'off'), mstars: store.get('mstars', {}), brawl: store.get('brawl', null), victory: store.get('victory', 'dance'), diceWin: store.get('diceWin', false), liftHints: store.get('liftHints', 0), stats: store.get('stats', { games: 0, rounds: 0, qual: 0, crowns: 0, earned: 0 }),
-  season: store.get('season', []), dailyRew: store.get('dailyRew', { day: '', streak: 0 }), sens: store.get('sens', 1), card: store.get('card', { pac: 50, sho: 50, pas: 50, ctl: 50 }), shadows: store.get('shadows', true), quality: store.get('quality', null), fpsCap: store.get('fpsCap', 0), music: store.get('music', true), voices: store.get('voices', true), tod: store.get('tod', 'day'),
+  season: store.get('season', []), dailyRew: store.get('dailyRew', { day: '', streak: 0 }), sens: store.get('sens', 1), card: store.get('card', { pac: 50, sho: 50, pas: 50, ctl: 50 }), shadows: store.get('shadows', true), quality: store.get('quality', null), fpsCap: store.get('fpsCap', 0), music: store.get('music', true), voices: store.get('voices', true), tod: store.get('tod', 'day'), story: store.get('story', null), climbHints: store.get('climbHints', 0),
 };
 if (!save.owned.includes('bat-golf')) save.owned.push('bat-golf');
 if (!save.equip.bat) save.equip.bat = 'bat-golf';
-export const persist = () => { for (const k of ['voices', 'home', 'paintV', 'paintOff', 'comboTip', 'coins', 'wins', 'owned', 'equip', 'xp', 'gift', 'daily', 'maps', 'muted', 'name', 'stats', 'season', 'dailyRew', 'sens', 'shadows', 'quality', 'fpsCap', 'tod', 'music', 'card', 'buzz', 'powers', 'liftHints', 'botLevel', 'warmup', 'weapons', 'title', 'victory', 'diceWin', 'squad', 'rp', 'vote', 'cb', 'mstars', 'brawl']) store.set(k, save[k]); };
+export const persist = () => { for (const k of ['voices', 'home', 'paintV', 'paintOff', 'comboTip', 'coins', 'wins', 'owned', 'equip', 'xp', 'gift', 'daily', 'maps', 'muted', 'name', 'stats', 'season', 'dailyRew', 'sens', 'shadows', 'quality', 'fpsCap', 'tod', 'music', 'card', 'buzz', 'powers', 'liftHints', 'botLevel', 'warmup', 'weapons', 'title', 'victory', 'diceWin', 'squad', 'rp', 'vote', 'cb', 'mstars', 'brawl', 'story', 'climbHints']) store.set(k, save[k]); };
 // colour-blind help: a colour filter over the game picture (the filters are in index.html)
 export const cbFilter = () => (save.cb && save.cb !== 'off' ? `url(#cb-${save.cb})` : '');
 export function applyCB() { canvas.style.filter = cbFilter(); }
@@ -427,12 +428,31 @@ const Z = ['Launchpad', 'Seesaw_Base', 'Seesaw_Plank', 'Obstacle_Hammer', 'Fan',
   'Pillow', 'Wrecking_Ball', 'Barrier_01', 'Football', 'Ring_Hoop', 'Spawn_Red', 'Spawn_Blue', 'Spike_Ball', 'Balloon', 'Torus', 'Step_Large'];
 export const MODEL_NAMES = [...Q, ...A.map((n) => 'acc/' + n), ...K.map((n) => 'k/' + n), 'k/detail-parasol-a', 'k/soccer-field', 'k/bomb', 'k/pet-Dog', 'k/pet-Cat', 'k/pet-Chicken', 'k/pet-Birb', 'k/pet-Pigeon', 'k/pet-Cactoro', 'k/pet-Mushnub', 'k/pet-PinkBlob', 'k/pet-GreenBlob', 'k/pet-Fish', 'k/pet-Glub', 'k/pet-Armabee', 'k/pet-Alpaking', 'k/x-hm-b', 'k/x-pumpkin', 'k/x-cleaver', 'k/x-chainsaw', 'k/gy-grave', 'k/gy-gravestone-cross', 'k/gy-crypt', 'k/gy-coffin', 'k/gy-iron-fence', 'k/gy-lantern-candle', 'k/gy-fence-gate', 'k/gy-altar-stone', ...Z.map((n) => 'z/' + n)];
 export const M = {};
+// a still model made of very many little parts (the wrecking ball's chain has 538) becomes one part per material:
+// it looks the same and costs a few draws instead of hundreds
+function flatten(g) {
+  if (g.animations?.length) return; const sc = g.scene; let n = 0, bad = false;
+  sc.traverse((o) => { if (o.isMesh) { n++; if (o.isSkinnedMesh || Array.isArray(o.material)) bad = true; } });
+  if (bad || n <= 40) return;
+  sc.updateMatrixWorld(true); const inv = sc.matrixWorld.clone().invert(), by = new Map();
+  // (the models store packed, squeezed numbers: unpack them to plain floats first, or moving them would break them)
+  const plain = (src) => { const gg = new THREE.BufferGeometry(); for (const [k, a] of Object.entries(src.attributes)) { const n = a.count, s = a.itemSize, out = new Float32Array(n * s); for (let i = 0; i < n; i++) for (let c = 0; c < s; c++) out[i * s + c] = a.getComponent ? a.getComponent(i, c) : [a.getX(i), a.getY(i), a.getZ(i), a.getW(i)][c]; gg.setAttribute(k, new THREE.BufferAttribute(out, s)); } if (src.index) gg.setIndex(src.index.clone()); return gg; };
+  sc.traverse((o) => { if (!o.isMesh) return; const gg = plain(o.geometry).applyMatrix4(inv.clone().multiply(o.matrixWorld)); let e = by.get(o.material); if (!e) by.set(o.material, (e = [])); e.push(gg.index ? gg.toNonIndexed() : gg); });
+  const out = [];
+  for (const [mat, list] of by) {
+    const keys = Object.keys(list[0].attributes).filter((k) => list.every((x) => x.attributes[k]));
+    for (const x of list) for (const k of Object.keys(x.attributes)) if (!keys.includes(k)) x.deleteAttribute(k);
+    const merged = mergeGeometries(list); if (!merged) return; merged.computeBoundingSphere(); out.push(new THREE.Mesh(merged, mat));
+  }
+  sc.clear();
+  for (const m of out) sc.add(m);
+}
 export async function loadAssets(onProgress) {
   const loader = new GLTFLoader();
   let done = 0;
   // clouds are soft and matte white (not shiny like metal at sunset or at night)
   const soft = (n, o) => { if (n.startsWith('Cloud_') && o.material) { o.material.color?.set(0xffffff); o.material.metalness = 0; o.material.roughness = 1; if (o.material.emissive) { o.material.emissive.set(0xdfe8f5); o.material.emissiveIntensity = 0.3; } } };
-  const finish = (n, g) => { g.scene.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; soft(n, o); } }); M[n] = g; done++; onProgress(done / MODEL_NAMES.length); };
+  const finish = (n, g) => { flatten(g); g.scene.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; soft(n, o); } }); M[n] = g; done++; onProgress(done / MODEL_NAMES.length); };
   const bundleUrl = document.querySelector('meta[name="bolt-bundle"]')?.content;
   if (window.__BD_MODELS || bundleUrl) {
     const bundle = window.__BD_MODELS || await (await fetch(bundleUrl)).json();
@@ -445,6 +465,9 @@ export async function loadAssets(onProgress) {
   }
   await Promise.all(MODEL_NAMES.map((n) => new Promise((res, rej) => loader.load(`./models/${n}.glb`, (g) => { finish(n, g); res(); }, undefined, rej))));
 }
+// free what the graphics card holds for a model you are throwing away: every skinned copy has its own bone texture,
+// and painted copies have their own geometry (materials and shared geometry are left alone)
+export function freeModel(root) { root?.traverse((o) => { if (o.isSkinnedMesh) o.skeleton?.dispose(); if (o.userData?.pvOwn) { o.geometry?.dispose(); o.userData.pvOwn = false; } }); }
 export function clone(name) { return M[name].animations.length ? SkeletonUtils.clone(M[name].scene) : M[name].scene.clone(); }
 export function place(name, x, y, z, s = 1, ry = 0, parent = scene) {
   const o = clone(name); o.position.set(x, y, z);

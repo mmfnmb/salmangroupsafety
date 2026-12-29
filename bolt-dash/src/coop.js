@@ -587,7 +587,7 @@ function orderPanel(list, on = true) {
   if (!on) { ordEl?.remove(); ordEl = null; return; }
   if (!ordEl) {
     ordEl = document.createElement('div'); ordEl.id = 'orders';
-    ordEl.innerHTML = `<style>#orders{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 6px);transform:translateX(-50%);z-index:6;display:flex;gap:8px;pointer-events:none}
+    ordEl.innerHTML = `<style>#orders{position:fixed;left:0;right:0;margin-left:auto;margin-right:auto;width:max-content;top:calc(env(safe-area-inset-top) + 6px);z-index:6;display:flex;gap:8px;pointer-events:none}
 #orders .o{background:#fff;border-radius:14px;padding:6px 10px 8px;box-shadow:0 4px 0 rgba(33,18,74,.3);min-width:74px;text-align:center}
 #orders .o span{font-size:26px;line-height:1.1;letter-spacing:2px}
 #orders .o span s{opacity:.25;text-decoration:none}

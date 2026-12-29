@@ -1,5 +1,5 @@
 // Skins, accessories, bats and how they attach to the character.
-import { THREE, M, SkeletonUtils, renderer, scene, V, PI, pick, rand, save, BD } from './core.js';
+import { THREE, M, SkeletonUtils, renderer, scene, V, PI, pick, rand, save, BD, freeModel } from './core.js';
 import { CHARS, TIER, charThumb, charsReady, KK_FIX, KK_BONE } from './chars.js';
 import { t } from './i18n.js';
 import { SUITS, SETS, SET_NAMES, SKIN_ACCS, suitMesh, SUIT_T } from './suits.js';
@@ -589,7 +589,7 @@ export function makeThumbs() {
     renderer.setRenderTarget(rt); renderer.setClearColor(0x000000, 0); renderer.clear(); renderer.render(ts, cam); renderer.setRenderTarget(null);
     renderer.readRenderTargetPixels(rt, 0, 0, size, size, px);
     for (let y = 0; y < size; y++) img.data.set(px.subarray((size - 1 - y) * size * 4, (size - y) * size * 4), y * size * 4);
-    ctx.putImageData(img, 0, 0); ts.remove(obj);
+    ctx.putImageData(img, 0, 0); ts.remove(obj); freeModel(obj);
     return cv.toDataURL('image/png');
   };
   const frame = (o, yaw) => {

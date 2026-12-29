@@ -174,7 +174,7 @@ html[dir=rtl] svg:has(use[href="#i-back"]){transform:scaleX(-1)}
 .rolec span{font-family:var(--body);font-weight:800;font-size:15px}
 .rolec:active{transform:translateY(3px);box-shadow:0 2px 0 #c4b8f0}
 .rwheel{display:grid;justify-items:center;gap:10px}.rwheel canvas{width:min(260px,70vw);height:auto}
-#subLine{position:fixed;left:50%;bottom:9vh;transform:translateX(-50%);max-width:min(860px,92vw);z-index:31;text-align:center;font:800 clamp(16px,2.6vw,24px)/1.35 var(--body);color:#fff;text-shadow:0 2px 0 #000,0 0 6px #000;pointer-events:none}
+#subLine{position:fixed;left:0;right:0;margin-left:auto;margin-right:auto;width:max-content;bottom:9vh;max-width:min(860px,92vw);z-index:31;text-align:center;font:800 clamp(16px,2.6vw,24px)/1.35 var(--body);color:#fff;text-shadow:0 2px 0 #000,0 0 6px #000;pointer-events:none}
 #subLine b{color:#ffd23f;font-weight:900}
 .eps{display:grid;gap:10px}
 .epc{display:flex;gap:12px;align-items:center;text-align:start;background:var(--lav);border-radius:18px;padding:10px 12px;font-family:var(--body)}
@@ -307,14 +307,15 @@ body.roulOn #annCap{opacity:0}
  #xhair{position:fixed;left:50%;top:50%;width:46px;height:46px;margin:-23px;border-radius:50%;border:3px solid rgba(255,255,255,.95);box-shadow:0 0 0 2px rgba(33,18,74,.45);pointer-events:none;transition:transform .12s,border-color .12s}
 #xhair i{position:absolute;left:50%;top:50%;width:8px;height:8px;margin:-4px;border-radius:50%;background:var(--paper);box-shadow:0 0 0 2px rgba(33,18,74,.45)}
 #xhair.lock{border-color:var(--pink);transform:scale(.8)} #xhair.lock i{background:var(--pink)}
-.wchip{position:fixed;left:50%;bottom:max(18px,env(safe-area-inset-bottom,0px));transform:translateX(-50%);display:flex;align-items:center;gap:8px;background:var(--grape);color:var(--paper);font-family:var(--display);font-size:20px;padding:4px 16px 2px;border-radius:14px;box-shadow:0 4px 0 var(--grape-d);pointer-events:none;white-space:nowrap}
+.wchip{position:fixed;left:0;right:0;margin-left:auto;margin-right:auto;width:max-content;bottom:max(18px,env(safe-area-inset-bottom,0px));display:flex;align-items:center;gap:8px;background:var(--grape);color:var(--paper);font-family:var(--display);font-size:20px;padding:4px 16px 2px;border-radius:14px;box-shadow:0 4px 0 var(--grape-d);pointer-events:none;white-space:nowrap}
 .wchip em{font-style:normal;color:var(--sun)}
 #big{position:fixed;left:50%;top:38%;transform:translate(-50%,-50%);font-family:var(--display);font-size:clamp(70px,18vw,150px);color:var(--paper);text-shadow:0 6px 0 var(--pink-d),0 12px 0 var(--ink);pointer-events:none;white-space:nowrap}
 #annCap{position:fixed;left:50%;bottom:clamp(86px,15vh,140px);translate:-50% 0;max-width:min(92vw,620px);display:flex;align-items:stretch;pointer-events:none;z-index:30;filter:drop-shadow(0 6px 18px rgba(0,0,0,.35));font-family:system-ui,sans-serif}
 #annCap b{background:#ffd23f;color:#21124a;font:400 15px/1 var(--display);padding:8px 10px;display:flex;align-items:center;border-radius:10px 0 0 10px;white-space:nowrap;letter-spacing:.3px}
 #annCap span{background:rgba(22,16,52,.88);color:#fff;font-weight:700;font-size:clamp(13px,2.4vw,16px);line-height:1.3;padding:7px 12px;border-radius:0 10px 10px 0}
+.touchdev #annCap{max-width:max(300px,calc(100vw - 420px))}
 [dir=rtl] #annCap b{border-radius:0 10px 10px 0}[dir=rtl] #annCap span{border-radius:10px 0 0 10px}
-#annCap.in{animation:capIn .3s both}@keyframes capIn{from{opacity:0;translate:-50% 10px}}
+#annCap.in{animation:capIn .3s both}@keyframes capIn{from{opacity:0;translate:-50% 10px}}@keyframes capIn2{from{opacity:0;translate:0 10px}}
 #banner{position:fixed;left:50%;top:30%;translate:-50% -50%;font-family:var(--display);font-size:clamp(46px,11vw,96px);color:var(--paper);pointer-events:none;white-space:nowrap;animation:pop .45s both}
 #banner.good{text-shadow:0 5px 0 var(--mint-d),0 10px 0 var(--ink)} #banner.bad{text-shadow:0 5px 0 var(--pink-d),0 10px 0 var(--ink)}
 /* "Qualified!" / "Eliminated!" land like a big rubber stamp */
@@ -331,7 +332,7 @@ body.roulOn #annCap{opacity:0}
 #spec button{width:46px;height:46px;border-radius:14px;background:var(--paper);color:var(--ink);font-size:20px;font-weight:900;display:grid;place-items:center;box-shadow:0 3px 0 rgba(0,0,0,.25)}
 #spec span{display:grid;text-align:center;min-width:130px;max-width:46vw;font-family:var(--display);font-size:22px;line-height:1.1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #spec small{font-family:var(--body);font-weight:900;font-size:11px;color:var(--sun)}
-#toast{position:fixed;left:50%;top:21%;transform:translateX(-50%);font-family:var(--display);font-size:24px;color:var(--ink);background:var(--sun);padding:4px 18px 2px;border-radius:14px;box-shadow:0 4px 0 var(--sun-d);pointer-events:none;max-width:92vw;text-align:center;z-index:15}
+#toast{position:fixed;left:0;right:0;margin:0 auto;width:max-content;top:21%;font-family:var(--display);font-size:24px;color:var(--ink);background:var(--sun);padding:4px 18px 2px;border-radius:14px;box-shadow:0 4px 0 var(--sun-d);pointer-events:none;max-width:min(92vw,760px);text-align:center;z-index:15}
 #bStormT1,#bStormT2,#bStormT3,#bStormT4{right:max(214px,calc(env(safe-area-inset-right,0px) + 188px));bottom:max(104px,calc(env(safe-area-inset-bottom,0px) + 82px));width:58px;height:58px;background:#c9a6ff;font-size:26px}
 /* split screen on a touch device: both players get their own full set of controls, each in their own half */
 @media (min-aspect-ratio:1/1){
@@ -345,6 +346,18 @@ body.roulOn #annCap{opacity:0}
 body.split2 #keys,body.split2 #abil,body.split2 #bStorm{display:none}
 #bStormT1{display:none}body.split2 #bStormT1{display:grid}
 .touch{position:fixed;inset:auto 0 0 0;height:46%;pointer-events:none}
+/* a phone held upright: the screen is narrow, so the buttons stack up around the jump button instead of reaching left into the stick */
+@media (max-aspect-ratio:3/4){
+  body:not(.split2) #stick{left:max(14px,env(safe-area-inset-left,0px));bottom:max(20px,env(safe-area-inset-bottom,0px));width:136px;height:136px}
+  body:not(.split2) #bJump{right:max(16px,env(safe-area-inset-right,0px));bottom:max(26px,env(safe-area-inset-bottom,0px));width:86px;height:86px}
+  body:not(.split2) #bDive{right:max(114px,calc(env(safe-area-inset-right,0px) + 98px));bottom:max(16px,env(safe-area-inset-bottom,0px));width:62px;height:62px}
+  body:not(.split2) #bGrab{right:max(108px,calc(env(safe-area-inset-right,0px) + 92px));bottom:max(94px,calc(env(safe-area-inset-bottom,0px) + 78px));width:56px;height:56px}
+  body:not(.split2) #bPush{right:max(24px,calc(env(safe-area-inset-right,0px) + 8px));bottom:max(126px,calc(env(safe-area-inset-bottom,0px) + 110px));width:58px;height:58px}
+  body:not(.split2) #bFire{right:max(20px,calc(env(safe-area-inset-right,0px) + 4px));bottom:max(198px,calc(env(safe-area-inset-bottom,0px) + 182px));width:66px;height:66px}
+  body.touchdev:not(.split2) #annCap{left:0;right:0;margin:0 auto;translate:none;width:max-content;max-width:calc(100vw - 28px);bottom:max(192px,calc(env(safe-area-inset-bottom,0px) + 186px))}
+  body.touchdev:not(.split2) #annCap.in{animation-name:capIn2}
+  body.touchdev:not(.split2) .wchip{right:max(96px,calc(env(safe-area-inset-right,0px) + 80px));bottom:max(206px,calc(env(safe-area-inset-bottom,0px) + 190px))}
+}
 .touch > *{pointer-events:auto}
 :is(#stick,#stick2,#stick3,#stick4){position:absolute;left:max(24px,env(safe-area-inset-left,0px));bottom:max(24px,env(safe-area-inset-bottom,0px));width:150px;height:150px;border-radius:50%;background:rgba(255,255,255,.28);border:3px solid rgba(255,255,255,.6)}
 :is(#knob,#knob2,#knob3,#knob4){position:absolute;left:50%;top:50%;width:64px;height:64px;margin:-32px;border-radius:50%;background:var(--paper);box-shadow:0 4px 0 rgba(33,18,74,.25)}
@@ -375,6 +388,11 @@ body.split2 #keys,body.split2 #abil,body.split2 #bStorm{display:none}
 #bStorm.ready{background:#c9a6ff;animation:stormPulse .7s ease-in-out infinite alternate}
 #bStorm.on{background:#6f4fe8;color:#fff}
 #bStorm.wait{background:#ffd9d9}
+/* left-to-right languages put the pause / emote / coins column on the right, so the storm button moves to the left (under the place card) */
+:root:not([dir=rtl]) #bStorm{right:auto;left:max(14px,env(safe-area-inset-left,0px))}
+/* short phone screens: the storm button and the fire button must not touch; the weapon name sits beside the fire button, clear of the ability row */
+@media (max-height:440px){#bStorm{top:max(108px,calc(env(safe-area-inset-top,0px) + 104px));width:58px;height:58px;font-size:27px}:is(#bFire,#bFire2,#bFire3,#bFire4){width:66px;height:66px;bottom:max(132px,calc(env(safe-area-inset-bottom,0px) + 112px))}}
+.touchdev .wchip{left:auto;right:max(116px,calc(env(safe-area-inset-right,0px) + 112px));bottom:max(150px,calc(env(safe-area-inset-bottom,0px) + 130px));transform:none;font-size:17px}
 @keyframes stormPulse{from{transform:scale(1)}to{transform:scale(1.12)}}
 .chipbtn{align-self:flex-end;font-family:var(--body);font-weight:900;font-size:15px;padding:8px 14px;border-radius:999px;background:var(--paper);color:var(--ink-2);box-shadow:0 4px 0 rgba(33,18,74,.25);margin:0 0 8px auto;display:block}
 .chipbtn[aria-pressed="true"]{background:#ffd23f;color:var(--ink)}
@@ -412,10 +430,10 @@ body.split2 #bStorm{right:auto;left:14px}
 .stTalk button{position:absolute;right:8px;bottom:8px;width:38px;height:38px;padding:0;border-radius:50%}
 @media (min-aspect-ratio:1/1){body.touchdev .stTalk{bottom:max(10px,env(safe-area-inset-bottom,0px));width:min(380px,40vw);font-size:13px;padding:7px 44px 8px 12px}body.touchdev .stTalk button{width:30px;height:30px}}
 @media (max-aspect-ratio:1/1){body.touchdev .stTalk{bottom:auto;top:max(150px,calc(env(safe-area-inset-top,0px) + 146px));left:auto;right:8px;translate:none;width:min(240px,62vw);font-size:12px;padding:6px 38px 7px 10px;opacity:.95}body.touchdev .stTalk b{font-size:11px}body.touchdev .stTalk button{width:28px;height:28px;right:5px;bottom:5px}}
-.stTrack{position:fixed;left:max(14px,env(safe-area-inset-left,0px));top:max(96px,calc(env(safe-area-inset-top,0px) + 92px));z-index:7;max-width:min(300px,58vw);background:rgba(33,18,74,.78);color:#fff;border-radius:16px;padding:7px 34px 8px 12px;font:700 13px var(--body,system-ui);cursor:pointer;pointer-events:auto}
+.stTrack{position:fixed;left:max(14px,env(safe-area-inset-left,0px));top:max(166px,calc(env(safe-area-inset-top,0px) + 162px));z-index:7;max-width:min(300px,58vw);background:rgba(33,18,74,.78);color:#fff;border-radius:16px;padding:7px 34px 8px 12px;font:700 13px var(--body,system-ui);cursor:pointer;pointer-events:auto}
 .stTrack b{display:block;font-size:14px;color:#ffd23f}.stTrack i{position:absolute;right:8px;top:8px;font-style:normal;font-size:18px}
 body.split2 .stTrack{top:auto;bottom:calc(50% + 8px)}
-#stGoal{position:fixed;left:50%;top:max(64px,calc(env(safe-area-inset-top,0px) + 60px));transform:translateX(-50%);z-index:7;display:flex;flex-direction:column;align-items:center;pointer-events:none;filter:drop-shadow(0 3px 4px rgba(0,0,0,.45))}#stGoal[hidden]{display:none}#stGoal svg{transition:transform .08s linear}#stGoal b{font:900 15px system-ui;color:#fff;background:rgba(33,18,74,.8);border-radius:10px;padding:1px 8px;margin-top:-2px}body.split2 #stGoal{display:none}
+#stGoal{position:fixed;left:0;right:0;margin-left:auto;margin-right:auto;width:max-content;top:max(64px,calc(env(safe-area-inset-top,0px) + 60px));z-index:7;display:flex;flex-direction:column;align-items:center;pointer-events:none;filter:drop-shadow(0 3px 4px rgba(0,0,0,.45))}#stGoal[hidden]{display:none}#stGoal svg{transition:transform .08s linear}#stGoal b{font:900 15px system-ui;color:#fff;background:rgba(33,18,74,.8);border-radius:10px;padding:1px 8px;margin-top:-2px}body.split2 #stGoal{display:none}
 .stMis{display:flex;align-items:center;gap:10px;justify-content:space-between;background:var(--lav,#efeaff);border-radius:14px;padding:9px 12px;margin:6px 0}.stMis.main{background:#fff4cc}.stMis.done{opacity:.6}
 .stMis div{display:grid;gap:2px}.stMis span{font-size:13px;font-weight:600}.stMis em{font-size:12px;font-style:normal;color:#7a5cff;font-weight:800}.stMis .btn.on{background:var(--mint)}
 .stHint{margin:0 0 8px;font-weight:700}
@@ -430,6 +448,12 @@ body.split2 .stTrack{top:auto;bottom:calc(50% + 8px)}
 .netModes{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}.netModes .on{background:var(--sun);color:var(--ink)}
 .abilsplit{position:fixed;z-index:6;display:none;gap:8px;pointer-events:none}
 body.split2 .abilsplit{display:flex}
+/* split screen: the coin count would sit under player 1's ability buttons, and the announcer's caption goes to the top, clear of everyone's buttons */
+body.split2 #hud .pill:has(#hCoins){display:none}
+body.split2 #annCap{bottom:auto;top:max(46px,calc(env(safe-area-inset-top,0px) + 42px))}
+/* two players on one phone: the screen is full of buttons, so the announcer only talks (no caption) and the player tags go to the top of each half */
+body.touchdev.split2 #annCap{display:none}
+@media (min-aspect-ratio:1/1){body.touchdev.split2:not(.np3):not(.np4) :is(#tagP1,#tagP2){top:max(40px,calc(env(safe-area-inset-top,0px) + 36px));bottom:auto;right:auto;translate:-50% 0}body.touchdev.split2:not(.np3):not(.np4) #tagP1{left:25%}body.touchdev.split2:not(.np3):not(.np4) #tagP2{left:75%}}
 .abilsplit button{pointer-events:auto;position:relative;width:48px;height:48px;border-radius:50%;border:0;background:var(--paper);color:var(--ink);display:grid;place-items:center;box-shadow:0 5px 0 rgba(33,18,74,.3);overflow:hidden}
 .abilsplit button svg.i{position:relative;z-index:2;width:22px;height:22px}
 .abilsplit button i{position:absolute;inset:0;z-index:1}
@@ -453,7 +477,7 @@ body.split2 .abilsplit{display:flex}
 @media (max-width:700px){#abil{right:max(18px,env(safe-area-inset-right,0px));bottom:max(250px,calc(env(safe-area-inset-bottom,0px) + 250px))}}
 
 .act.on{transform:translateY(4px);box-shadow:0 2px 0 rgba(33,18,74,.3)}
-.keys{position:fixed;left:50%;bottom:max(64px,env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--veil);color:var(--paper);border-radius:12px;padding:5px 12px;font-weight:800;font-size:13px;white-space:nowrap;pointer-events:none}.keys{transition:opacity .8s}.keys.fade{opacity:0}#homeUi{position:fixed;top:calc(10px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:30;display:flex;gap:8px;padding:6px;border-radius:20px;background:rgba(33,18,74,.55);backdrop-filter:blur(6px);max-width:calc(100vw - 140px);flex-wrap:wrap;justify-content:center}
+.keys{position:fixed;left:0;right:0;margin-left:auto;margin-right:auto;width:max-content;bottom:max(64px,env(safe-area-inset-bottom,0px));background:var(--veil);color:var(--paper);border-radius:12px;padding:5px 12px;font-weight:800;font-size:13px;white-space:nowrap;pointer-events:none}.keys{transition:opacity .8s}.keys.fade{opacity:0}#homeUi{position:fixed;top:calc(10px + env(safe-area-inset-top));left:0;right:0;margin-left:auto;margin-right:auto;width:max-content;z-index:30;display:flex;gap:8px;padding:6px;border-radius:20px;background:rgba(33,18,74,.55);backdrop-filter:blur(6px);max-width:calc(100vw - 140px);flex-wrap:wrap;justify-content:center}
 #homeUi button{display:flex;flex-direction:column;align-items:center;gap:1px;min-width:58px;padding:6px 8px 5px;border:0;border-radius:14px;background:#fff;color:#21124a;font-weight:900;cursor:pointer;box-shadow:0 3px 0 rgba(0,0,0,.25)}
 #homeUi button b{font-size:22px;line-height:1}#homeUi button span{font-size:11px;white-space:nowrap}
 #homeUi button.hGo{background:#ffd23f}#homeUi button.hMv{background:#7dffa0}#homeUi button:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(0,0,0,.25)}
@@ -545,7 +569,7 @@ body.split2 .abilsplit{display:flex}
 .peek span{flex:1;font-family:var(--body);font-weight:900;font-size:13px}
 .peek em{font-style:normal;color:var(--pink)}
 .modebtn .mimg{width:64px;height:44px;border-radius:12px;object-fit:cover;flex:none;z-index:1;border:2px solid rgba(255,255,255,.6)}
-.emotes{position:absolute;left:50%;bottom:0;transform:translateX(-50%);display:flex;gap:6px;background:rgba(33,18,74,.4);padding:6px;border-radius:18px;backdrop-filter:blur(6px)}
+.emotes{position:absolute;left:0;right:0;margin-left:auto;margin-right:auto;width:max-content;bottom:0;display:flex;gap:6px;background:rgba(33,18,74,.4);padding:6px;border-radius:18px;backdrop-filter:blur(6px)}
 .emotes button{width:44px;height:44px;border-radius:14px;background:var(--paper);display:grid;place-items:center;font-size:11px;font-family:var(--body);font-weight:900;box-shadow:0 3px 0 rgba(33,18,74,.25)}
 .emotes svg.i{width:24px;height:24px}
 .topbtns{display:flex;gap:6px}
@@ -589,7 +613,7 @@ body.split2 .abilsplit{display:flex}
 .vortex{position:fixed;inset:0;z-index:50;background:#0b0618;transition:opacity .6s;overflow:hidden}
 .vortex i{position:absolute;display:block;background-repeat:no-repeat;will-change:transform;box-shadow:0 0 12px rgba(160,120,255,.5)}
 .vortex b{position:absolute;left:50%;top:50%;width:140vmax;height:140vmax;border-radius:50%;background:conic-gradient(from 0deg,transparent,#8a5cff,#3dd6ff,transparent 30%,#ff7ac0,transparent 55%,#ffd23f,transparent 80%,#8a5cff);mix-blend-mode:screen;opacity:0;filter:blur(8px)}
-#wAct{position:fixed;left:50%;bottom:max(130px,calc(env(safe-area-inset-bottom,0px) + 110px));transform:translateX(-50%);z-index:6;font-size:18px;padding:12px 22px}
+#wAct{position:fixed;left:0;right:0;margin-left:auto;margin-right:auto;width:max-content;bottom:max(130px,calc(env(safe-area-inset-bottom,0px) + 110px));z-index:6;font-size:18px;padding:12px 22px}
 .wlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px;max-height:60vh;overflow:auto}
 .witem{display:grid;gap:2px;justify-items:center;text-align:center;background:var(--lav);border-radius:14px;padding:8px;font-size:12px}
 .witem b{font-size:13px}.witem em{font-style:normal;font-weight:800;display:flex;gap:3px;align-items:center}
@@ -611,7 +635,7 @@ body.split2 .abilsplit{display:flex}
   .colR{width:100%}
   .dock{display:grid;position:absolute;inset-inline-start:0;top:6px;gap:8px}
   .dock .iconbtn{width:46px;height:46px}
-  .emotes{bottom:auto;top:44%;left:auto;inset-inline-end:0;transform:none;flex-direction:column}
+  .emotes{bottom:auto;top:44%;left:auto;right:auto;margin:0;inset-inline-end:0;transform:none;flex-direction:column}
   .event{font-size:11px} .event b{font-size:16px}
   .peek{display:none}
 }
@@ -648,7 +672,7 @@ body.split2 .abilsplit{display:flex}
    round buttons (with a dot when something is ready); the emotes sit in a corner, away from the Play button */
 @media (max-height:520px) and (orientation:landscape){
   .colL{display:none}.dock{display:grid;position:absolute;inset-inline-start:0;top:4px;gap:7px}.dock .iconbtn{width:42px;height:42px}
-  .emotes{top:auto;left:auto;transform:none;flex-direction:row;inset-inline-start:0;bottom:0;padding:5px;gap:5px;border-radius:16px}
+  .emotes{top:auto;left:auto;right:auto;margin:0;transform:none;flex-direction:row;inset-inline-start:0;bottom:0;padding:5px;gap:5px;border-radius:16px}
   .emotes button{width:38px;height:38px;border-radius:12px}.emotes svg.i{width:21px;height:21px}
   /* the right column: Online and players side by side, the mode's long line hidden, so it all fits under the top bar */
   .colR{grid-template-columns:1fr 1fr;align-items:end}.colR > *{grid-column:1 / -1}.colR > .chipbtn{grid-column:auto;margin:0;align-self:stretch;text-align:center;padding:7px 8px}

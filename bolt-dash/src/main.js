@@ -1,5 +1,5 @@
 // Game flow: lobby menu, matchmaking, show rounds, HUD, camera, input, build mode.
-import { applyCB, applyTime, randomTime, camera2, camera3, camera4, renderSplit, THREE, CANNON, M, G, V, PI, rand, pick, clamp, damp, $, IS_TOUCH, store, save, persist, sfx, toast, renderer, scene, camera, canvas, sky, sun, world, puffs, confetti, fx, loadAssets, place, instanced, SkeletonUtils, renderScene, applyQuality, loadExtras, autoResReset } from './core.js';
+import { applyCB, applyTime, randomTime, camera2, camera3, camera4, renderSplit, THREE, CANNON, M, G, V, PI, rand, pick, clamp, damp, $, IS_TOUCH, store, save, persist, sfx, toast, renderer, scene, camera, canvas, sky, sun, world, puffs, confetti, fx, loadAssets, place, instanced, SkeletonUtils, renderScene, applyQuality, loadExtras, autoResReset, freeModel } from './core.js';
 import { useAbility, abilitiesOn, abilityText, clearAbilities, CINE, cineTick } from './abilities.js';
 import { vfxUpdate, vfxClear, feel } from './vfx.js';
 import { ann } from './announcer.js';
@@ -370,7 +370,7 @@ function buildLobby() {
 // the character in the menu (Bolt or the one you picked), 0.75/0.42 times its size in the game
 function makeHero(e) {
   const old = lobby.hero, b = makeBody(e); lobby.hero = b.model; lobby.heroChar = b.kk ? b.kk.id : null; lobby.hero.scale.multiplyScalar(0.75 / 0.42);
-  if (old) { lobby.hero.position.copy(old.position); lobby.hero.rotation.copy(old.rotation); old.removeFromParent(); } else lobby.hero.position.set(0, 1.4, 0);
+  if (old) { lobby.hero.position.copy(old.position); lobby.hero.rotation.copy(old.rotation); old.removeFromParent(); freeModel(old); } else lobby.hero.position.set(0, 1.4, 0);
   lobby.root.add(lobby.hero); lobby.rig = rig(lobby.hero, b.clips); playOn(lobby.rig, 'Idle', 0);
   lobby.rig.mixer.addEventListener('finished', () => { if (lobby.state === 'dance') playOn(lobby.rig, 'Idle'); });
 }
@@ -1625,7 +1625,7 @@ function toMenu() {
   show('menu', true); setTab('play'); refreshMenu();
   const g = lobby.root.position; camPos.set(g.x, g.y + 3, g.z + 9); camLook.set(g.x, g.y + 1.3, g.z);
   if (!save.gift) { save.gift = true; save.coins += 500; persist2(); refreshMenu(); setTimeout(() => toast(t('Starter gift: 500 coins for the shop')), 700); }
-  else if (dailyState().can) setTimeout(() => { if (flow.state === 'menu') openOv('daily'); }, 900);
+  else if (dailyState().can) setTimeout(() => { if (flow.state === 'menu' && !$('menu').hidden && $('ov').hidden && !document.querySelector('.vortex')) openOv('daily'); }, 900); // (not while a game is starting)
 }
 function togglePause(force) { if (flow.state !== 'play') return; G.paused = force ?? !G.paused; show('pause', G.paused); }
 $('hPause').addEventListener('click', () => togglePause(true));

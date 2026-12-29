@@ -26,6 +26,10 @@ const SHOP = [
   { id: 'swap', price: 10, name: () => t('Swap Ticket'), desc: () => t('Swap places with whoever is closest to the crown') },
 ];
 const ITEM_ICON = { double: '🎲🎲', small: '🎲', warp: '🌀', trap: '🪤', swap: '🔄' }, BAG = 3;
+// classic buttons: the game's own drawn icons and plain words, no emoji
+const IC = (n) => `<svg class="i"><use href="#i-${n}"/></svg>`, COIN = IC('coin'), CROWN = IC('crown'), KEY = '<svg class="i" viewBox="0 0 24 24"><circle cx="7.5" cy="12" r="4.5" fill="none" stroke="currentColor" stroke-width="3"/><path d="M12 12h10M18 12v4M21 12v3" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>';
+const BCOL = { dice: '#2bb673', sugar: '#ff5fa8', snow: '#3aa8e0', volcano: '#ff6a3d', space: '#7c5cff', pirate: '#c8892f', carnival: '#a64bff' };
+const PLACE = (n) => `<i class="bPl p${n}">${n}</i>`;
 // every character has its own die too (you choose: the normal one or yours)
 const DICE = [
   { id: 'rocket', name: () => t('Rocket die'), faces: [0, 0, 0, 8, 8, 10] },
@@ -259,7 +263,7 @@ board.update = (dt) => {
   const p = cur(), o = p.obj.position, f = p.obj.rotation.y, wide = S.phase === 'pick' || S.phase === 'intro' || S.phase === 'end' || S.phase === 'mini' || S.phase === 'bonus';
   const wantL = wide ? V(0, 0, 0) : V(o.x + Math.sin(f) * 2, 0.8, o.z + Math.cos(f) * 2);
   const wantP = wide ? V(0, 30, 31) : V(o.x - Math.sin(f) * 7.5 + 2, 8.5, o.z - Math.cos(f) * 7.5 + 4);
-  if (S.phase === 'pick') { wantP.set(0, 31, 37); wantL.set(0, 0, 10); } // the board up top, the cards below
+  if (S.phase === 'pick') { wantP.set(0, 36, 47); wantL.set(0, 0, 17); } // the board and the players up top, clear of the board buttons below
   if (S.camFix) { wantP.copy(S.camFix.p); wantL.copy(S.camFix.l); }
   S.camP.lerp(wantP, 1 - Math.exp(-2.6 * dt)); S.camL.lerp(wantL, 1 - Math.exp(-3.4 * dt));
   camera.position.copy(S.camP); camera.lookAt(S.camL);
@@ -566,7 +570,8 @@ function finish() {
 const CSS = `
 #board{position:fixed;inset:0;pointer-events:none;z-index:30;font-family:var(--display);color:var(--ink)}
 #board>*{pointer-events:auto}
-#board .bTop{position:absolute;top:max(10px,env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);display:flex;gap:8px;align-items:flex-start}
+#board .bTop{position:absolute;top:max(10px,env(safe-area-inset-top,0px));left:0;right:0;margin:0 auto;width:max-content;max-width:calc(100vw - 150px);display:flex;gap:8px;align-items:flex-start;justify-content:center}
+#board .bCard>div{min-width:0}#board .bCard span{display:flex;gap:8px;align-items:center}#board .bCard span i{font-style:normal;display:inline-flex;align-items:center;gap:3px}
 #board .bCard{background:#fff;border-radius:16px;padding:6px 10px 6px 6px;display:flex;gap:7px;align-items:center;box-shadow:0 4px 0 rgba(33,18,74,.25);min-width:118px;transition:transform .2s}
 #board .bCard.on{transform:translateY(4px) scale(1.07);box-shadow:0 0 0 4px var(--sun),0 6px 0 rgba(33,18,74,.25)}
 #board .bCard img{width:42px;height:42px;border-radius:12px;background:var(--lav);object-fit:cover}
@@ -579,15 +584,19 @@ const CSS = `
 #board .bSay b{display:inline-block;background:var(--sun);color:var(--ink);border-radius:20px;padding:8px 22px;font-size:38px;box-shadow:0 6px 0 var(--sun-d)}
 #board .bSay b.big{font-size:84px;padding:2px 34px;background:#fff;box-shadow:0 8px 0 rgba(33,18,74,.3)}
 #board .bSay p{margin:10px auto 0;background:rgba(33,18,74,.82);color:#fff;border-radius:14px;padding:6px 14px;font-size:20px;max-width:min(560px,86vw);font-family:var(--body);font-weight:800}
-#board .bAct{position:absolute;left:50%;bottom:max(18px,env(safe-area-inset-bottom,0px));transform:translateX(-50%);display:flex;gap:10px;flex-wrap:wrap;justify-content:center;align-items:flex-end;max-width:96vw}
-#board .bAct .btn{font-size:26px;min-width:150px}
+#board .bAct{position:absolute;left:0;right:0;margin-left:auto;margin-right:auto;width:max-content;bottom:max(18px,env(safe-area-inset-bottom,0px));display:flex;gap:10px;flex-wrap:wrap;justify-content:center;align-items:flex-end;max-width:96vw}
+#board .bAct .btn{font-size:26px;min-width:150px;white-space:nowrap}#board .bAct .btn small{white-space:normal}
 #board .bAct .btn small{display:block;font-size:14px;font-family:var(--body);font-weight:800;opacity:.8}
 #board .bAct .btn.go{font-size:34px;padding:12px 34px 14px;background:var(--mint);box-shadow:0 6px 0 var(--mint-d);position:static;width:auto;display:inline-block;animation:none}
-#board .bPick{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;width:100%}
-#board .bBd{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:92px;padding:8px 10px;border:0;border-radius:16px;background:#fff;color:var(--ink);font-family:var(--display);font-size:15px;cursor:pointer;box-shadow:0 4px 0 rgba(33,18,74,.25)}
-#board .bBd i{font-style:normal;font-size:30px;line-height:1}#board .bBd.on{background:var(--sun);transform:translateY(-3px);box-shadow:0 0 0 3px #fff,0 6px 0 var(--sun-d)}
+#board .bPick{display:flex;gap:8px;flex-wrap:nowrap;overflow-x:auto;width:100%;padding:4px 4px 10px;scrollbar-width:none;scroll-snap-type:x proximity}#board .bPick::-webkit-scrollbar{display:none}
+#board .bPick>:first-child{margin-inline-start:auto}#board .bPick>:last-child{margin-inline-end:auto}
+#board svg.i{display:inline-block;width:1em;height:1em;vertical-align:-.13em;fill:currentColor}
+#board .bPl{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;font-style:normal;font-size:17px;background:#e9e4f7;color:var(--ink)}#board .bPl.p1{background:#ffd23f}#board .bPl.p2{background:#d9dde6}#board .bPl.p3{background:#e8a86a}
+#board .bBd{flex:none;scroll-snap-align:center;display:flex;align-items:center;justify-content:center;min-width:112px;padding:9px 16px 10px;border:3px solid var(--bc);border-radius:14px;background:#fff;color:var(--ink);font-family:var(--display);font-size:16px;cursor:pointer;box-shadow:0 5px 0 var(--bc);transition:transform .12s}
+#board .bBd b{font-weight:400;white-space:nowrap}#board .bBd.on{background:var(--bc);color:#fff;transform:translateY(-3px);box-shadow:0 0 0 3px #fff,0 7px 0 rgba(33,18,74,.35)}#board .bBd:active{transform:translateY(3px);box-shadow:0 2px 0 var(--bc)}
 #board .bRule{width:100%;text-align:center;background:rgba(33,18,74,.82);color:#fff;border-radius:14px;padding:6px 14px;font-family:var(--body);font-weight:800;font-size:17px;max-width:min(620px,92vw);margin:0 auto}
-@media (max-width:640px){#board .bBd{min-width:72px;padding:6px 6px;font-size:12px}#board .bBd i{font-size:24px}#board .bRule{font-size:14px}}
+@media (max-width:640px){#board .bBd{min-width:96px;padding:7px 12px 8px;font-size:14px}#board .bRule{font-size:14px}}
+@media (max-height:460px) and (min-width:641px){#board .bPick{gap:6px;padding-bottom:8px}#board .bBd{min-width:0;padding:5px 12px 6px;font-size:14px}#board .bRule{font-size:13px;padding:4px 10px}#board .bAct{gap:6px}#board .bAct .btn.go{font-size:24px;padding:8px 24px 10px}}
 #board .bCount{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);font-size:64px;color:#fff;-webkit-text-stroke:5px var(--ink);paint-order:stroke;pointer-events:none}
 #board .bRes{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#fff;border-radius:22px;padding:14px 20px;box-shadow:0 8px 0 rgba(33,18,74,.25);min-width:280px;animation:pop .35s ease-out both}
 #board .bRes h3{margin:0 0 8px;font-weight:400;font-size:28px;text-align:center}
@@ -595,7 +604,7 @@ const CSS = `
 #board .bRes img{width:38px;height:38px;border-radius:10px;background:var(--lav)}
 #board .bRes i{font-style:normal;width:34px;text-align:center}
 #board .bRes u{text-decoration:none;margin-inline-start:auto;color:#c98a00}
-@media (max-width:640px){#board .bCard{min-width:0;padding:4px 7px 4px 4px}#board .bCard img{width:32px;height:32px}#board .bCard b{font-size:12px;max-width:58px}#board .bCard span{font-size:14px}#board .bTop{gap:4px;top:58px}#board .bAct .btn{min-width:120px;font-size:22px}}
+@media (max-width:640px){#board .bTop{max-width:calc(100vw - 16px);flex-wrap:wrap}#board .bCard{min-width:0;padding:4px 7px 4px 4px}#board .bCard img{width:32px;height:32px}#board .bCard b{font-size:12px;max-width:58px}#board .bCard span{font-size:14px}#board .bTop{gap:4px;top:58px}#board .bAct .btn{min-width:120px;font-size:22px}}
 `;
 let root = null;
 function hideUi() { if (root) root.hidden = true; }
@@ -617,20 +626,20 @@ function say(a, b, sec = 1.6, big = false) {
 function ui() {
   ensureRoot(); root.hidden = false;
   const p = cur(), mine = p.human && !['intro', 'mini', 'results', 'bonus', 'end', 'playing'].includes(S.phase);
-  const cards = S.pl.map((o, i) => `<div class="bCard ${i === S.cur && !['results', 'bonus', 'end', 'mini'].includes(S.phase) ? 'on' : ''}"><img alt="" src="${API.portrait(o.part.equip)}"><div><b>${esc(nm(o))}</b><span>🪙 ${o.coins} &nbsp;👑 ${o.crowns}</span>${o.items.length || o.keys ? `<em> ${o.keys ? '🔑' + o.keys + ' ' : ''}${o.items.map((x) => ITEM_ICON[x]).join(' ')}</em>` : ''}</div></div>`).join('');
+  const cards = S.pl.map((o, i) => `<div class="bCard ${i === S.cur && !['results', 'bonus', 'end', 'mini'].includes(S.phase) ? 'on' : ''}"><img alt="" src="${API.portrait(o.part.equip)}"><div><b>${esc(nm(o))}</b><span><i>${COIN} ${o.coins}</i><i>${CROWN} ${o.crowns}</i></span>${o.items.length || o.keys ? `<em>${o.keys ? KEY + ' ' + o.keys + ' &nbsp;' : ''}${o.items.length ? t('Items: {n}', { n: o.items.length }) : ''}</em>` : ''}</div></div>`).join('');
   let act = '';
   if (mine && S.phase === 'wait') {
-    act = `<button class="btn go" data-a="roll" data-key="go">🎲 ${t('Roll!')}</button><button class="btn" data-a="cdie">⭐ ${p.die.name()}<small>${dieDesc(p.die)}</small></button>` + p.items.map((id, k) => { const it = SHOP.find((s) => s.id === id); return `<button class="btn alt" data-a="item" data-v="${k}">${ITEM_ICON[id]} ${it.name()}<small>${it.desc()}</small></button>`; }).join('');
-  } else if (mine && S.phase === 'roll') act = `<button class="btn go" data-a="stop" data-key="go">✋ ${t('Stop!')}</button>`;
-  else if (mine && S.phase === 'ask' && S.ask?.kind === 'fork') act = S.ask.opts.map(([to, label], k) => `<button class="btn ${k ? '' : 'alt'}" data-a="fork" data-v="${to}" ${k === 0 ? 'data-key="go"' : ''}>${k ? '🌉' : '🏝️'} ${label}</button>`).join('');
-  else if (mine && S.phase === 'ask' && S.ask?.kind === 'crown') act = `<button class="btn go" data-a="crown" data-v="1" data-key="go">👑 ${t('Buy the crown ({n} coins)', { n: S.crownCost })}</button><button class="btn alt" data-a="crown" data-v="0">${t('Not now')}</button>`;
-  else if (mine && S.phase === 'ask' && S.ask?.kind === 'shop') act = SHOP.map((it) => `<button class="btn ${p.coins >= it.price ? '' : 'alt'}" data-a="shop" data-v="${it.id}" ${p.coins >= it.price ? '' : 'disabled'}>${ITEM_ICON[it.id]} ${it.name()} · ${it.price}🪙<small>${it.desc()}</small></button>`).join('') + `<button class="btn alt" data-a="shop" data-v="" data-key="go">${t('Leave the shop')}</button>`;
-  else if (S.phase === 'pick') act = `<div class="bPick">${BOARDS.map((b, i) => `<button class="bBd ${i === S.bi ? 'on' : ''}" data-a="bd" data-v="${i}"><i>${b.icon}</i><b>${esc(t(b.name))}</b></button>`).join('')}</div><div class="bRule">${S.bd.icon} ${esc(t(S.bd.rule))}</div><button class="btn go" data-a="bdgo" data-key="go">▶ ${t('Play this board')}</button>`;
+    act = `<button class="btn go" data-a="roll" data-key="go">${t('Roll!')}</button><button class="btn" data-a="cdie">${p.die.name()}<small>${dieDesc(p.die)}</small></button>` + p.items.map((id, k) => { const it = SHOP.find((s) => s.id === id); return `<button class="btn alt" data-a="item" data-v="${k}">${it.name()}<small>${it.desc()}</small></button>`; }).join('');
+  } else if (mine && S.phase === 'roll') act = `<button class="btn go" data-a="stop" data-key="go">${t('Stop!')}</button>`;
+  else if (mine && S.phase === 'ask' && S.ask?.kind === 'fork') act = S.ask.opts.map(([to, label], k) => `<button class="btn ${k ? '' : 'alt'}" data-a="fork" data-v="${to}" ${k === 0 ? 'data-key="go"' : ''}>${label}</button>`).join('');
+  else if (mine && S.phase === 'ask' && S.ask?.kind === 'crown') act = `<button class="btn go" data-a="crown" data-v="1" data-key="go">${CROWN} ${t('Buy the crown ({n} coins)', { n: S.crownCost })}</button><button class="btn alt" data-a="crown" data-v="0">${t('Not now')}</button>`;
+  else if (mine && S.phase === 'ask' && S.ask?.kind === 'shop') act = SHOP.map((it) => `<button class="btn ${p.coins >= it.price ? '' : 'alt'}" data-a="shop" data-v="${it.id}" ${p.coins >= it.price ? '' : 'disabled'}>${it.name()} · ${it.price} ${COIN}<small>${it.desc()}</small></button>`).join('') + `<button class="btn alt" data-a="shop" data-v="" data-key="go">${t('Leave the shop')}</button>`;
+  else if (S.phase === 'pick') act = `<div class="bPick">${BOARDS.map((b, i) => `<button class="bBd ${i === S.bi ? 'on' : ''}" data-a="bd" data-v="${i}" style="--bc:${BCOL[b.id] || '#7c5cff'}"><b>${esc(t(b.name))}</b></button>`).join('')}</div><div class="bRule">${esc(t(S.bd.rule))}</div><button class="btn go" data-a="bdgo" data-key="go">${IC('play')} ${t('Play this board')}</button>`;
   else if (S.phase === 'end') act = `<button class="btn go" data-a="again" data-key="go">${t('Play again')}</button><button class="btn alt" data-a="menu">${t('Menu')}</button>`;
   let res = '';
-  if (S.phase === 'results' && S.results) res = `<div class="bRes"><h3>${t('Mini game results')}</h3>${[...S.results].sort((a, b) => a.place - b.place).map((r) => `<div><i>${['🥇', '🥈', '🥉', '4'][r.place - 1] || r.place}</i><img alt="" src="${API.portrait(r.p.part.equip)}">${esc(nm(r.p))}<u>+${r.c} 🪙</u></div>`).join('')}</div>`;
-  if (S.phase === 'end' && S.order) res = `<div class="bRes"><h3>${t('Final results')}</h3>${S.order.map((o, i) => `<div><i>${['🥇', '🥈', '🥉', '4'][i]}</i><img alt="" src="${API.portrait(o.part.equip)}">${esc(nm(o))}<u>👑 ${o.crowns} · 🪙 ${o.coins}</u></div>`).join('')}<div style="justify-content:center;font-size:18px;color:var(--ink-2)">${t('You earned {n} coins', { n: S.endCoins })}</div></div>`;
-  root.innerHTML = `<div class="bTurn">${S.phase === 'pick' ? t('Choose a board') : t('Turn {n} of {m}', { n: S.turn, m: S.turns }) + (S.bd.crownSale ? ` · 👑 ${S.crownCost}🪙` : '') + (doubleNow() ? ' · 🪙×2' : '')}</div><button class="iconbtn bExit" data-a="menu" aria-label="${t('Menu')}">✕</button><div class="bTop">${cards}</div>${res}<div class="bAct">${act}</div><div class="bCount" id="bCount"></div>`;
+  if (S.phase === 'results' && S.results) res = `<div class="bRes"><h3>${t('Mini game results')}</h3>${[...S.results].sort((a, b) => a.place - b.place).map((r) => `<div>${PLACE(r.place)}<img alt="" src="${API.portrait(r.p.part.equip)}">${esc(nm(r.p))}<u>+${r.c} ${COIN}</u></div>`).join('')}</div>`;
+  if (S.phase === 'end' && S.order) res = `<div class="bRes"><h3>${t('Final results')}</h3>${S.order.map((o, i) => `<div>${PLACE(i + 1)}<img alt="" src="${API.portrait(o.part.equip)}">${esc(nm(o))}<u>${CROWN} ${o.crowns} · ${COIN} ${o.coins}</u></div>`).join('')}<div style="justify-content:center;font-size:18px;color:var(--ink-2)">${t('You earned {n} coins', { n: S.endCoins })}</div></div>`;
+  root.innerHTML = `<div class="bTurn">${S.phase === 'pick' ? t('Choose a board') : t('Turn {n} of {m}', { n: S.turn, m: S.turns }) + (S.bd.crownSale ? ` · ${CROWN} ${S.crownCost} ${COIN}` : '') + (doubleNow() ? ` · ${COIN}×2` : '')}</div><button class="iconbtn bExit" data-a="menu" aria-label="${t('Menu')}">✕</button><div class="bTop">${cards}</div>${res}<div class="bAct">${act}</div><div class="bCount" id="bCount"></div>`;
   if (sayEl) root.appendChild(sayEl);
 }
 function hudTick() { const el = root?.querySelector('#bCount'); if (!el) return; const v = S.counter != null && (S.phase === 'move' || S.phase === 'hop') ? String(S.counter) : ''; if (el.textContent !== v) el.textContent = v; }

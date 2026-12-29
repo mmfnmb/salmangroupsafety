@@ -53,10 +53,10 @@ const live = () => G.runners.filter((r) => !r.out);
 
 let boardEl = null;
 function board(on, rows, goal) {
-  if (!boardEl) { boardEl = document.createElement('div'); boardEl.id = 'brawlBoard'; boardEl.innerHTML = `<style>#brawlBoard{position:fixed;top:calc(env(safe-area-inset-top,0px) + 10px);left:50%;transform:translateX(-50%);z-index:6;display:flex;align-items:center;gap:5px;pointer-events:none;font-family:var(--body);max-width:60vw;flex-wrap:wrap;justify-content:center}
+  if (!boardEl) { boardEl = document.createElement('div'); boardEl.id = 'brawlBoard'; boardEl.innerHTML = `<style>#brawlBoard{position:fixed;top:calc(env(safe-area-inset-top,0px) + 10px);left:0;right:0;margin-left:auto;margin-right:auto;width:max-content;z-index:6;display:flex;align-items:center;gap:5px;pointer-events:none;font-family:var(--body);max-width:60vw;flex-wrap:wrap;justify-content:center}
 #brawlBoard .rows{display:contents}#brawlBoard .bb{display:flex;align-items:center;gap:5px;background:rgba(33,18,74,.75);color:#fff;border-radius:999px;padding:2px 10px;font-weight:800;font-size:12px;white-space:nowrap}
 #brawlBoard .bb.me{background:#ffd23f;color:#21124a}#brawlBoard .bb b{font-size:14px}#brawlBoard .gl{background:#ff4a8a;color:#fff;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:900;white-space:nowrap}
-body.photo #brawlBoard{display:none}</style><div class="gl"></div><div class="rows"></div>`; document.body.appendChild(boardEl); }
+body.photo #brawlBoard{display:none}@media (max-aspect-ratio:1/1){#brawlBoard{top:calc(env(safe-area-inset-top,0px) + 72px);left:0;right:0;margin:0 auto;transform:none;flex-wrap:wrap;justify-content:center;max-width:calc(100vw - 150px);width:max-content}}</style><div class="gl"></div><div class="rows"></div>`; document.body.appendChild(boardEl); }
   boardEl.hidden = !on; if (!on) return;
   boardEl.querySelector('.gl').textContent = t('First to {n} wins', { n: goal });
   const h = rows.map((r) => `<div class="bb${r.isPlayer ? ' me' : ''}">${r.name}<b>${r.pts || 0}</b></div>`).join('');

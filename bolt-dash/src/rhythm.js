@@ -27,7 +27,7 @@ let hudEl = null, popEl = null;
 function hud() {
   if (hudEl) return hudEl;
   hudEl = document.createElement('div'); hudEl.id = 'beatHud';
-  hudEl.innerHTML = `<style>#beatHud{position:fixed;top:calc(env(safe-area-inset-top,0px) + 12px);left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none;z-index:5;direction:ltr}
+  hudEl.innerHTML = `<style>#beatHud{position:fixed;top:calc(env(safe-area-inset-top,0px) + 12px);left:0;right:0;margin-left:auto;margin-right:auto;width:max-content;display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none;z-index:5;direction:ltr}
 #beatHud .trk{position:relative;width:min(380px,62vw);height:46px;border-radius:999px;background:rgba(33,18,74,.8);box-shadow:0 4px 0 rgba(0,0,0,.25);overflow:hidden}
 #beatHud .hit{position:absolute;left:8px;top:4px;width:38px;height:38px;border-radius:50%;border:4px solid #fff;box-sizing:border-box;z-index:2}
 #beatHud .nt{position:absolute;top:7px;left:0;width:32px;height:32px;margin-left:-16px;border-radius:50%;border:3px solid rgba(255,255,255,.95);box-sizing:border-box;display:grid;place-items:center;color:#fff;font-weight:900;font-size:15px;line-height:1}

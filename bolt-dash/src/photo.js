@@ -61,14 +61,14 @@ function ui() {
   el = document.createElement('div'); el.id = 'photo';
   el.innerHTML = `<style>
 #photo{position:fixed;inset:0;z-index:40;pointer-events:none;font-family:inherit}
-#photo .phbar{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom) + 10px);transform:translateX(-50%);display:flex;flex-direction:column;gap:6px;align-items:center;pointer-events:auto;max-width:96vw}
+#photo .phbar{position:absolute;left:0;right:0;margin-left:auto;margin-right:auto;width:max-content;bottom:calc(env(safe-area-inset-bottom) + 10px);display:flex;flex-direction:column;gap:6px;align-items:center;pointer-events:auto;max-width:96vw}
 #photo .phrow{display:flex;gap:6px;overflow-x:auto;max-width:96vw;padding:2px 4px;scrollbar-width:none}
 #photo .phrow button{flex:none;border:0;border-radius:12px;background:rgba(255,255,255,.92);padding:5px 9px;font:inherit;font-size:13px;font-weight:800;color:#2a1f55;box-shadow:0 3px 0 rgba(33,18,74,.3);cursor:pointer;white-space:nowrap}
 #photo .phrow button[aria-pressed=true]{background:#ffd23f}
 #photo .phrow button.phsnap{width:68px;height:68px;padding:0;border-radius:50%;border:5px solid #fff;background:#ff4a6e;box-shadow:0 4px 0 rgba(33,18,74,.35);font-size:28px;cursor:pointer}
 #photo .phtop{position:absolute;top:calc(env(safe-area-inset-top) + 8px);left:8px;right:8px;display:flex;justify-content:space-between;pointer-events:auto}
 #photo .phtop button{border:0;border-radius:14px;background:#fff;padding:7px 12px;font:inherit;font-weight:900;color:#2a1f55;box-shadow:0 3px 0 rgba(33,18,74,.3);cursor:pointer}
-#photo .phhint{position:absolute;top:calc(env(safe-area-inset-top) + 54px);left:50%;transform:translateX(-50%);background:rgba(20,12,45,.6);color:#fff;border-radius:10px;padding:4px 10px;font-size:12px;font-weight:700;white-space:nowrap}
+#photo .phhint{position:absolute;top:calc(env(safe-area-inset-top) + 54px);left:0;right:0;margin-left:auto;margin-right:auto;width:max-content;background:rgba(20,12,45,.6);color:#fff;border-radius:10px;padding:4px 10px;font-size:12px;font-weight:700;white-space:nowrap}
 #photo canvas.fr{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 #photo .phflash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .35s}
 #photo .phshot{position:absolute;inset:0;background:rgba(20,12,45,.82);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;pointer-events:auto}

@@ -1,5 +1,5 @@
 // Level building blocks (every visible piece is a model) plus their physics and per-frame logic.
-import { THREE, CANNON, M, G, V, PI, rand, pick, clamp, scene, world, addBox, place, instanced, fx, puffs, sfx, matGround, matBall, G_STATIC, G_RUNNER, G_HAZARD, G_BALL, G_PROJ } from './core.js';
+import { THREE, CANNON, M, G, V, PI, rand, pick, clamp, scene, world, addBox, place, instanced, fx, puffs, sfx, matGround, matBall, G_STATIC, G_RUNNER, G_HAZARD, G_BALL, G_PROJ, freeModel } from './core.js';
 import { skyland, skylandReady } from './skyland.js';
 
 const CAT = { mask: G_RUNNER | G_BALL | G_PROJ };
@@ -451,8 +451,16 @@ export class Level {
     for (const b of this.bodies) world.removeBody(b);
     for (const b of this.balls) world.removeBody(b.body);
     this.root.removeFromParent();
-    this.root.traverse((o) => { if (o.isInstancedMesh) o.dispose(); });
+    this.root.traverse((o) => { if (o.isInstancedMesh) o.dispose(); }); freeModel(this.root);
+    // the shapes made just for this map go too (the loaded models' shapes stay; a freed shape that is drawn again just reloads)
+    const keep = modelGeoms(); this.root.traverse((o) => { if (o.geometry && !keep.has(o.geometry)) o.geometry.dispose(); });
   }
+}
+let geoKeep = null, geoN = -1;
+function modelGeoms() {
+  const n = Object.keys(M).length; if (geoKeep && n === geoN) return geoKeep;
+  geoKeep = new Set(); geoN = n; for (const g of Object.values(M)) g?.scene?.traverse((o) => { if (o.geometry) geoKeep.add(o.geometry); });
+  return geoKeep;
 }
 // called after a mode has built its map
 export function finishLevel(L) { if (L?.skyArgs && !L.skyDone) { L.skyDone = true; skyland(L, ...L.skyArgs); } }
