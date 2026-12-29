@@ -1522,3 +1522,21 @@ Catch!
 Nice catch!
 Slam dunk!
 Take it to the truck, or push to throw it!
+Button Temple
+Work together! Carry crates onto the buttons to open each gate. The heavy block needs two of you pushing at once. Everyone to the trophy!
+Co-op · Crates and buttons
+Open all three gates and get everyone to the trophy
+Temple solved with {s}s left!
+The time ran out
+Seconds left · gates open: {n} of 3
+Put it on a button: push to drop it
+Too heavy! Push it with a friend
+You solved the temple together!
+Pick up a crate and put it on a crate button
+Only one crate here: bring one back from the first room! Someone stands on the foot button
+Push the heavy block onto the big button, two of you together
+Push each heavy block onto its big button, two of you together
+Open all four gates and get everyone to the trophy
+Seconds left · gates open: {n} of {m}
+Wrong order! Start again, look at the wall
+Step on the colour buttons in the order on the wall

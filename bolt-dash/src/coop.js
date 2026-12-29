@@ -22,8 +22,6 @@ function botLeash(R) {
 // an angle folded to -90..90 degrees (the bar has two ends, so it repeats every half turn)
 const angMod = (a) => ((a % PI) + PI * 1.5) % PI - PI / 2;
 
-// ---------------------------------------------------------------- the boss bar (top of the screen)
-let barEl = null;
 // throwing what you carry (push button): it flies in an arc to a teammate in front of you, or a few metres ahead
 function throwAim(r, maxD = 11) {
   const fx_ = Math.sin(r.facing), fz = Math.cos(r.facing); let best = null, bs = -1;
@@ -37,6 +35,8 @@ function flyStep(f, obj, dt) {
   obj.position.set(f.x0 + (f.x1 - f.x0) * k, f.y0 + (f.y1 - f.y0) * k + Math.sin(k * PI) * f.h, f.z0 + (f.z1 - f.z0) * k); obj.rotation.x += dt * 9;
   return k >= 1;
 }
+// ---------------------------------------------------------------- the boss bar (top of the screen)
+let barEl = null;
 function bossBar(on, name, hp, max, sub, mood) {
   if (!on) { barEl?.remove(); barEl = null; return; }
   if (!barEl) {
