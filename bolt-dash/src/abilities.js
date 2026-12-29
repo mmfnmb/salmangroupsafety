@@ -82,7 +82,7 @@ export function abilityUpdate(r, dt) {
 // a bot only uses its powers standing on solid ground, and not when its route jumps or springs next
 // (a dash in mid-air, or just before a gap, throws it right past where it was going)
 function botMayUse(r) {
-  if (!r.grounded || r.launchT > 0 || r.ride) return false;
+  if (G.live === false || !r.grounded || r.launchT > 0 || r.ride) return false;
   const st = r.ai?.nav, e = st?.path?.[st.k]?.edge;
   return !e || (e.type === 'walk' && !e.jump && !e.jumpNow);
 }

@@ -1266,3 +1266,22 @@ Secret Path
 Path
 Only some tiles are real. The fake ones fall when you step on them! Find the secret path to the flag. Footprints show the real tiles
 Back to the start! Follow the footprints
+Tail Thief
+Tails
+Some players have a fluffy tail. Grab them to steal it! When the time is up, only players with a tail go through
+Grab to steal
+You have a tail! Run, keep it safe!
+Grab someone with a tail to steal it!
+Got it! Now keep it!
+Your tail got stolen! Take one back!
+You have a tail! Keep it!
+Steal a tail!
+Spinner Jump
+Spinner
+Jump over the low spinning bar, but stay down when the high one comes! They get faster and the island breaks apart
+A piece is falling!
+Left · jump the low bar!
+Barrel Ride
+Barrels
+Stay on top of the rolling barrels! Walls with a gap and bumpers roll over the top towards you. Fall off and you are out
+Left · stay on top!

@@ -107,10 +107,10 @@ export class Runner {
     }
     if (this.state === 'tumble' || this.hitCool > 0 || this.finished) return;
     if (u.kind === 'sweeper') {
-      if (p.y > other.position.y + 0.2) return; // riding on top of the arm is allowed
+      if (p.y > other.position.y + 0.2 && !u.noRide) return; // riding on top of the arm is allowed (not on the Spinner Jump bars)
       const rx = p.x - u.cx, rz = p.z - u.cz;
       const t = V(u.w * rz, 0, -u.w * rx).normalize();
-      this.tumble(t.multiplyScalar(8.5).add(V(0, 7, 0)));
+      this.tumble(t.multiplyScalar(u.kb ?? 8.5).add(V(0, u.kbUp ?? 7, 0)));
     } else if (u.kind === 'saw' || u.kind === 'spiky' || u.kind === 'spike') {
       const d = V(p.x - other.position.x, 0, p.z - other.position.z).normalize();
       this.tumble(d.multiplyScalar(u.kind === 'saw' ? 10 : 8).add(V(0, 8, 0)));
@@ -450,7 +450,7 @@ export function think(r, dt) {
     } else if (wallAhead(p, ux, uz) && !tgt.push) { if (Math.random() < ai.skill) inp.jump = true; }
   }
   // spinning arms: hop over them
-  for (const sw of G.level.sweepers) {
+  if (!mode.noHop) for (const sw of G.level.sweepers) {
     const rx = p.x - sw.x, rz = p.z - sw.z; if (Math.hypot(rx, rz) > sw.len + 0.8 || Math.abs(p.y - sw.y) > 1.6) continue;
     const e = new CANNON.Vec3(); sw.body.quaternion.toEuler(e);
     const ax = Math.cos(e.y), az = -Math.sin(e.y), perp = rx * az - rz * ax;

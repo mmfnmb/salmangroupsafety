@@ -15,6 +15,7 @@ import './party2.js';
 import './party3.js';
 import './party4.js';
 import './party5.js';
+import './party6.js';
 import './maze.js';
 import './clouds.js';
 import './slide.js';
@@ -830,8 +831,8 @@ function newShow(choice) {
   if (flow.local2) for (let k = 1; k < flow.nLocal; k++) players[k] = { name: t('Player ' + (k + 1)), equip: randomEquip(false), isPlayer: false, isPlayer2: true, localIdx: k };
   let rounds;
   // the Show: 7 rounds, 16 players -> 12 -> 6 (teams) -> 5 -> 4 -> 3 -> 2 -> 1 crown
-  if (choice === 'show') { const surv = ['cannons', 'arena', 'lava', 'bomb', 'rising', 'chairs', 'sumo', 'bigslide', 'bigslide', 'memory', 'memory'], s1 = pick(surv), s2 = pick(surv.filter((x) => x !== s1)), r2 = pick(['climb', 'sprint', 'golf', 'maze', 'hill', 'seatower', 'seatower', 'path']);
-    rounds = [{ m: pick(['race', 'pipes', 'pipes', 'clouds', 'clouds', 'bigmaze', 'pipenet', 'bounce', 'bounce', 'sprint', 'maze', 'treasure', 'path', 'path']), q: 12 }, { m: pick(['stars', 'ball', 'volley', 'football', 'puck', 'flag']) }, { m: s1, q: 5 }, { m: r2, q: 4 }, { m: s2, q: 3 }, { m: pick(['race', 'climb', 'treasure'].filter((x) => x !== r2)), q: 2 }, { m: 'fall', q: 1 }]; }
+  if (choice === 'show') { const surv = ['cannons', 'arena', 'lava', 'bomb', 'rising', 'chairs', 'sumo', 'bigslide', 'bigslide', 'memory', 'memory', 'tails', 'tails', 'spinbar', 'barrels', 'barrels'], s1 = pick(surv), s2 = pick(surv.filter((x) => x !== s1)), r2 = pick(['climb', 'sprint', 'golf', 'maze', 'hill', 'seatower', 'seatower', 'path']);
+    rounds = [{ m: pick(['race', 'pipes', 'pipes', 'clouds', 'clouds', 'bigmaze', 'pipenet', 'bounce', 'bounce', 'sprint', 'maze', 'treasure', 'path', 'path']), q: 12 }, { m: pick(['stars', 'ball', 'volley', 'football', 'puck', 'flag']) }, { m: s1, q: 5 }, { m: r2, q: 4 }, { m: s2, q: 3 }, { m: pick(['race', 'climb', 'treasure'].filter((x) => x !== r2)), q: 2 }, { m: pick(['fall', 'fall', 'spinbar']), q: 1 }]; }
   else if (choice === 'custom') rounds = [{ m: 'custom', q: 3 }];
   else if (choice === 'slasher') rounds = [{ m: 'slasher', q: 0 }];
   else if (choice.startsWith('cm:')) rounds = [{ m: 'custom', q: 5, cm: choice.slice(3) }];
@@ -910,7 +911,7 @@ function startRound() {
   if (G.player2) setTimeout(() => toast(flow.nLocal > 2 ? t('P1: WASD + Space · P2: arrows + Enter · P3: IJKL + U · P4: numpad 8456 + 0 (or game controllers)') : t('Player 1: WASD + Space · Player 2: arrows + Enter'), 5), 1500);
   if (md.id !== 'world' && G.player) { const b = useBuff(); if (b) { G.player.food = b.kind; setTimeout(() => toast(t('Food power for this match'), 2), 1500); } }
   const q = rd.q ?? (md.team ? null : 1);
-  flow.q = md.team ? null : Math.min(q, G.runners.length - 1);
+  flow.q = md.team ? null : Math.min(q, G.runners.length - 1); G.roundQ = flow.show.rounds.length > 1 && !md.team ? flow.q : null; // (rounds like Tail Thief size themselves to the places left in the Show)
   flow.finishedCount = 0; flow.coins = 0; flow.roundT = 0; flow.endT = 0; flow.done = false;
   ctl.yaw = (G.player?.facing ?? PI) + PI; ctl.pitch = md.camPitch ?? 0.26;
   for (const c of CTLS || []) if (c && c !== ctl) c.pitch = md.camPitch ?? 0.26;
@@ -1508,7 +1509,7 @@ function stepRound(dt) {
     else if (flow.count > 0) { if (big.textContent !== t('GO!')) { big.textContent = t('GO!'); sfx.go(); ann.say('go', {}, 3); } }
     else { big.hidden = true; flow.state = 'play'; }
   }
-  const live = flow.state === 'play';
+  const live = flow.state === 'play'; G.live = live; // (bots may not use their powers during the countdown)
   for (const r of G.runners) {
     if (live && !flow.done) { if (r.isPlayer && !G.autoPlayer) readPlayerInput(r); else if (r.isPlayer2) readLocalInput(r); else if (r.isRemote) { r.input.x = r.input.z = 0; } else think(r, dt); }
     else { r.input.x = r.input.z = 0; r.input.jump = r.input.dive = r.input.fire = false; if (r.isPlayer) ctl.jump = ctl.dive = ctl.fire = false; }
