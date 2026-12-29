@@ -39,6 +39,7 @@ export class Runner {
     this.i = i; this.isPlayer = isPlayer; this.isPlayer2 = isPlayer2; this.team = team; this.name = name;
     this.root = new THREE.Group(); scene.add(this.root);
     const body = makeBody(equip); this.model = body.model; this.base = body.base; this.kk = body.kk; this.clips = body.clips;
+    this.model.rotation.order = 'YXZ'; // (turn first, then lean: so a dive or a roll leans the way you face)
     this.root.add(this.model);
     this.equip = { ...equip };
     dress(this.model, this.equip);
@@ -75,7 +76,7 @@ export class Runner {
     this.body.position.set(x, y + 0.2, z); this.body.velocity.set(0, 0, 0); this.body.angularVelocity.set(0, 0, 0);
     this.body.quaternion.set(0, 0, 0, 1); this.body.fixedRotation = true; this.body.updateMassProperties();
     this.state = 'run'; this.stateT = 0; this.grounded = false; this.wasGrounded = true; this.coyote = 0; this.jumpBuf = 0; if (this.faceM) this.face(null);
-    this.facing = facing; this.squash = 1; this.hitCool = 0; this.dived = false;
+    this.facing = facing; this.squash = 1; this.hitCool = 0; this.dived = false; this.spinT = 0; this.pound = false; this.rollAng = 0;
     this.frozenT = 0; this.confuseT = 0; this.slowT = 0; this.slipT = 0; this.stunT = 0; this.boostT = 0; this.launchT = 0; this.swingT = 0; this.swingCd = 0;
     this.boostDir = { x: 0, z: -1 }; this.groundBody = null;
     this.input = { x: 0, z: 0, jump: false, dive: false, fire: false, push: false, grab: false, ab: false, ult: false, storm: false };
@@ -184,6 +185,7 @@ export class Runner {
   }
   knock(vec, doTumble = true) {
     if (this.shieldN > 0) { this.shieldHit(); return; }
+    this.spinT = 0; this.pound = false; if (this.state === 'roll') { this.state = 'run'; this.rollAng = 0; }
     if (this.storm > 0) { vec = { x: vec.x * 0.3, y: vec.y * 0.3, z: vec.z * 0.3 }; doTumble = false; } else if (!doTumble) this.gain(0.08);
     if (this.perk === 'heavy') { vec = { x: vec.x * 0.7, y: vec.y * 0.8, z: vec.z * 0.7 }; if (Math.random() < 0.35) doTumble = false; } if (doTumble) this.tumble(vec); else { const v = this.body.velocity; v.x += vec.x; v.y = Math.max(v.y, vec.y); v.z += vec.z; this.grounded = false; } }
   eliminate() {
@@ -225,7 +227,7 @@ export class Runner {
     } else {
       let ix = inp.x, iz = inp.z; const il = Math.hypot(ix, iz); if (il > 1) { ix /= il; iz /= il; }
       if (this.confuseT > 0) { ix = -ix; iz = -iz; }
-      const dive = this.state === 'dive';
+      const rolling = this.state === 'roll', dive = this.state === 'dive' || rolling;
       // zones: speed pads and conveyors
       let zx = 0, zz = 0;
       if (L) for (const zn of L.zones) {
@@ -274,7 +276,29 @@ export class Runner {
         if (this.isPlayer) { sfx.dive(); G.onPlayerDive?.(); }
       }
       inp.dive = false;
-      if (dive && this.stateT > 0.25 && this.grounded) { this.state = 'getup'; this.stateT = 0; fx.dust(V(b.position.x, b.position.y + 0.1, b.position.z), 8); if (this.isPlayer) sfx.land(); }
+      // two-button combos: jump while diving = egg roll, push while diving = spin, push while falling = ground pound
+      if (this.state === 'dive' && this.jumpBuf > 0 && !G.modeObj?.noCombos) { this.jumpBuf = 0; this.state = 'roll'; this.stateT = 0; this.rollT = 0.95; this.rollHit = new Set(); this.play('Jump_Idle', 0.08); this.squash = 1.2; fx.burst(V(b.position.x, b.position.y + 0.5, b.position.z), 0xfff3c4, 10, 3); if (this.isPlayer) { sfx.boing(); G.onCombo?.('roll'); } }
+      if (rolling) {
+        this.rollT -= dt; this.rollAng = (this.rollAng || 0) + dt * 15;
+        if (il > 0.1) { let df = Math.atan2(ix, iz) - this.facing; df = Math.atan2(Math.sin(df), Math.cos(df)); this.facing += clamp(df, -dt * 3, dt * 3); }
+        const sp = 13 * (this.rollT < 0.3 ? 0.6 + this.rollT : 1); if (this.grounded) { v.x = damp(v.x, Math.sin(this.facing) * sp + gvx, 10, dt); v.z = damp(v.z, Math.cos(this.facing) * sp + gvz, 10, dt); }
+        if (this.grounded && Math.random() < dt * 20) fx.dust(V(b.position.x, b.position.y + 0.1, b.position.z), 1);
+        for (const o of G.runners || []) { if (o === this || o.out || o.finished || o.ghostT > 0 || this.rollHit.has(o) || (this.team && o.team === this.team) || (this.sq != null && o.sq === this.sq)) continue;
+          if (Math.hypot(o.pos.x - this.pos.x, o.pos.z - this.pos.z) < 1.15 && Math.abs(o.pos.y - this.pos.y) < 1.2) { this.rollHit.add(o); const a = Math.atan2(o.pos.x - this.pos.x, o.pos.z - this.pos.z); o.knock({ x: Math.sin(a) * 9, y: 6, z: Math.cos(a) * 9 }); sfx.bat(); fx.burst(V(o.pos.x, o.pos.y + 0.8, o.pos.z), 0xfff3c4, 10, 4); G.modeObj?.onPushHit?.(this, o, a); } }
+        if (this.rollT <= 0) { this.state = this.grounded ? 'getup' : 'run'; this.stateT = 0; this.rollAng = 0; }
+      }
+      if (inp.push && this.state === 'dive' && !G.modeObj?.noCombos && !G.modeObj?.noPush) { inp.push = false; this.spinT = 0.6; this.spinHit = new Set(); this.play('Jump_Idle', 0.05); sfx.swing(); if (this.isPlayer) G.onCombo?.('spin'); }
+      if (this.spinT > 0) {
+        this.spinT -= dt; this.spinAng = (this.spinAng || 0) + dt * 26;
+        for (const o of G.runners || []) { if (o === this || o.out || o.finished || o.ghostT > 0 || this.spinHit.has(o) || (this.team && o.team === this.team) || (this.sq != null && o.sq === this.sq)) continue;
+          if (Math.hypot(o.pos.x - this.pos.x, o.pos.z - this.pos.z) < 1.75 && Math.abs(o.pos.y - this.pos.y) < 1.4) { this.spinHit.add(o); const a = Math.atan2(o.pos.x - this.pos.x, o.pos.z - this.pos.z); o.knock({ x: Math.sin(a) * 8, y: 5, z: Math.cos(a) * 8 }); sfx.bat(); fx.burst(V(o.pos.x, o.pos.y + 0.8, o.pos.z), 0xa070ff, 10, 4); G.modeObj?.onPushHit?.(this, o, a); } }
+        if (Math.random() < dt * 30) puffs.emit({ pos: V(b.position.x + Math.sin(this.spinAng) * 0.9, b.position.y + 0.8, b.position.z + Math.cos(this.spinAng) * 0.9), vel: V(0, 0.5, 0), life: 0.3, size: 0.12, drag: 2, color: 0xd9c8ff });
+        if (this.spinT <= 0) this.spinAng = 0;
+      }
+      if (inp.push && this.state === 'run' && !this.grounded && v.y < 4 && !this.pound && !G.modeObj?.noCombos && !G.modeObj?.noPush && !this.lifting && !this.hang && !groundAt(b.position.x, b.position.y, b.position.z, 1.6)) {
+        inp.push = false; this.pound = true; v.x *= 0.15; v.z *= 0.15; v.y = -24; this.squash = 0.8; this.play('Jump_Idle', 0.05); if (this.isPlayer) { sfx.dive(); G.onCombo?.('pound'); }
+      }
+      if (dive && this.state === 'dive' && this.stateT > 0.25 && this.grounded) { this.state = 'getup'; this.stateT = 0; fx.dust(V(b.position.x, b.position.y + 0.1, b.position.z), 8); if (this.isPlayer) sfx.land(); }
       if (this.state === 'getup') { v.x = damp(v.x, gvx, 8, dt); v.z = damp(v.z, gvz, 8, dt); if (this.stateT > 0.35) { this.state = 'run'; this.play('Jump_Land', 0.1); } }
 
       // launchers: bouncers and springs
@@ -304,6 +328,8 @@ export class Runner {
       if (this.grounded && !this.wasGrounded) {
         const hard = clamp((-(this.fallV || 0) - 9) / 16, 0, 1); this.fallV = 0;
         this.squash = 0.72 - hard * 0.14; this.dived = false;
+        if (this.pound) { this.pound = false; this.squash = 0.55; fx.boom?.(V(b.position.x, b.position.y + 0.2, b.position.z), 0.8); fx.dust(V(b.position.x, b.position.y + 0.1, b.position.z), 20, 0xf3ecdf, 6); feel.thud(0.8, feel.mine(this)); sfx.boom();
+          for (const o of G.runners || []) { if (o === this || o.out || o.finished || o.ghostT > 0 || (this.team && o.team === this.team) || (this.sq != null && o.sq === this.sq)) continue; const dx = o.pos.x - b.position.x, dz = o.pos.z - b.position.z, d = Math.hypot(dx, dz); if (d > 2.8 || Math.abs(o.pos.y - b.position.y) > 1.5) continue; const k = 1 - d / 3.2; o.knock({ x: (dx / (d || 1)) * 7 * k, y: 8 * k + 3, z: (dz / (d || 1)) * 7 * k }); G.modeObj?.onPushHit?.(this, o, Math.atan2(dx, dz)); } }
         fx.dust(V(b.position.x, b.position.y + 0.1, b.position.z), 6 + Math.round(hard * 10), 0xf3ecdf, 2 + hard * 3);
         if (this.isPlayer) sfx.land(); if (hard > 0.45) feel.thud(hard, feel.mine(this));
       }
@@ -495,9 +521,10 @@ export class Runner {
       this.root.quaternion.identity();
       let dy = this.facing - this.model.rotation.y; dy = Math.atan2(Math.sin(dy), Math.cos(dy));
       this.model.rotation.y += dy * Math.min(1, dt * 14);
+      if (this.spinT > 0) this.model.rotation.y = this.facing + this.spinAng;
       const lean = this.lifter ? -0.35 : this.state === 'dive' ? 1.25 : this.state === 'getup' ? 1.2 : 0;
-      this.leanX = damp(this.leanX ?? 0, lean, 14, dt); this.model.rotation.x = this.leanX; // kept apart so an emote's turn doesn't pile up
-      this.model.position.y = this.lifter ? 0 : this.state === 'dive' || this.state === 'getup' ? 0.35 : 0;
+      this.leanX = damp(this.leanX ?? 0, lean, 14, dt); this.model.rotation.x = this.state === 'roll' ? this.rollAng : this.leanX; // kept apart so an emote's turn doesn't pile up
+      this.model.position.y = this.lifter ? 0 : this.state === 'roll' ? 0.5 : this.state === 'dive' || this.state === 'getup' ? 0.35 : 0;
       // lying on a water slide: the slide sets the whole body's turn (see fantasy.js)
       if (this.slidePose) { this.model.quaternion.copy(this.slidePose.q); this.model.position.copy(this.slidePose.off); }
       // an emote's body move on top (stops if you start running or something hits you)
@@ -604,6 +631,14 @@ export function think(r, dt) {
     if (!inp.grab) ai.liftHold = null;
   }
   if (tgt.jump && r.grounded) inp.jump = true;
+  // combos: roll on after a dive in a race, or spin into a rival close by
+  if (r.state === 'dive' && r.stateT > 0.1 && !ai.comboT) { ai.comboT = 1; const o = !mode.noPush && r.nearest(2.2);
+    if (o && (!o.team || o.team !== r.team) && Math.random() < 0.5 * ai.skill + 0.15) inp.push = true; else if (mode.kind === 'race' && Math.random() < 0.3) inp.jump = true; }
+  if (r.state !== 'dive' && ai.comboT) ai.comboT = 0;
+  // dive at a rival who is a few steps ahead (then spin into them)
+  if (!mode.noPush && !mode.noDive && !mode.noCombos && r.grounded && !r.dived && r.state === 'run' && Math.random() < dt * 0.5 * ai.skill) { const o = r.nearest(3.6);
+    if (o && (!o.team || o.team !== r.team) && (r.sq == null || o.sq !== r.sq)) { const ox = o.pos.x - p.x, oz = o.pos.z - p.z, od = Math.hypot(ox, oz); if (od > 1.7 && groundAt(p.x + (ox / od) * 3, p.y, p.z + (oz / od) * 3, 3)) { r.facing = Math.atan2(ox, oz); inp.dive = true; } } }
+  if (!mode.noPush && !r.grounded && r.state === 'run' && r.body.velocity.y < 2 && r.body.velocity.y > 0 && Math.random() < dt * 1.5 * ai.skill) { const o = r.nearest(2.5); if (o && (!o.team || o.team !== r.team) && o.pos.y < r.pos.y - 0.5) inp.push = true; }
   if (r.weapon) { ai.aimT -= dt; if (ai.aimT <= 0) { ai.aimT = rand(0.6, 1.6); G.botFire?.(r); } }
   if (tgt.dive && !r.dived && r.grounded && Math.random() < dt * 2) inp.dive = true;
   else if (!mode.noDive && !r.dived && r.grounded && d > 6 && Math.random() < dt * 0.06) inp.dive = true;

@@ -1600,3 +1600,8 @@ You have {n} keys
 You open it with 2 keys: a crown and 5 coins!
 You give {n} coins to {y}
 {x} gives you {n} coins
+Egg roll!
+Spin attack!
+Ground pound!
+Combos: dive then jump = egg roll · dive then push = spin · jump then push = ground pound
+Combos: Shift then Space = egg roll · Shift then Q = spin · Space then Q = ground pound

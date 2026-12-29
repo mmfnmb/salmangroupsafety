@@ -76,6 +76,9 @@ function track(k, n = 1) {
 }
 const levelOf = (xp) => ({ lvl: 1 + Math.floor(xp / 150), cur: xp % 150, need: 150 });
 G.onPlayerDive = () => track('dive');
+// the combo moves: say the name the first few times you pull one off
+const COMBO = { roll: () => t('Egg roll!'), spin: () => t('Spin attack!'), pound: () => t('Ground pound!') }; let comboSaid = 0;
+G.onCombo = (id) => { if (comboSaid++ < 4) toast('✨ ' + COMBO[id](), 1.1); };
 // lift and throw: a hint the first few times
 G.onLift = () => { save.liftHints = (save.liftHints || 0) + 1; if (save.liftHints <= 3) toast(t('Let go of grab to throw!'), 1.6); };
 G.onLifted = (o) => { if (o === G.player || !flow.local2) toast(t('You got picked up! Tap jump fast to get free!'), 1.8); };
@@ -1115,6 +1118,11 @@ function beginPlay() {
   $('touch').hidden = !IS_TOUCH; $('keys').hidden = IS_TOUCH; $('touch2').hidden = !(IS_TOUCH && flow.local2); $('touch3').hidden = !(IS_TOUCH && flow.nLocal >= 3); $('touch4').hidden = !(IS_TOUCH && flow.nLocal >= 4);
   flow.state = 'count'; flow.count = 3.6;
   buildHud();
+  // the key help fades after a while (so it doesn't cover the commentator)
+  $('keys').classList.remove('fade'); clearTimeout(beginPlay.kt); beginPlay.kt = setTimeout(() => $('keys').classList.add('fade'), 12000);
+  // teach the combos (the first 3 rounds where they work)
+  const md = G.modeObj; if ((save.comboTip || 0) < 3 && !md.noDive && !md.noPush && !md.noCombos && !flow.show?.online && G.player) { save.comboTip = (save.comboTip || 0) + 1; persist();
+    setTimeout(() => { if (flow.state === 'play') toast(IS_TOUCH ? t('Combos: dive then jump = egg roll · dive then push = spin · jump then push = ground pound') : t('Combos: Shift then Space = egg roll · Shift then Q = spin · Space then Q = ground pound'), 6); }, 4500); }
 }
 // coins picked up in this round (modes can add some too, e.g. a gold jelly)
 G.addRunCoins = (n) => { flow.coins += n; $('hCoins').textContent = flow.coins; };

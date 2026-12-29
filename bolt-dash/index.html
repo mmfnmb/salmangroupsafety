@@ -453,7 +453,7 @@ body.split2 .abilsplit{display:flex}
 @media (max-width:700px){#abil{right:max(18px,env(safe-area-inset-right,0px));bottom:max(250px,calc(env(safe-area-inset-bottom,0px) + 250px))}}
 
 .act.on{transform:translateY(4px);box-shadow:0 2px 0 rgba(33,18,74,.3)}
-.keys{position:fixed;left:50%;bottom:max(64px,env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--veil);color:var(--paper);border-radius:12px;padding:5px 12px;font-weight:800;font-size:13px;white-space:nowrap;pointer-events:none}
+.keys{position:fixed;left:50%;bottom:max(64px,env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--veil);color:var(--paper);border-radius:12px;padding:5px 12px;font-weight:800;font-size:13px;white-space:nowrap;pointer-events:none}.keys{transition:opacity .8s}.keys.fade{opacity:0}
 
 /* ---------- overlays ---------- */
 .veil{display:grid;place-items:center;background:var(--veil);z-index:10}
@@ -863,7 +863,7 @@ body.split2 .abilsplit{display:flex}
   <div id="splitLine"></div><div class="ptag" id="tagP1"></div><div class="ptag" id="tagP2"></div><div class="ptag" id="tagP3"></div><div class="ptag" id="tagP4"></div><div id="splitLineV"></div>
   <button id="bStorm" hidden aria-label="Storm Bolt"><i></i><span>⚡</span><em>T</em></button>
   <div id="abil" hidden><button id="bAb" aria-label="Ability"><svg class="i"><use href="#i-target"/></svg><i></i><em>C</em></button><button id="bUlt" aria-label="Knockout"><svg class="i"><use href="#i-star"/></svg><i></i><em>V</em></button></div>
-  <div class="keys" id="keys">WASD: run · Space: jump · Shift: dive · F or click: hit (hold to charge) · Drag: turn the camera · Q: push · G (hold): grab</div>
+  <div class="keys" id="keys">WASD: run · Space: jump · Shift: dive · F or click: hit (hold to charge) · Drag: turn the camera · Q: push · G (hold): grab<br><span>Combos: Shift then Space = egg roll · Shift then Q = spin · Space then Q = ground pound</span></div>
 </div>
 <div id="big" hidden></div>
 <div id="banner" hidden></div>
