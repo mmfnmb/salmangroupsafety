@@ -33,6 +33,7 @@ import { board, initBoard, startBoard, exitBoard, boardThumb } from './board.js'
 import { openPhoto, closePhoto, photoOn, photoUpdate, albumHtml, showAlbumPhoto } from './photo.js';
 import './coop.js';
 import './temple.js';
+import './rhythm.js';
 import { brawlRules } from './brawl.js';
 import { roundStars, starRow, RANKS, rankOf, rankGain, rankBadge, EMOTES, EMOTE, emotePose, toggleWheel, wheelOpen, closeWheel, victoryMove, TITLES, titleName, botTitle, TRAILS, botTrail, DYES, hex } from './style.js';
 import { WEAPONS, giveWeapon, fire, botFire, updateProjectiles, updatePickups, tickWeapons, clearProjectiles, dropWeapon } from './weapons.js';
@@ -978,7 +979,7 @@ function startRound() {
   loadExtras(); sfx.music('play');
   const rd = flow.show.rounds[flow.round], md = roundMode(flow.round);
   // the fantasy maps always have the orange and purple sunset sky with a rainbow; the others get a random time of day
-  applyTime(md?.fantasy ? 'fantasy' : randomTime());
+  applyTime(md?.fantasy ? 'fantasy' : md?.time || randomTime());
   show('mm', false); show('result', false); show('menu', false); dive.root.visible = false;
   cleanupRound();
   lobby.root.visible = false;

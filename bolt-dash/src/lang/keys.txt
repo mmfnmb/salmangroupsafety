@@ -1609,3 +1609,16 @@ Z / X: grab with the left / right hand · Hold grab against a wall: climb
 Too tired! Let go and try again
 Climbing! Keep holding grab and push toward the wall. Jump to kick off
 Climbing! Keep holding grab (G, or Z and X for each hand) and press forward. Space kicks off
+Color Beat
+Rhythm
+A music game! A colour is called with the beat: be on that pad when the ring closes. Jump right on the beat for a Perfect! Hits in a row give bonus points. Most points wins
+Stand on the colour that is called when the beat lands!
+Perfect! +{n}
+Good +{n}
+{n} in a row! +2
+Combo lost
+Miss
+Points
+Combo
+Back to the dance floor!
+{p} danced best with {n} points!

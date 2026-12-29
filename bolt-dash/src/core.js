@@ -99,6 +99,9 @@ export const sfx = (() => {
     // sfx.music('menu') | sfx.music('play') | sfx.music(null): starts at once if sound is unlocked, otherwise on the first tap
     music: (kind) => { if (kind === want && mus) return; want = kind; if (!kind) stopMusic(); else if (ctx && ctx.state !== 'suspended') startMusic(); },
     musicRefresh: () => { if (save.muted || save.music === false) stopMusic(); else if (want && !mus) startMusic(); },
+    // for the music game (it plays its own beat): drums and notes, with an optional delay in seconds
+    drum: (k, d = 0) => { if (k === 'kick') tone(150, 45, 0.18, 'sine', 0.34, d); else if (k === 'snare') { noise(0.14, 0.2, 3400, d); tone(230, 150, 0.08, 'triangle', 0.08, d); } else if (k === 'hat') noise(0.035, 0.06, 9000, d); else if (k === 'clap') noise(0.1, 0.22, 2000, d); },
+    synth: (semi, dur = 0.2, type = 'triangle', vol = 0.08, d = 0) => tone(hz(semi), hz(semi), dur, type, vol, d),
     step: () => noise(0.035, 0.06, 1100),
     jump: () => tone(320, 640, 0.14, 'square', 0.12),
     land: () => noise(0.08, 0.25, 500),
