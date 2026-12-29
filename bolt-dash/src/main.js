@@ -25,7 +25,7 @@ import './pipenet.js';
 import './tower.js';
 import './bounce.js';
 import './slasher.js';
-import { net, openOnline, nameOf, equipOf, stateOf, sendMe, mulberry, backToRoom, seekMatch, joinMatch, leaveRoom , cleanName } from './net.js';
+import { net, openOnline, nameOf, equipOf, stateOf, sendMe, mulberry, backToRoom, seekMatch, joinMatch, leaveRoom, cleanName, isHost, emitStart, startHome, ONLINE_MODES } from './net.js';
 import { story, loadStoryPacks, loadKK, storyState, storyHas, STORY_CHAPTERS, S as SS } from './story.js';
 window.__BD.loadKK = loadKK;
 import { world as worldMode, initWorld, vortex, loadPacks, loadPack, need, useBuff, WORLD_MODELS, life, saveLife , prefetchWorld } from './world.js';
@@ -595,15 +595,15 @@ async function openOv(kind) {
   else if (kind === 'daily') { T.textContent = t('Daily reward'); B.innerHTML = `<div class="mcard daily">${dailyHtml()}</div><p style="margin:0;font-weight:700;color:var(--ink-2)">${t('Come back every day: the reward grows to 500 on day 7.')}</p>`; }
   else if (kind === 'chal') { T.textContent = t('Challenges'); B.innerHTML = ['d', 'w', 'a'].map((k) => `<h3 style="margin:0;font-family:var(--display);font-weight:400">${{ d: t('Today'), w: t('This week'), a: t('Achievements') }[k]}</h3><div class="chal">${chalHtml(k)}</div>`).join(''); }
   else if (kind === 'picker') {
-    const forHome = flow.pickFor === 'home'; T.textContent = forHome ? t('What do we play?') : t('Choose a mode');
+    const forNet = flow.pickFor === 'homeNet', forHome = flow.pickFor === 'home' || forNet; T.textContent = forHome ? t('What do we play?') : t('Choose a mode');
     const ev = eventMode();
     // the modes in groups: the show, classic races, the bright fantasy maps, party games, team games, sports, player maps
     const SPORT = new Set(['golf', 'volley', 'football', 'puck', 'ballClassic']), grp = (m) => (m.id.startsWith('my:') ? 'mine' : m.id === 'show' || m.id === 'board' ? 'show' : MODES[m.id]?.coop ? 'coop' : m.id.startsWith('cm:') ? 'maps' : MODES[m.id]?.fantasy ? 'fantasy' : SPORT.has(m.id) ? 'sports' : MODES[m.id]?.team ? 'team' : MODES[m.id]?.kind === 'race' ? 'race' : 'party');
     const GROUPS = [...(forHome ? [['mine', t('My maps')]] : []), ['show', t('The Show')], ['coop', t('Co-op: all together')], ['fantasy', t('Fantasy maps')], ['race', t('Classic races')], ['party', t('Party games')], ['team', t('Team games')], ['sports', t('Sports')], ['maps', t('Player maps')]];
     const card = (m) => `<button class="pick" data-mode="${m.id}" aria-pressed="${m.id === flow.choice}">${m.id === ev ? '<span class="tagx">×2</span>' : m.special ? '<span class="tagx" style="background:#6a3fd1">★</span>' : ''}${THUMB['mode:' + m.thumb] ? `<img alt="" src="${THUMB['mode:' + m.thumb]}">` : '<div class="ph" data-ph="' + m.thumb + '">' + t('Loading picture…') + '</div>'}<b>${m.name}</b><span>${m.sub}</span>${save.mstars[m.thumb] ? `<em class="mst">${starRow(save.mstars[m.thumb])}</em>` : ''}</button>`;
-    const all = forHome ? [...MY_MAPS(), ...choices()] : choices();
+    const all = forNet ? choices().filter((m) => ONLINE_MODES.some(([id]) => id === m.id)) : forHome ? [...MY_MAPS(), ...choices()] : choices();
     B.innerHTML = GROUPS.map(([g, label]) => { const list = all.filter((m) => grp(m) === g); return list.length ? `<h3 class="pickH${g === 'fantasy' ? ' fan' : ''}">${label}</h3><div class="picks">${list.map(card).join('')}</div>` : ''; }).join('');
-    B.querySelectorAll('[data-mode]').forEach((b) => b.addEventListener('click', () => { if (forHome) { sfx.click(); homeGo(b.dataset.mode); return; } flow.choice = b.dataset.mode; store.set('choice', flow.choice); sfx.click(); closeOv(); }));
+    B.querySelectorAll('[data-mode]').forEach((b) => b.addEventListener('click', () => { if (forNet) { sfx.click(); closeOv(); emitStart(b.dataset.mode); return; } if (forHome) { sfx.click(); homeGo(b.dataset.mode); return; } flow.choice = b.dataset.mode; store.set('choice', flow.choice); sfx.click(); closeOv(); }));
     for (const m of choices()) if (!THUMB['mode:' + m.thumb]) { await new Promise(requestAnimationFrame); const mm = MODES[m.thumb]; if (mm?.ready && !mm.ready()) { try { await mm.preload(); } catch { continue; } } modeThumb(m.thumb); if (THUMB['mode:' + m.thumb]) for (const ph of B.querySelectorAll(`[data-ph="${m.thumb}"]`)) ph.outerHTML = `<img alt="" src="${THUMB['mode:' + m.thumb]}">`; }
     refreshMenu();
   } else if (kind === 'wheel') {
@@ -1356,7 +1356,7 @@ async function enterWorld(quiet) {
 }
 G.enterWorld = enterWorld;
 // ---------------------------------------------------------------- My Home: your own room to decorate, with friends round
-homeMode.ui = { panel: (title, items, onPick) => worldPanel(title, items, onPick), close: () => show('ov', false), games: () => { toast('', 0.01); flow.pickFor = 'home'; openOv('picker'); } };
+homeMode.ui = { panel: (title, items, onPick) => worldPanel(title, items, onPick), close: () => show('ov', false), games: () => { toast('', 0.01); if (flow.show?.homeOnline) { if (!isHost()) return toast(t('The room owner picks the game'), 2); if (net.peers.filter((p) => p.presence?.n != null).length < 2) return toast(t('Your friends come in with the code {c}', { c: homeMode.roomCode || '' }), 3); flow.pickFor = 'homeNet'; } else flow.pickFor = 'home'; openOv('picker'); } };
 // your home is the place to start games from: pick one there, the house turns into it, and when it's over you're home again
 // with the same friends (they play the game with you)
 const MY_MAPS = () => [['race', t('My race map')], ['survival', t('My survival map')], ['ball', t('My ball map')]].map(([ty, name]) => ({ id: 'my:' + ty, name, sub: t('The map you made in Make'), thumb: ty === 'ball' ? 'ballClassic' : ty === 'survival' ? 'fall' : 'race' }));
@@ -1412,6 +1412,8 @@ document.body.classList.toggle('touchdev', IS_TOUCH); // phones and tablets get 
 G.enterStory = enterStory; G.toMenu = () => toMenu();
 // ---------------------------------------------------------------- online (the claude.ai room)
 function startOnline({ mode, seed, roster }) { // eslint-disable-line no-unused-vars
+  if (mode === 'home') return startHomeOnline(arguments[0]);
+  net.inHome = false;
   if (String(mode).startsWith('story:')) return startStoryOnline(arguments[0]);
   if (!MODES[mode]) return; loadExtras(); sfx.unlock(); show('ov', false);
   if (flow.state !== 'menu') { cleanupRound(); }
@@ -1448,7 +1450,7 @@ function netDrive(dt) {
   for (const r of G.runners) {
     if (!r.isRemote || r.out) continue;
     const s = stateOf(r.peer), here = net.peers.some((p) => p.peer === r.peer);
-    if (!here || !s) { if (now - r.netT > 4000 && !flow.done && !flow.show.storyOnline) G.eliminate(r); continue; }
+    if (!here || !s) { if (now - r.netT > 4000 && !flow.done && !flow.show.storyOnline && !flow.show.homeOnline) G.eliminate(r); continue; }
     // where they are NOW: their last message + the real delay (measured) + the time since it arrived, with gravity in the air
     r.netT = now; const b = r.body, k = 1 - Math.exp(-26 * dt), age = Math.min(0.45, Math.max(0, (Date.now() - s.at) / 1000) + s.lag + 1 / 60);
     const air = !s.gr, tx = s.p[0] + s.v[0] * age, tz = s.p[2] + s.v[2] * age, ty = air ? Math.max(s.p[1] - 6, s.p[1] + s.v[1] * age - 15 * age * age) : s.p[1];
@@ -1462,9 +1464,39 @@ function netDrive(dt) {
     if (s.out && !r.out) { r.ot = s.ot ?? flow.roundT; G.eliminate(r); }
   }
 }
-net.hooks.start = (o) => startOnline(o);
+// a game picked in the room's home: the house turns into it on every page, then it starts
+net.hooks.start = (o) => {
+  if (o.mode !== 'home' && flow.show?.homeOnline && G.modeObj?.id === 'home' && !G.modeObj.morph) { show('ov', false); toast(t('Your home turns into: {x}!', { x: (ONLINE_MODES.find(([id]) => id === o.mode) || [0, MODES[o.mode]?.name || ''])[1] }), 2.4); G.modeObj.transform(() => startOnline(o)); }
+  else startOnline(o);
+};
+// the host's home, sent to the friends: wall, floor and the furniture (a short list of numbers)
+net.hooks.homeLayout = () => { const h = save.home || {}; return { w: h.wall | 0, f: h.floor | 0, it: Array.isArray(h.items) ? h.items.slice(0, 80).map((i) => [i.n, +(+i.x).toFixed(2), +(+i.z).toFixed(2), +(+i.r || 0).toFixed(2), i.y == null ? null : +(+i.y).toFixed(2)]) : null }; };
+// what a friend's page gets is checked before use: known furniture only (the home checks the names), inside the room
+function cleanLayout(hm) {
+  if (!hm || typeof hm !== 'object') return { wall: 0, floor: 0, items: null };
+  const it = Array.isArray(hm.it) ? hm.it.slice(0, 80).filter((a) => Array.isArray(a) && typeof a[0] === 'string') : null;
+  return { wall: Math.abs(hm.w | 0) % 64, floor: Math.abs(hm.f | 0) % 64, items: it && it.map(([n, x, z, r, y]) => ({ n: String(n).slice(0, 40), x: clamp(+x || 0, -6.8, 6.8), z: clamp(+z || 0, -5.8, 5.8), r: +r || 0, y: y == null ? null : clamp(+y || 0, 0, 3) })) };
+}
+// the room's waiting place is the host's home: everyone walks round in it, the host picks the game there
+async function startHomeOnline({ seed, roster, who, hm }) {
+  loadExtras(); sfx.unlock(); show('ov', false);
+  try { await loadPack('furniture-kit'); await need(HOME_MODELS); } catch (e) { toast(t('Your home could not load. Open the game from its published link'), 4); return; }
+  if (!net.room) return;
+  if (flow.state !== 'menu') cleanupRound();
+  flow.local2 = false; flow.nLocal = 1; flow.fromHome = false; show('menu', false); show('pause', false); show('result', false);
+  const w = (pe, k) => (who && who[pe] && who[pe][k]) ?? null;
+  const players = roster.map((pe) => pe === net.myPeer ? { name: save.name, equip: { ...save.equip }, isPlayer: true, peer: pe } : { name: cleanName(w(pe, 'n')) || nameOf(pe), equip: { ...(w(pe, 'eq') || equipOf(pe)) }, isPlayer: false, isRemote: true, peer: pe });
+  homeMode.netLayout = isHost() ? null : cleanLayout(hm);
+  flow.show = { choice: 'home', players, rounds: [{ m: 'home', q: 0 }], coins: 0, online: true, homeOnline: true }; flow.round = 0;
+  net.round = seed; net.inHome = true; net.homeRoster = [...roster].sort().join();
+  const orig = Math.random; Math.random = mulberry(seed); try { startRound(); } finally { Math.random = orig; }
+  homeMode.roomCode = net.code.toUpperCase();
+  for (const r of G.runners) if (r.part?.isRemote) { r.isRemote = true; r.peer = r.part.peer; r.body.type = CANNON.Body.KINEMATIC; r.body.mass = 0; r.body.updateMassProperties(); r.netT = performance.now(); }
+  show('intro', false); beginPlay(); flow.state = 'play'; $('big').hidden = true; net.sendT = 0; sendMe(G.player, 0);
+  setTimeout(() => { if (flow.show?.homeOnline) toast(isHost() ? (roster.length > 1 ? t('Your friends are in your home! Tap Games to pick what you play') : t('Your friends come in with the code {c}', { c: homeMode.roomCode })) : t('You are in your friend\'s home! The room owner picks the game'), 3.5); }, 1400);
+}
 net.hooks.back = () => { if (flow.show?.online) { toMenu(); backToRoom(); } };
-function afterOnline() { story.online = false; story.netSend = null; toMenu(); if (net.auto) leaveRoom(); else backToRoom(); }
+function afterOnline() { story.online = false; story.netSend = null; toMenu(); if (net.auto) leaveRoom(); else { backToRoom(); if (isHost()) setTimeout(startHome, 700); } }
 G.afterOnline = afterOnline;
 function openStory() {
   sfx.click(); const s = storyState();
@@ -1676,7 +1708,7 @@ function openEmotes() { if (!emoteOK()) return; sfx.click(); toggleWheel((id) =>
 $('hEmo').addEventListener('click', openEmotes);
 addEventListener('keydown', (e) => { if (e.code === 'KeyB' && !e.repeat) openEmotes(); });
 $('pResume').addEventListener('click', () => togglePause(false));
-$('pQuit').addEventListener('click', () => { G.paused = false; sfx.click(); if (G.modeObj?.id === 'home') { flow.fromHome = false; flow.homeGuests = null; } backOut(); });
+$('pQuit').addEventListener('click', () => { G.paused = false; sfx.click(); if (G.modeObj?.id === 'home') { flow.fromHome = false; flow.homeGuests = null; } if (flow.show?.homeOnline) { net.inHome = false; toMenu(); backToRoom(); return; } backOut(); });
 // photo mode: from the pause menu, or P during a round (the game waits while you take the picture)
 const photoTarget = () => (G.player && !G.player.out ? G.player : (G.runners || []).find((r) => !r.out));
 $('pPhoto').addEventListener('click', () => { const r = photoTarget(); if (!r) return; show('pause', false); openPhoto(r, () => { if (flow.state === 'play' && G.paused) show('pause', true); }); });
@@ -2103,5 +2135,5 @@ translateDom();
   playIntro(false); initCommunity();
   // after the menu is up, quietly download the rest (the open world, the quality files, the radio); the films stream when you watch them
   setTimeout(backgroundLoad, 2500);
-  window.__boltdash = { board, applyTime, lobby, G, flow, ctl, MODES, comm, setTab, save, camera, renderer, scene, render: (dt) => renderScene(dt), giveWeapon, startRound, startMatchmaking, toMenu, openBuild, editor, sim(sec, hook) { for (let i = 0; i < sec * 60; i++) { hook && hook(i / 60); if (flow.state === 'fly') { flow.flyT = 99; flyCam(1 / 60); } if (flow.cine) updateCine(1 / 60); else if (flow.state === 'count' || flow.state === 'play') { stepRound(1 / 60); playCam(1 / 60); } } } };
+  window.__boltdash = { net, board, applyTime, lobby, G, flow, ctl, MODES, comm, setTab, save, camera, renderer, scene, render: (dt) => renderScene(dt), giveWeapon, startRound, startMatchmaking, toMenu, openBuild, editor, sim(sec, hook) { for (let i = 0; i < sec * 60; i++) { hook && hook(i / 60); if (flow.state === 'fly') { flow.flyT = 99; flyCam(1 / 60); } if (flow.cine) updateCine(1 / 60); else if (flow.state === 'count' || flow.state === 'play') { stepRound(1 / 60); playCam(1 / 60); } } } };
 })();

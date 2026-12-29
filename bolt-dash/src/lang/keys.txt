@@ -1833,3 +1833,8 @@ The map you made in Make
 Your home turns into: {x}!
 Rank points only come from normal matches, not from rooms with friends
 Rank points only come from normal matches, not from maps players made
+Your friends are in your home! Tap Games to pick what you play
+Your friends come in with the code {c}
+You are in your friend's home! The room owner picks the game
+The room owner picks the game
+Room code: {c}

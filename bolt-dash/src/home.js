@@ -106,7 +106,8 @@ const home = {
   build() {
     const L = new Level({ killY: -10 }); G.level = L; this.L = L; this.t = 0; this.held = null; this.near = null; this.partyT = 0; this.items = []; this.uiKey = '';
     if (!save.home || !Array.isArray(save.home.items)) save.home = { wall: 0, floor: 0, items: null };
-    const D = save.home; this.D = D;
+    // in a room, a friend sees the host's home (a copy: nothing they do changes it or their own home)
+    const D = this.netLayout ? JSON.parse(JSON.stringify(this.netLayout)) : save.home; this.D = D; this.guest = !!this.netLayout; this.netLayout = null;
     // the garden round the house, with a hedge and trees, and an invisible fence far out
     const grass = new THREE.Mesh(new THREE.CircleGeometry(26, 48), new THREE.MeshStandardMaterial({ color: 0x8fd16a, roughness: 1 })); grass.rotation.x = -PI / 2; grass.position.y = -0.03; grass.receiveShadow = true; L.root.add(grass);
     L.box(0, -1, 0, 26, 1, 26);
@@ -141,8 +142,8 @@ const home = {
     this.paint();
     if (!D.items) { D.items = []; for (const [n, x, z, r] of START) D.items.push({ n, x, z, r, y: null }); }
     for (const it of D.items) { if (!ITEM[it.n]) continue; this.add(it); }
-    D.items = this.items.map((e) => e.it); persist();
-    this.tip = setTimeout(() => toast(t('Tap Furniture, pick something, then put it where you like!'), 3.5), 900);
+    D.items = this.items.map((e) => e.it); if (!this.guest) persist();
+    if (!this.guest) this.tip = setTimeout(() => toast(t('Tap Furniture, pick something, then put it where you like!'), 3.5), 900);
   },
   paint() {
     const w = WALLS[this.D.wall % WALLS.length], f = FLOORS[this.D.floor % FLOORS.length];
@@ -199,6 +200,7 @@ const home = {
   },
   act(id) {
     sfx.click?.();
+    if (this.guest && id !== 'party') return; // a friend's home: look round and party, but the furniture is theirs
     if (id === 'use') { if (this.held) this.put(); else if (this.near) this.pickNear(); else this.act('furn'); return; }
     if (id === 'furn') {
       const list = CATALOG.flatMap(([ic, cat, l]) => l.map(([n, en]) => ({ id: n, name: t(en), sub: ic + ' ' + t(cat), price: 0, model: K(n) })));
@@ -222,12 +224,12 @@ const home = {
     const B = (id, ic, label, cls = '', kb = '') => `<button data-h="${id}" class="${cls}"${kb ? ` title="${kb}"` : ''}><b>${ic}</b><span>${label}</span></button>`;
     ui().innerHTML = h
       ? B('rotL', '⟲', t('Turn')) + B('put', '✅', t('Put here'), 'hGo', 'E') + B('rotR', '⟳', t('Turn'), '', 'R') + B('bin', '🗑', t('Take away'))
-      : B('games', '<svg class="i"><use href="#i-play"/></svg>', t('Games'), 'hGame') + B('furn', '🛋️', t('Furniture'), 'hGo', 'E') + (n ? B('move', '✋', t('Move it'), 'hMv', 'E') : '') + B('wall', '🎨', t('Walls')) + B('floor', '🟫', t('Floor')) + B('party', '🎉', t('Party'));
+      : this.guest ? B('party', '🎉', t('Party')) : B('games', '<svg class="i"><use href="#i-play"/></svg>', t('Games'), 'hGame') + B('furn', '🛋️', t('Furniture'), 'hGo', 'E') + (n ? B('move', '✋', t('Move it'), 'hMv', 'E') : '') + B('wall', '🎨', t('Walls')) + B('floor', '🟫', t('Floor')) + B('party', '🎉', t('Party'));
     ui().hidden = false;
   },
   spawn(i) { if (i === 0) return { x: 0, y: 0.5, z: 1.4, facing: PI }; const a = i * 2.2; return { x: Math.cos(a) * 3.5, y: 0.5, z: 1 + Math.sin(a) * 2.5, facing: rand(0, 6) }; },
   goalText() { return t('Decorate your home! Open the furniture and put things where you like'); },
-  hudInfo() { return { value: '🏠', label: t('{n} things', { n: this.items.length }) }; },
+  hudInfo() { return { value: '🏠', label: this.roomCode ? t('Room code: {c}', { c: this.roomCode }) : t('{n} things', { n: this.items.length }) }; },
   onFall(r) { const s = this.spawn(r.isPlayer ? 0 : 1); r.reset(s.x, 1, s.z, s.facing); },
   target(r, dt) {
     const ai = r.ai; ai.homeT = (ai.homeT ?? rand(1, 4)) - dt;
@@ -270,7 +272,7 @@ const home = {
     }
     this.refresh();
   },
-  cleanup() { this.morph = null; clearTimeout(this.tip); this.drop(); if (uiEl) uiEl.hidden = true; this.items = []; this.near = null; this.uiKey = ''; },
+  cleanup() { this.morph = null; this.roomCode = null; clearTimeout(this.tip); this.drop(); if (uiEl) uiEl.hidden = true; this.items = []; this.near = null; this.uiKey = ''; },
 };
 MODES.home = home;
 export { home };
