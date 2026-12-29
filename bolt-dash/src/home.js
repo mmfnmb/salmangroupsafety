@@ -126,7 +126,7 @@ const home = {
     const fw = HX + 0.3 - DOOR; wall(-DOOR - fw / 2, HZ + 0.15, fw, 1.1, PI); wall(DOOR + fw / 2, HZ + 0.15, fw, 1.1, PI);
     const wood = new THREE.MeshStandardMaterial({ color: 0xb07a4a, roughness: 0.7 });
     for (const sx of [-1, 1]) { const p = new THREE.Mesh(new THREE.BoxGeometry(0.22, 2.4, 0.4), wood); p.position.set(sx * (DOOR + 0.11), 1.2, HZ + 0.15); p.castShadow = true; L.root.add(p); L.box(sx * (DOOR + 0.11), 1.2, HZ + 0.15, 0.11, 1.2, 0.2); }
-    const beam = new THREE.Mesh(new THREE.BoxGeometry(DOOR * 2 + 0.44, 0.22, 0.4), wood); beam.position.set(0, 2.4, HZ + 0.15); L.root.add(beam);
+    const beam = new THREE.Mesh(new THREE.BoxGeometry(DOOR * 2 + 0.44, 0.22, 0.4), wood); beam.position.set(0, 2.4, HZ + 0.15); L.root.add(beam); L.box(0, 2.4, HZ + 0.15, DOOR + 0.22, 0.11, 0.2); // (solid, so the camera stops in front of it instead of sitting just behind it with the beam filling the screen)
     // windows with a sky in them
     const sky = new THREE.MeshBasicMaterial({ map: skyTex() });
     const win = (x, y, z, ry) => {

@@ -356,6 +356,7 @@ body.split2 #keys,body.split2 #abil,body.split2 #bStorm{display:none}
   body:not(.split2) #bFire{right:max(20px,calc(env(safe-area-inset-right,0px) + 4px));bottom:max(198px,calc(env(safe-area-inset-bottom,0px) + 182px));width:66px;height:66px}
   body.touchdev:not(.split2) #annCap{left:0;right:0;margin:0 auto;translate:none;width:max-content;max-width:calc(100vw - 28px);bottom:max(192px,calc(env(safe-area-inset-bottom,0px) + 186px))}
   body.touchdev:not(.split2) #annCap.in{animation-name:capIn2}
+  body.touchdev #toast{top:38%;font-size:18px;padding:4px 14px 2px;max-width:calc(100vw - 24px)}
   body.touchdev:not(.split2) .wchip{right:max(96px,calc(env(safe-area-inset-right,0px) + 80px));bottom:max(206px,calc(env(safe-area-inset-bottom,0px) + 190px))}
 }
 .touch > *{pointer-events:auto}
@@ -429,7 +430,7 @@ body.split2 #bStorm{right:auto;left:14px}
 .stTalk.in{animation:pop .25s both}.stTalk b{display:inline-block;background:#ff7ab8;color:#fff;border-radius:999px;padding:1px 10px;font-size:13px;margin-bottom:4px}.stTalk p{margin:0;line-height:1.4}
 .stTalk button{position:absolute;right:8px;bottom:8px;width:38px;height:38px;padding:0;border-radius:50%}
 @media (min-aspect-ratio:1/1){body.touchdev .stTalk{bottom:max(10px,env(safe-area-inset-bottom,0px));width:min(380px,40vw);font-size:13px;padding:7px 44px 8px 12px}body.touchdev .stTalk button{width:30px;height:30px}}
-@media (max-aspect-ratio:1/1){body.touchdev .stTalk{bottom:auto;top:max(150px,calc(env(safe-area-inset-top,0px) + 146px));left:auto;right:8px;translate:none;width:min(240px,62vw);font-size:12px;padding:6px 38px 7px 10px;opacity:.95}body.touchdev .stTalk b{font-size:11px}body.touchdev .stTalk button{width:28px;height:28px;right:5px;bottom:5px}}
+@media (max-aspect-ratio:1/1){body.touchdev .stTalk{bottom:auto;top:max(150px,calc(env(safe-area-inset-top,0px) + 146px));left:auto;right:8px;translate:none;width:min(240px,62vw);font-size:12px;padding:6px 38px 7px 10px;opacity:.95}body.touchdev .stTalk b{font-size:11px}body.touchdev .stTalk button{width:28px;height:28px;right:5px;bottom:5px}body.touchdev:not(.split2) .stTalk{left:max(10px,env(safe-area-inset-left,0px));right:max(10px,env(safe-area-inset-right,0px));width:auto;font-size:13px}body.touchdev:not(.split2):has(#stTalk:not([hidden])) .stTrack{visibility:hidden}}
 .stTrack{position:fixed;left:max(14px,env(safe-area-inset-left,0px));top:max(166px,calc(env(safe-area-inset-top,0px) + 162px));z-index:7;max-width:min(300px,58vw);background:rgba(33,18,74,.78);color:#fff;border-radius:16px;padding:7px 34px 8px 12px;font:700 13px var(--body,system-ui);cursor:pointer;pointer-events:auto}
 .stTrack b{display:block;font-size:14px;color:#ffd23f}.stTrack i{position:absolute;right:8px;top:8px;font-style:normal;font-size:18px}
 body.split2 .stTrack{top:auto;bottom:calc(50% + 8px)}
