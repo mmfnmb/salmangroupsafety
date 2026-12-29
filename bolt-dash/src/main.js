@@ -30,6 +30,7 @@ window.__BD.loadKK = loadKK;
 import { world as worldMode, initWorld, vortex, loadPacks, need, useBuff, WORLD_MODELS, life, saveLife , prefetchWorld } from './world.js';
 import { placePowerBoxes, updatePowers } from './items.js';
 import { board, initBoard, startBoard, exitBoard, boardThumb } from './board.js';
+import './coop.js';
 import { EMOTES, EMOTE, emotePose, toggleWheel, wheelOpen, closeWheel, victoryMove, TITLES, titleName, botTitle, TRAILS, botTrail, DYES, hex } from './style.js';
 import { WEAPONS, giveWeapon, fire, botFire, updateProjectiles, updatePickups, tickWeapons, clearProjectiles, dropWeapon } from './weapons.js';
 import { editor, customMode, getMap, PIECES, MAP_TYPES, piecesFor } from './build.js';
@@ -563,8 +564,8 @@ async function openOv(kind) {
     T.textContent = t('Choose a mode');
     const ev = eventMode();
     // the modes in groups: the show, classic races, the bright fantasy maps, party games, team games, sports, player maps
-    const SPORT = new Set(['golf', 'volley', 'football', 'puck', 'ballClassic']), grp = (m) => (m.id === 'show' || m.id === 'board' ? 'show' : m.id.startsWith('cm:') ? 'maps' : MODES[m.id]?.fantasy ? 'fantasy' : SPORT.has(m.id) ? 'sports' : MODES[m.id]?.team ? 'team' : MODES[m.id]?.kind === 'race' ? 'race' : 'party');
-    const GROUPS = [['show', t('The Show')], ['fantasy', t('Fantasy maps')], ['race', t('Classic races')], ['party', t('Party games')], ['team', t('Team games')], ['sports', t('Sports')], ['maps', t('Player maps')]];
+    const SPORT = new Set(['golf', 'volley', 'football', 'puck', 'ballClassic']), grp = (m) => (m.id === 'show' || m.id === 'board' ? 'show' : MODES[m.id]?.coop ? 'coop' : m.id.startsWith('cm:') ? 'maps' : MODES[m.id]?.fantasy ? 'fantasy' : SPORT.has(m.id) ? 'sports' : MODES[m.id]?.team ? 'team' : MODES[m.id]?.kind === 'race' ? 'race' : 'party');
+    const GROUPS = [['show', t('The Show')], ['coop', t('Co-op: all together')], ['fantasy', t('Fantasy maps')], ['race', t('Classic races')], ['party', t('Party games')], ['team', t('Team games')], ['sports', t('Sports')], ['maps', t('Player maps')]];
     const card = (m) => `<button class="pick" data-mode="${m.id}" aria-pressed="${m.id === flow.choice}">${m.id === ev ? '<span class="tagx">×2</span>' : m.special ? '<span class="tagx" style="background:#6a3fd1">★</span>' : ''}${THUMB['mode:' + m.thumb] ? `<img alt="" src="${THUMB['mode:' + m.thumb]}">` : '<div class="ph" data-ph="' + m.thumb + '">' + t('Loading picture…') + '</div>'}<b>${m.name}</b><span>${m.sub}</span></button>`;
     B.innerHTML = GROUPS.map(([g, label]) => { const list = choices().filter((m) => grp(m) === g); return list.length ? `<h3 class="pickH${g === 'fantasy' ? ' fan' : ''}">${label}</h3><div class="picks">${list.map(card).join('')}</div>` : ''; }).join('');
     B.querySelectorAll('[data-mode]').forEach((b) => b.addEventListener('click', () => { flow.choice = b.dataset.mode; store.set('choice', flow.choice); sfx.click(); closeOv(); }));
@@ -1044,6 +1045,8 @@ function beginPlay() {
   flow.state = 'count'; flow.count = 3.6;
   buildHud();
 }
+// coins picked up in this round (modes can add some too, e.g. a gold jelly)
+G.addRunCoins = (n) => { flow.coins += n; $('hCoins').textContent = flow.coins; };
 function cleanupRound() {
   closeWheel();
   if (flow.roul) { flow.roul = null; show('roul', false); document.body.classList.remove('roulOn'); }

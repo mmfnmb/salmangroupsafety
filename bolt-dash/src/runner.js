@@ -342,6 +342,7 @@ export class Runner {
   doPush() {
     if (this.pushCd > 0) return; this.pushCd = this.perk === 'shove' ? 0.55 : 0.9; this.swing();
     if (this.isPlayer) G.modeObj?.onPush?.(this);
+    G.modeObj?.onAnyPush?.(this); // (co-op: everyone's push knocks the jellies)
     const o = this.nearest(1.8); if (!o) return;
     const a = Math.atan2(o.pos.x - this.pos.x, o.pos.z - this.pos.z), v = o.body.velocity;
     const pw = (this.food === 'power' ? 13.5 : 11) * this.formMul; v.x = Math.sin(a) * pw; v.z = Math.cos(a) * pw; v.y = Math.max(v.y, 3.5); o.grounded = false; if (this.storm > 0) { v.x = Math.sin(a) * 2; v.z = Math.cos(a) * 2; v.y = 17; o.stun(0.9); fx.burst(V(o.pos.x, o.pos.y + 1, o.pos.z), 0xc58cff, 24, 9); } else o.stun(0.35);

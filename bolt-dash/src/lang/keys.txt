@@ -1405,3 +1405,41 @@ Victory move
 Trail behind your feet
 Colour
 New title: {x}
+King Bonk
+Everyone together against a giant robot! Carry star batteries to the cannons to hit him. Jump over his shock waves and his candy bar. Falling off costs a team heart
+Co-op · Push + Dive
+Team hearts
+You dropped the battery!
+He is jumping! Jump over the wave!
+Candy bar! Jump over it!
+You beat King Bonk!
+King Bonk is angry now! He is faster
+Bonk! {n} more hits
+No hearts left! King Bonk wins this time
+Time is up! King Bonk wins this time
+Take it to a cannon!
+Loaded! Fire!
+You fell! -1 team heart
+No hearts left!
+Seconds left · beat him together!
+Beat King Bonk together
+King Bonk is beaten! Everyone wins
+King Bonk won this time. Try again!
+Co-op: all together
+Jelly Rush
+Co-op
+Hungry jellies hop in to eat the giant cake! Push them, dive into them or bump them off the island. Save the cake through 5 waves
+Last wave: the Jelly King!
+Wave {n} of {m}!
+Again! It is a big one
+Gold jelly! +10 coins
+Half the cake is gone! Hurry!
+The jellies ate the cake!
+The cake is safe! Everyone wins
+Get ready!
+Wave {n} of {m} · {k} jellies left
+Back in! Save the cake!
+Jellies popped
+Save the cake together
+The jellies ate the cake. Try again!
+You popped {n}
