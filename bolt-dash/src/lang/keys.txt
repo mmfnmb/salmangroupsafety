@@ -1250,3 +1250,19 @@ Qualified so far
 {n} players left
 Last place left! Hurry!
 Only 2 places left!
+Remember It!
+Memory
+Pictures show on the tiles. Remember them! Then a picture is called: stand on a tile with that picture before the other tiles fall
+Remember the pictures!
+Stand on {x}!
+the star
+the heart
+the moon
+the lightning
+the flower
+the diamond
+Still in
+Secret Path
+Path
+Only some tiles are real. The fake ones fall when you step on them! Find the secret path to the flag. Footprints show the real tiles
+Back to the start! Follow the footprints
