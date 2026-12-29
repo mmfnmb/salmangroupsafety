@@ -47,6 +47,11 @@ export const SKINS = [
     mat: { Main: { metal: 1, rough: 0.07 }, Main2: { metal: 1, rough: 0.1 }, Main_Light: { metal: 0.9, rough: 0.12 } } },
   { id: 'skin-desert', name: t('Desert'), price: 2500, rare: t('Epic'), fx: 'sand', colors: { Main: 0xe3b25a, Main2: 0xfff0c8, Main_Light: 0xc98a3a },
     mat: { Main: { rough: 0.95 }, Main2: { rough: 0.95 } } },
+  // fluffy fur skins: real-looking soft fur that sways a little
+  { id: 'skin-fluff-pink', name: t('Fluffy Pink'), price: 2800, rare: t('Epic'), fur: true, colors: { Main: 0xff8fc8, Main2: 0xffe3f1, Main_Light: 0xffd2e8 }, mat: { Main: { rough: 1 }, Main2: { rough: 1 } } },
+  { id: 'skin-fluff-teddy', name: t('Teddy Fur'), price: 2800, rare: t('Epic'), fur: true, colors: { Main: 0xa86a3c, Main2: 0xf2d4aa, Main_Light: 0xe8c08c }, mat: { Main: { rough: 1 }, Main2: { rough: 1 } } },
+  { id: 'skin-fluff-cloud', name: t('Cloud Fluff'), price: 3200, rare: t('Epic'), fur: true, colors: { Main: 0xf2f5ff, Main2: 0xcfe0ff, Main_Light: 0xdfe9ff }, mat: { Main: { rough: 1 }, Main2: { rough: 1 } } },
+  { id: 'skin-fluff-mint', name: t('Mint Fluff'), price: 2800, rare: t('Epic'), fur: true, colors: { Main: 0x5fe0b0, Main2: 0xe2fff3, Main_Light: 0xc8f8e4 }, mat: { Main: { rough: 1 }, Main2: { rough: 1 } } },
   { id: 'skin-ocean', name: t('Ocean'), price: 3000, rare: t('Epic'), fx: 'ocean', colors: { Main: 0x1d8fd6, Main2: 0xbfeaff, Main_Light: 0x62d6d0 },
     mat: { Main: { rough: 0.2, emi: 0x0a4a8a, ei: 0.3 }, Main2: { rough: 0.3 }, Main_Light: { emi: 0x30b8b0, ei: 0.4 } } },
   // the series cast (hidden from the shop): normal face unless said otherwise; Gold is gold all over, face included
@@ -234,6 +239,43 @@ function headWithoutHorns(geo) {
 }
 export const FORM_UNLOCK_LEVEL = 20;
 function PLAIN() { /* the normal look: no shader changes */ }
+// ---- fluffy fur: see-through copies of the body, each pushed out a little further, with little strands cut out of them
+const FUR_MESH = /^(Body_[234]|Ears|Head_2|Arms_1)$/, furU = { t: { value: 0 } };
+function furMat(k, H) {
+  const m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0 });
+  m.onBeforeCompile = (sh) => {
+    sh.uniforms.uOff = { value: k * H * 0.055 }; sh.uniforms.uK = { value: k }; sh.uniforms.uF = { value: 80 / H }; sh.uniforms.uT = furU.t;
+    sh.vertexShader = 'uniform float uOff; uniform float uK; uniform float uF; uniform float uT; varying vec3 vFurP;\n' + sh.vertexShader.replace('#include <skinning_vertex>', `#include <skinning_vertex>
+      vFurP = position * uF;
+      transformed += normalize(objectNormal) * uOff;
+      transformed.x += sin(uT * 2.6 + position.y * uF * 0.12) * uOff * 0.18 * uK;`);
+    sh.fragmentShader = 'uniform float uK; varying vec3 vFurP;\nfloat furH(vec3 p){ p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }\n' + sh.fragmentShader
+      .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
+        { vec3 c = floor(vFurP); float r = furH(c); vec3 f = fract(vFurP) - 0.5; if (length(f) > (1.0 - uK) * 0.7 * (0.55 + 0.45 * r) || r < uK * 0.45) discard; }`)
+      .replace('#include <color_fragment>', '#include <color_fragment>\n diffuseColor.rgb *= mix(0.62, 1.1, uK);');
+  };
+  m.customProgramCacheKey = () => 'fur' + k.toFixed(3) + H.toFixed(5);
+  return m;
+}
+function setFur(model, on) {
+  const u = model.userData;
+  if (!on) { if (u.fur) { for (const f of u.fur) f.mesh.removeFromParent(); u.fur = null; } return; }
+  if (u.fur) return;
+  let H = 0; model.traverse((o) => { if (o.isSkinnedMesh && !o.userData.furShell) { o.geometry.computeBoundingBox(); const b = o.geometry.boundingBox; H = Math.max(H, b.max.y - b.min.y); } });
+  const N = save.quality === 'low' ? 4 : save.quality === 'high' ? 10 : 7, mats = {}, list = [];
+  model.traverse((o) => { if (o.isSkinnedMesh && !o.userData.furShell && !Array.isArray(o.material) && FUR_MESH.test(o.name)) list.push(o); });
+  u.fur = [];
+  for (const o of list) for (let i = 1; i <= N; i++) {
+    const key = o.material.name + i, mat = (mats[key] ||= furMat(i / N, H));
+    const sm = new THREE.SkinnedMesh(o.geometry, mat); sm.bind(o.skeleton, o.bindMatrix);
+    sm.position.copy(o.position); sm.quaternion.copy(o.quaternion); sm.scale.copy(o.scale); sm.frustumCulled = false; sm.receiveShadow = true;
+    sm.userData.furShell = sm.userData.noPaint = true; sm.raycast = () => {}; o.parent.add(sm); u.fur.push({ mesh: sm, src: o, n: o.material.name });
+  }
+}
+function furSync(model) {
+  const u = model.userData; if (!u.fur) return; const skin = ITEM[u.equip?.skin];
+  for (const f of u.fur) { f.mesh.geometry = f.src.geometry; f.mesh.visible = f.src.visible; const c = skin?.colors?.[f.n]; if (c != null) f.mesh.material.color.setHex(c); else if (u.mats[f.n]) f.mesh.material.color.copy(u.mats[f.n].base); }
+}
 export function dress(model, equip, opts = {}) {
   const u = model.userData;
   // the other characters come as they are: no colours or clothes, but they hold the bat
@@ -250,7 +292,7 @@ export function dress(model, equip, opts = {}) {
     });
   }
   u.equip = { ...equip };
-  paint(model);
+  paint(model); setFur(model, !!ITEM[equip.skin]?.fur);
   // leaving the Glitch or Cosmos skin: their special drawing goes away with them (the face and body look normal again)
   { const fxNow = ITEM[equip.skin]?.fx;
     for (const [key, fxName] of [['glitchU', 'glitch'], ['cosU', 'cosmos']]) if (u[key] && fxNow !== fxName) { for (const k in u.mats) { const mt = u.mats[k]?.mat; if (mt) { mt.onBeforeCompile = PLAIN; mt.needsUpdate = true; } } delete u[key]; model.visible = true; } }
@@ -288,6 +330,7 @@ export function dress(model, equip, opts = {}) {
   });
   u.invisible = inv; for (const k in u.suit) if (u.suit[k].mesh) u.suit[k].mesh.visible = !inv;
   for (const k in u.suit) u.suit[k].mesh?.traverse((o) => { if (o.name === 'SuitEars') o.visible = !noEars && !inv; });
+  furSync(model);
   holdItem(model, opts.bat && equip.bat ? 'bat:' + equip.bat : null);
 }
 export function paint(model, tint) {
@@ -439,7 +482,7 @@ float cF(vec3 p){ float v = 0.0, a = 0.5; for (int i = 0; i < 5; i++) { v += a *
   mat.needsUpdate = true;
 }
 export function skinFx(model, dt, pos, opts = {}) {
-  const u = model.userData; if (!u.fx) return;
+  const u = model.userData; if (u.fur) furU.t.value = performance.now() / 1000; if (!u.fx) return;
   u.fxT = (u.fxT || 0) + dt; const t = u.fxT, moving = opts.moving, grounded = opts.grounded !== false;
   const P = opts.puffs; if (!P) return;
   const at = (dx, dy, dz) => V(pos.x + dx, pos.y + dy, pos.z + dz);

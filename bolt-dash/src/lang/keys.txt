@@ -1798,3 +1798,7 @@ Button
 Door
 Moving platform
 Colour:
+Fluffy Pink
+Teddy Fur
+Cloud Fluff
+Mint Fluff
