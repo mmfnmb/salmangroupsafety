@@ -594,6 +594,7 @@ async function openOv(kind) {
       <div class="annRow"><button class="btn alt" id="sAT">${t('Test the announcer voice')}</button><small id="sAS"></small></div>
       <b>${t('Bots')}</b>${seg('sBot', [['easy', t('Easy')], ['normal', t('Normal')], ['hard', t('Hard')]], save.botLevel || 'normal')}
       <b>${t('Warm-up before rounds')}</b>${seg('sWu', [['on', t('On')], ['off', t('Off')]], save.warmup === false ? 'off' : 'on')}
+      <b>${t('Vote for the next game')}</b>${seg('sVo', [['on', t('On')], ['off', t('Off')]], save.vote === false ? 'off' : 'on')}
       <b>${t('Weapon crates')}</b>${seg('sWc', [['on', t('On')], ['off', t('Off')]], save.weapons === false ? 'off' : 'on')}
       <b>${t('Power boxes in races')}</b>${seg('sPw', [['on', t('On')], ['off', t('Off')]], save.powers === false ? 'off' : 'on')}
       <b>${t('Vibration')}</b>${seg('sV', [['on', t('On')], ['off', t('Off')]], save.buzz === false ? 'off' : 'on')}
@@ -602,7 +603,7 @@ async function openOv(kind) {
     <button class="btn alt" id="sIntro">${t('Watch the intro film again')}</button>`;
     const bind = (id, fn) => $(id).addEventListener('click', (e) => { const b = e.target.closest('[data-v]'); if (!b) return; fn(b.dataset.v); persist2(); sfx.click(); openOv('settings'); });
     bind('sQ', (v) => { save.quality = v; applyQuality(); }); bind('sF', (v) => { save.fpsCap = parseInt(v, 10) || 0; nextFrameT = 0; }); bind('sS', (v) => { save.muted = v === 'off'; sfx.musicRefresh(); }); bind('sM', (v) => { save.music = v === 'on'; sfx.musicRefresh(); }); bind('sC', (v) => { save.sens = parseFloat(v); }); bind('sV', (v) => { save.buzz = v === 'on'; if (save.buzz) feel.buzz(60); }); bind('sA', (v) => { ann.set(v === 'on'); if (v === 'on') ann.say('quip', {}, 3); });
-    bind('sPw', (v) => { save.powers = v === 'on'; }); bind('sWu', (v) => { save.warmup = v === 'on'; }); bind('sWc', (v) => { save.weapons = v === 'on'; }); bind('sBot', (v) => { save.botLevel = v; });
+    bind('sPw', (v) => { save.powers = v === 'on'; }); bind('sWu', (v) => { save.warmup = v === 'on'; }); bind('sVo', (v) => { save.vote = v === 'on'; }); bind('sWc', (v) => { save.weapons = v === 'on'; }); bind('sBot', (v) => { save.botLevel = v; });
     $('sAT').addEventListener('click', () => { if (!ann.on) ann.set(true); ann.test(); setTimeout(showVoice, 2500); });
     const showVoice = () => ann.status().then((st) => { const el = $('sAS'); if (!el) return; el.textContent = { claude: t('Voice: Claude'), recorded: t('Voice: recorded commentators'), live: t('Voice: live AI voice on this device'), device: t('Voice: this device'), 'device-nolang': t('This device has no voice for this language'), off: t('Reading aloud is turned off for this game in its Permissions menu'), none: t('This device can\'t speak: captions only') }[st.kind] + (st.err && st.kind === 'claude' ? ' (' + st.err + ')' : ''); });
     showVoice();
@@ -863,7 +864,10 @@ function newShow(choice) {
   let rounds;
   // the Show: 7 rounds, 16 players -> 12 -> 6 (teams) -> 5 -> 4 -> 3 -> 2 -> 1 crown
   if (choice === 'show') { const surv = ['cannons', 'arena', 'lava', 'bomb', 'rising', 'chairs', 'sumo', 'bigslide', 'bigslide', 'memory', 'memory', 'tails', 'tails', 'spinbar', 'barrels', 'barrels'], s1 = pick(surv), s2 = pick(surv.filter((x) => x !== s1)), r2 = pick(['climb', 'sprint', 'golf', 'maze', 'hill', 'seatower', 'seatower', 'path']);
-    rounds = [{ m: pick(['race', 'pipes', 'pipes', 'clouds', 'clouds', 'bigmaze', 'pipenet', 'bounce', 'bounce', 'sprint', 'maze', 'treasure', 'path', 'path']), q: 12 }, { m: pick(['stars', 'ball', 'volley', 'football', 'puck', 'flag', 'gifts', 'gifts']) }, { m: s1, q: 5 }, { m: r2, q: 4 }, { m: s2, q: 3 }, { m: pick(['race', 'climb', 'treasure'].filter((x) => x !== r2)), q: 2 }, { m: pick(['fall', 'fall', 'spinbar']), q: 1 }]; }
+    rounds = [{ m: pick(['race', 'pipes', 'pipes', 'clouds', 'clouds', 'bigmaze', 'pipenet', 'bounce', 'bounce', 'sprint', 'maze', 'treasure', 'path', 'path']), q: 12 }, { m: pick(['stars', 'ball', 'volley', 'football', 'puck', 'flag', 'gifts', 'gifts']) }, { m: s1, q: 5 }, { m: r2, q: 4 }, { m: s2, q: 3 }, { m: pick(['race', 'climb', 'treasure'].filter((x) => x !== r2)), q: 2 }, { m: pick(['fall', 'fall', 'spinbar']), q: 1 }];
+    // what the players can vote for before each round (after the first)
+    const pools = [null, ['stars', 'ball', 'volley', 'football', 'puck', 'flag', 'gifts'], surv, ['climb', 'sprint', 'golf', 'maze', 'hill', 'seatower', 'path'], surv, ['race', 'climb', 'treasure', 'sprint'], ['fall', 'spinbar']];
+    rounds.forEach((rd, i) => { if (pools[i]) rd.pool = [...new Set(pools[i])]; }); }
   else if (choice === 'custom') rounds = [{ m: 'custom', q: 3 }];
   else if (choice === 'slasher') rounds = [{ m: 'slasher', q: 0 }];
   else if (choice.startsWith('cm:')) rounds = [{ m: 'custom', q: 5, cm: choice.slice(3) }];
@@ -984,7 +988,8 @@ function startRound() {
   $('inGoal').textContent = md.goalText ? md.goalText() : md.team ? t('The winning team qualifies') : md.kind === 'race' ? t('First {n} to finish qualify', { n: flow.q }) : flow.q === 1 ? t('Last one standing wins') : t('Last {n} standing qualify', { n: flow.q });
   $('inWeap').textContent = md.weapons;
   $('inIcon').innerHTML = icon(md.icon || 'play');
-  const roulOn = total > 1 && !flow.show.online;
+  flow.show.played = [...(flow.show.played || []), md.id];
+  const roulOn = total > 1 && !flow.show.online && !rd.voted;
   if (roulOn) startRoul(md, total); else flow.roul = null;
   show('intro', !roulOn); show('hud', false);
   flow.state = 'fly'; flow.flyT = 0; flow.warmDone = false;
@@ -1440,9 +1445,60 @@ function showResult(won, last, qualified, earned) {
 }
 $('rNext').addEventListener('click', () => {
   sfx.click();
-  if ($('rNext').dataset.next === 'next') { flow.round++; startRound(); }
+  if ($('rNext').dataset.next === 'next') { flow.round++; voteNext(() => startRound()); }
   else { const c = flow.show.choice; cleanupRound(); show('result', false); if (c === 'custom') openBuild(); else startMatchmaking(c); }
 });
+// ---------------------------------------------------------------- vote for the next game (between Show rounds)
+// three games from that round's list; you tap one, the others vote too; most votes wins (a tie: one of them)
+function voteNext(done) {
+  const rd = flow.show.rounds[flow.round], played = flow.show.played || [];
+  if (!rd?.pool || flow.show.online || flow.local2 || save.vote === false) return done();
+  let opts = rd.pool.filter((id) => MODES[id] && !played.includes(id) && id !== rd.m);
+  opts = [rd.m, ...opts.sort(() => Math.random() - 0.5)].slice(0, 3).sort(() => Math.random() - 0.5);
+  if (opts.length < 2) return done();
+  for (const id of opts) MODES[id]?.preload?.().catch(() => {});
+  const voters = flow.show.players.filter((p) => !p.out), me = voters.find((p) => p.isPlayer);
+  const V2 = { t: 0, t0: performance.now(), T: 7, mine: null, votes: opts.map(() => []), done, opts, bots: voters.filter((p) => !p.isPlayer).map((p) => ({ p, at: rand(0.8, 5.5), k: Math.random() < 0.35 ? 0 : Math.floor(Math.random() * opts.length) })), over: false };
+  flow.vote = V2; flow.state = 'vote'; show('result', false); show('hud', false);
+  const el = $('vote');
+  el.innerHTML = `<div class="vbox"><b class="rt">${t('Vote for the next game!')}</b><div class="vcards">${opts.map((id, i) => { const m = MODES[id], im = THUMB['mode:' + id];
+    return `<button class="vcard vk-${m.kind === 'race' ? 'race' : m.team ? 'team' : 'surv'}" data-v="${i}">${im ? `<img alt="" src="${im}">` : `<span class="ic">${icon(m.icon || 'play')}</span>`}<b>${m.name}</b><small>${m.kind === 'race' ? t('Race') : m.team ? t('Team game') : t('Survival')}</small><span class="vv"></span></button>`; }).join('')}</div><div class="vbar"><i></i></div><span class="rp">${t('{n} players voting', { n: voters.length })}</span></div>`;
+  el.querySelectorAll('[data-v]').forEach((b) => b.addEventListener('click', () => { if (V2.over || !me) return; V2.mine = +b.dataset.v; V2.mineAt = V2.t; sfx.click();
+    // friends follow you: your squad mates, and some of the players who haven't voted yet
+    for (const q of V2.bots) if (V2.t < q.at && ((flow.show.squad && q.p.sq === me.sq) || Math.random() < 0.3)) q.k = V2.mine; drawVotes(); if (V2.t < V2.T - 1.6) V2.T = Math.max(V2.t + 1.6, Math.min(V2.T, V2.t + 3)); }));
+  show('vote', true); drawVotes(); sfx.beep?.();
+}
+function drawVotes() {
+  const V2 = flow.vote; if (!V2) return; const el = $('vote');
+  // the votes in the order they came in (so new faces are only added at the end of a card, nothing is redrawn)
+  const ev = V2.bots.filter((b) => V2.t >= b.at).map((b) => ({ at: b.at, k: b.k, p: b.p }));
+  if (V2.mine != null) ev.push({ at: V2.mineAt, k: V2.mine, p: flow.show.players.find((p) => p.isPlayer) });
+  ev.sort((x, y) => x.at - y.at);
+  V2.votes = V2.opts.map(() => []); for (const e of ev) V2.votes[e.k].push(e.p);
+  el.querySelectorAll('[data-v]').forEach((c, i) => {
+    c.classList.toggle('mine', V2.mine === i);
+    const list = V2.votes[i], had = c._v || [], vv = c.querySelector('.vv');
+    const same = had.length <= list.length && had.every((p, j) => p === list[j]);
+    const face = (p) => `<img alt="" src="${(p.pic ||= THUMB.portrait ? THUMB.portrait(p.equip) : '')}"${p.isPlayer ? ' class="me"' : ''}>`;
+    if (!same) vv.innerHTML = list.slice(0, 12).map(face).join('');
+    else if (list.length > had.length) vv.insertAdjacentHTML('beforeend', list.slice(had.length, 12).map(face).join(''));
+    let more = vv.querySelector('em'); if (list.length > 12) { if (!more) { more = document.createElement('em'); vv.appendChild(more); } more.textContent = '+' + (list.length - 12); } else more?.remove();
+    c._v = list.slice(0, 12);
+  });
+  const i = el.querySelector('.vbar i'); if (i) i.style.width = (100 * (1 - V2.t / V2.T)) + '%';
+}
+function updateVote(dt) {
+  const V2 = flow.vote; if (!V2) return; const was = V2.votes.flat().length; V2.t = (performance.now() - V2.t0) / 1000; // real time, so a slow phone doesn't stretch the vote
+  if (!V2.over) { const now = V2.bots.filter((b) => V2.t >= b.at).length + (V2.mine != null ? 1 : 0); if (now !== was) sfx.tick(); drawVotes(); }
+  if (V2.t >= V2.T && !V2.over) {
+    V2.over = true; const best = Math.max(...V2.votes.map((v) => v.length)), tied = V2.opts.map((_, i) => i).filter((i) => V2.votes[i].length === best), w = pick(tied);
+    flow.show.rounds[flow.round].m = V2.opts[w]; flow.show.rounds[flow.round].voted = true;
+    $('vote').querySelectorAll('[data-v]').forEach((c, i) => c.classList.toggle(i === w ? 'win' : 'lose', true)); sfx.coin();
+    if (tied.length > 1) toast(t('A tie! The wheel picked one'), 1.4);
+    V2.endT = V2.t + 1.5;
+  }
+  if (V2.over && V2.t >= V2.endT) { flow.vote = null; show('vote', false); V2.done(); }
+}
 $('rMenu').addEventListener('click', () => { sfx.click(); toMenu(); });
 for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, () => sfx.unlock(), { capture: true }); // sound (and music) can only start after a tap or key
 function toMenu() {
@@ -1847,6 +1903,7 @@ function frame(now = performance.now()) {
   else if (flow.state === 'board') board.update(dt);
   else if (flow.state === 'ceremony') updateCeremony(dt);
   else if (flow.state === 'mm') updateMatchmaking(dt);
+  else if (flow.state === 'vote') updateVote(rdt);
   else if (flow.state === 'fly') flyCam(dt);
   else if (flow.cine && !G.paused) updateCine(dt);
   else if ((flow.state === 'count' || flow.state === 'play' || flow.state === 'result' || flow.state === 'warm') && !G.paused && G.modeObj) { if (flow.state === 'warm') stepWarm(dt); stepRound(dt); updateSpec(dt); playCam(rdt); }

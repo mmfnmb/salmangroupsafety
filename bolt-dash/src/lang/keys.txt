@@ -1498,3 +1498,8 @@ Rank
 rank points
 {n} more for {x}
 New rank: {x}!
+Vote for the next game!
+Vote for the next game
+{n} players voting
+A tie! The wheel picked one
+Team game
