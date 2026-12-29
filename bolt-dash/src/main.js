@@ -80,6 +80,7 @@ G.onPlayerDive = () => track('dive');
 const COMBO = { roll: () => t('Egg roll!'), spin: () => t('Spin attack!'), pound: () => t('Ground pound!') }; let comboSaid = 0;
 G.onCombo = (id) => { if (comboSaid++ < 4) toast('✨ ' + COMBO[id](), 1.1); };
 // lift and throw: a hint the first few times
+G.onClimb = () => { save.climbHints = (save.climbHints || 0) + 1; if (save.climbHints <= 3) toast(IS_TOUCH ? t('Climbing! Keep holding grab and push toward the wall. Jump to kick off') : t('Climbing! Keep holding grab (G, or Z and X for each hand) and press forward. Space kicks off'), 2.6); };
 G.onLift = () => { save.liftHints = (save.liftHints || 0) + 1; if (save.liftHints <= 3) toast(t('Let go of grab to throw!'), 1.6); };
 G.onLifted = (o) => { if (o === G.player || !flow.local2) toast(t('You got picked up! Tap jump fast to get free!'), 1.8); };
 // season track: rewards unlock as your level goes up
@@ -155,9 +156,10 @@ addEventListener('keydown', (e) => {
   if (e.code === 'KeyT') ctl.storm = true;
   if (e.code === 'KeyM' && G.modeObj?.id === 'story' && flow.state === 'play') G.modeObj.openBoard();
   if (e.code === 'KeyG') ctl.grab = true;
+  if (e.code === 'KeyZ' && !flow.local2) ctl.grabL = true; if (e.code === 'KeyX' && !flow.local2) ctl.grabR = true;
   if (e.code === 'Escape' && flow.state === 'play' && !photoOn()) { e.preventDefault(); togglePause(); } // claimed, so it doesn't also stop the announcer's voice
 });
-addEventListener('keyup', (e) => { keys.delete(e.code); if (e.code === 'KeyF' || (e.code === 'Enter' && !flow.local2)) ctl.held = false; if (e.code === 'KeyG') ctl.grab = false; });
+addEventListener('keyup', (e) => { keys.delete(e.code); if (e.code === 'KeyF' || (e.code === 'Enter' && !flow.local2)) ctl.held = false; if (e.code === 'KeyG') ctl.grab = false; if (e.code === 'KeyZ') ctl.grabL = false; if (e.code === 'KeyX') ctl.grabR = false; });
 addEventListener('blur', () => keys.clear());
 let drag = null;
 canvas.addEventListener('pointerdown', (e) => {
@@ -250,7 +252,7 @@ function readPlayerInput(r) {
   if (ctl.ab) { r.input.ab = true; ctl.ab = false; }
   if (ctl.ult) { r.input.ult = true; ctl.ult = false; }
   if (ctl.storm) { r.input.storm = true; ctl.storm = false; }
-  r.input.grab = !!ctl.grab;
+  r.input.grab = !!ctl.grab; r.input.grabL = !!ctl.grabL; r.input.grabR = !!ctl.grabR;
   if (G.modeObj?.bats || G.modeObj?.charge) batCharge(r);
   else if (ctl.fire) { r.input.fire = true; ctl.fire = false; }
 }

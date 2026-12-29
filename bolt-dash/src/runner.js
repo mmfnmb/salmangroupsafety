@@ -1,6 +1,6 @@
 // The character: physics body, movement, status effects, animation, bot brain.
 import { camera, THREE, CANNON, M, G, V, PI, rand, pick, clamp, boneOffset, damp, scene, world, sfx, fx, puffs, SkeletonUtils, G_STATIC, G_RUNNER, G_HAZARD, G_BALL, G_PROJ, matRunner } from './core.js';
-import { abilityUpdate, useAbility, useUlt } from './abilities.js';
+import { abilityUpdate, useAbility, useUlt, aim, bones } from './abilities.js';
 import { feel } from './vfx.js';
 import { toast, save } from './core.js';
 import { EMOTE, emotePose, bubble, trailTick, titleName, faceTex, EMOTE_FACE } from './style.js';
@@ -76,7 +76,7 @@ export class Runner {
     this.body.position.set(x, y + 0.2, z); this.body.velocity.set(0, 0, 0); this.body.angularVelocity.set(0, 0, 0);
     this.body.quaternion.set(0, 0, 0, 1); this.body.fixedRotation = true; this.body.updateMassProperties();
     this.state = 'run'; this.stateT = 0; this.grounded = false; this.wasGrounded = true; this.coyote = 0; this.jumpBuf = 0; if (this.faceM) this.face(null);
-    this.facing = facing; this.squash = 1; this.hitCool = 0; this.dived = false; this.spinT = 0; this.pound = false; this.rollAng = 0;
+    this.facing = facing; this.squash = 1; this.hitCool = 0; this.dived = false; this.spinT = 0; this.pound = false; this.rollAng = 0; this.climb = null; if (this.hands) this.hands.l = this.hands.r = null;
     this.frozenT = 0; this.confuseT = 0; this.slowT = 0; this.slipT = 0; this.stunT = 0; this.boostT = 0; this.launchT = 0; this.swingT = 0; this.swingCd = 0;
     this.boostDir = { x: 0, z: -1 }; this.groundBody = null;
     this.input = { x: 0, z: 0, jump: false, dive: false, fire: false, push: false, grab: false, ab: false, ult: false, storm: false };
@@ -186,6 +186,7 @@ export class Runner {
   knock(vec, doTumble = true) {
     if (this.shieldN > 0) { this.shieldHit(); return; }
     this.spinT = 0; this.pound = false; if (this.state === 'roll') { this.state = 'run'; this.rollAng = 0; }
+    if (this.hands) this.hands.l = this.hands.r = null; this.climb = null;
     if (this.storm > 0) { vec = { x: vec.x * 0.3, y: vec.y * 0.3, z: vec.z * 0.3 }; doTumble = false; } else if (!doTumble) this.gain(0.08);
     if (this.perk === 'heavy') { vec = { x: vec.x * 0.7, y: vec.y * 0.8, z: vec.z * 0.7 }; if (Math.random() < 0.35) doTumble = false; } if (doTumble) this.tumble(vec); else { const v = this.body.velocity; v.x += vec.x; v.y = Math.max(v.y, vec.y); v.z += vec.z; this.grounded = false; } }
   eliminate() {
@@ -200,6 +201,7 @@ export class Runner {
     const b = this.body, v = b.velocity, inp = this.input, L = G.level;
     if (this.lifter && this.liftedUpdate(dt)) return;
     if (this.hang && this.hangUpdate(dt)) return;
+    if (this.climb && this.climbUpdate(dt)) return;
     this.stateT += dt; this.hitCool = Math.max(0, this.hitCool - dt);
     for (const k of ['boostT', 'launchT', 'confuseT', 'slowT', 'slipT', 'stunT', 'swingT', 'swingCd']) this[k] = Math.max(0, this[k] - dt);
     abilityUpdate(this, dt);
@@ -243,6 +245,7 @@ export class Runner {
         const perk = ITEM[this.equip?.back]?.perk;
         let speed = RUN * (G.twist === 'speedy' ? 1.2 : 1) * (this.crate ? 0.72 : 1) * (this.isPlayer ? (G.modeObj?.playerSpeed?.() ?? 1) : this.ai.speed) * (perk === 'speed' ? 1.1 : 1) * (this.perk === 'speed' ? 1.04 : 1) * this.formMul * this.formMulStorm * (this.carrying ? 0.93 : 1) * (this.food === 'speed' ? 1.07 : this.food === 'slow' ? 0.92 : 1) * (this.slowT > 0 ? 0.4 : 1) * (G.modeObj?.speedMul || 1);
         let tx = ix * speed + gvx + zx, tz = iz * speed + gvz + zz;
+        if (G.t - (this.tugT ?? -9) < 0.1) { const tl = Math.hypot(this.tugX, this.tugZ), k = tl > 8 ? 8 / tl : 1; tx += this.tugX * k; tz += this.tugZ * k; } this.tugX = this.tugZ = 0;
         if (this.grounded && this.equip?.trail) trailTick(this, dt, Math.hypot(v.x, v.z));
         if (this.boostT > 0) { tx += this.boostDir.x * 8; tz += this.boostDir.z * 8; if (Math.random() < dt * 25) puffs.emit({ pos: V(b.position.x, b.position.y + 0.3, b.position.z), vel: V(rand(-1, 1), rand(0.5, 1.5), rand(-1, 1)), life: 0.35, size: 0.14, drag: 2, color: 0xffd23f }); }
         const acc = (this.grounded ? (this.slipT > 0 ? 9 : GROUND_ACC) : AIR_ACC * (this.launchT > 0 ? 0.15 : 1)) * dt;
@@ -350,7 +353,7 @@ export class Runner {
       }
     }
     this.wasGrounded = this.grounded;
-    if (this.frozenT <= 0) this.mixer.update(dt);
+    if (this.frozenT <= 0) { this.mixer.update(dt); this.armPose(); }
   }
   // pets that help in the fight: the puppy and kitty bite, the cactus sings to confuse everyone near you
   petAct(dt) {
@@ -405,20 +408,105 @@ export class Runner {
     if (this.lifting) {
       const o = this.lifting; this.liftT += dt;
       if (o.out || o.finished || this.state !== 'run') { this.dropLift(false); return; }
-      if (!held || this.liftT > 2.4) this.dropLift(true); else this.slow(0.2);
+      if (!(held || (this.input.grabL && this.input.grabR)) || this.liftT > 2.4) this.dropLift(true); else this.slow(0.2);
       return;
     }
-    if (!held || this.grabT > (this.storm > 0 ? 4 : 2.5) || this.state !== 'run') { if (this.grabbed) { this.grabbed = null; this.grabCd = 1.2; } this.grabT = 0; return; }
-    if (!this.grabbed && this.grabCd <= 0) { const o = this.nearest(1.4); if (o) { this.grabbed = o; this.grabT = 0; this.play('Punch', 0.05, 0.6); if (this.isPlayer) sfx.pickup(); } }
-    const o = this.grabbed; if (!o) return;
-    this.grabT += dt;
-    const dx = o.pos.x - this.pos.x, dz = o.pos.z - this.pos.z, d = Math.hypot(dx, dz) || 1;
-    if (d > 2.3 || o.out || o.finished) { this.grabbed = null; this.grabCd = 1.2; return; }
-    o.slow(0.2); this.slow(0.2);
-    // held on long enough: up over your head they go
-    if (this.grabT > 0.65 && !G.modeObj?.noLift && G.modeObj?.kind !== 'world' && o.state === 'run' && !o.lifter && !o.lifting && !this.lifter && !(o.storm > 0) && !o.ride && Math.abs(o.pos.y - this.pos.y) < 0.9) { this.startLift(o); return; }
-    const ov = o.body.velocity, k = Math.min(1, dt * 6); const pull = this.storm > 0 ? 4.2 : 2.5; ov.x += (-dx / d * pull - ov.x) * k; ov.z += (-dz / d * pull - ov.z) * k;
-    this.facing = Math.atan2(dx, dz);
+    // each hand on its own: G (or the button) uses both, Z the left one and X the right one
+    const inp = this.input, H = (this.hands ??= { l: null, r: null }), both = !!held;
+    const want = { l: both || !!inp.grabL, r: both || !!inp.grabR };
+    if (this.state !== 'run') want.l = want.r = false;
+    for (const sd of ['l', 'r']) if (!want[sd] && H[sd]) { H[sd] = null; if (!H.l && !H.r) this.grabCd = this.climb ? 0.25 : 1.2; }
+    // holding people for too long: they slip out
+    if (H.l?.o || H.r?.o) { this.grabT += dt; if (this.grabT > (this.storm > 0 ? 4 : 2.5)) { for (const sd of ['l', 'r']) if (H[sd]?.o) H[sd] = null; this.grabCd = 1.2; } } else this.grabT = 0;
+    // an empty hand that is held: take hold of someone in front, or of the wall to climb it
+    if (this.grabCd <= 0) for (const sd of ['l', 'r']) {
+      if (!want[sd] || H[sd]) continue;
+      const other = H[sd === 'l' ? 'r' : 'l'];
+      let o = this.nearest(1.4);
+      if (o && other?.o === o && !both) { const o2 = this.nearestBut(1.4, o); if (o2) o = o2; } // one hand each: two people at once
+      if (o) { H[sd] = { o }; if (!(other?.o === o)) { this.play('Punch', 0.05, 0.6); if (this.isPlayer) sfx.pickup(); } continue; }
+      if ((this.isPlayer || this.isPlayer2) && this.climbOK() && !(other?.o)) { const w = this.wallGrip(); if (w) { H[sd] = { wall: true }; if (!this.climb) this.startClimb(w); } }
+    }
+    if (this.climb && !H.l?.wall && !H.r?.wall) this.climb = null;
+    this.grabbed = H.l?.o || H.r?.o || null;
+    for (const o of new Set([H.l?.o, H.r?.o])) {
+      if (!o) continue;
+      const dx = o.pos.x - this.pos.x, dz = o.pos.z - this.pos.z, d = Math.hypot(dx, dz) || 1;
+      if (d > 2.3 || o.out || o.finished) { for (const sd of ['l', 'r']) if (H[sd]?.o === o) H[sd] = null; this.grabCd = 1.2; this.grabbed = H.l?.o || H.r?.o || null; continue; }
+      o.slow(0.2); this.slow(0.2);
+      // both hands on them for long enough: up over your head they go
+      if (H.l?.o === o && H.r?.o === o && this.grabT > 0.65 && !G.modeObj?.noLift && G.modeObj?.kind !== 'world' && o.state === 'run' && !o.lifter && !o.lifting && !this.lifter && !(o.storm > 0) && !o.ride && Math.abs(o.pos.y - this.pos.y) < 0.9) { H.l = H.r = null; this.startLift(o); return; }
+      // the pull adds up: every hand on them (yours and everyone else's) pulls, so two friends pull twice as hard,
+      // and two people pulling opposite ways have a tug of war
+      const mine = (H.l?.o === o) + (H.r?.o === o), pull = (this.storm > 0 ? 1.6 : 1) * 1.7 * mine;
+      if (!(G.t - (o.tugT ?? -9) < 0.1)) o.tugX = o.tugZ = 0; o.tugT = G.t; o.tugX -= (dx / d) * pull; o.tugZ -= (dz / d) * pull; // (added to how they walk: see update)
+    }
+    { const a = H.l?.o, b_ = H.r?.o; if (a && b_ && a !== b_) this.facing = Math.atan2((a.pos.x + b_.pos.x) / 2 - this.pos.x, (a.pos.z + b_.pos.z) / 2 - this.pos.z); else if (this.grabbed) this.facing = Math.atan2(this.grabbed.pos.x - this.pos.x, this.grabbed.pos.z - this.pos.z); }
+  }
+  // someone else close by for your other hand (they can be beside you, not only in front)
+  nearestBut(range, not) {
+    let best = null, bd = range; const fx_ = Math.sin(this.facing), fz = Math.cos(this.facing);
+    for (const o of G.runners || []) { if (o === this || o === not || o.out || o.finished || o.ghostT > 0) continue; const dx = o.pos.x - this.pos.x, dz = o.pos.z - this.pos.z, d = Math.hypot(dx, dz); if (d > bd || Math.abs(o.pos.y - this.pos.y) > 1.3 || (dx * fx_ + dz * fz) / (d || 1) < -0.35) continue; best = o; bd = d; }
+    return best;
+  }
+  // ---- climbing: hold grab against a wall (both hands climb, one hand just hangs on); jump to kick off it
+  climbOK() { const md = G.modeObj; return !!md && !md.noClimb && !md.noLedge && (md.kind === 'race' || md.kind === 'world' || md.ledge || md.climb); }
+  wallGrip() {
+    const p = this.pos, fx_ = Math.sin(this.facing), fz_ = Math.cos(this.facing);
+    for (const h of [1.0, 1.45]) { const w = wallAhead(p, fx_, fz_, h, 0.9); if (w && w.body?.type === CANNON.Body.STATIC && Math.abs(w.hitNormalWorld.y) < 0.4) return { nx: w.hitNormalWorld.x, nz: w.hitNormalWorld.z, d: Math.hypot(w.hitPointWorld.x - p.x, w.hitPointWorld.z - p.z) }; }
+    return null;
+  }
+  startClimb(w) {
+    const nl = Math.hypot(w.nx, w.nz) || 1;
+    this.climb = { stam: 3.2, nx: w.nx / nl, nz: w.nz / nl, d: clamp(w.d, 0.42, 0.8), t: 0 }; this.body.velocity.set(0, 0, 0);
+    this.facing = Math.atan2(-this.climb.nx, -this.climb.nz); this.play('Jump_Idle', 0.08); this.squash = 1.08;
+    if (this.isPlayer) { sfx.pickup(); G.onClimb?.(); }
+  }
+  climbUpdate(dt) {
+    const c = this.climb, b = this.body, v = b.velocity, inp = this.input, H = this.hands;
+    if (this.state !== 'run' || this.frozenT > 0 || this.stunT > 0 || this.lifter) { this.climb = null; H.l = H.r = null; return false; }
+    this.grabUpdate(dt, inp.grab); if (!this.climb) return false;
+    c.stam -= dt; c.t += dt;
+    for (const k of ['boostT', 'launchT', 'slowT', 'stunT', 'swingCd']) this[k] = Math.max(0, (this[k] || 0) - dt);
+    const fx_ = -c.nx, fz_ = -c.nz, tx = fz_, tz = -fx_; // into the wall, and along it
+    let ix = inp.x || 0, iz = inp.z || 0; const il = Math.hypot(ix, iz); if (il > 1) { ix /= il; iz /= il; }
+    const up = ix * fx_ + iz * fz_, side = ix * tx + iz * tz, two = H.l?.wall && H.r?.wall;
+    const letGo = (cd) => { this.climb = null; H.l = H.r = null; this.grabCd = cd; };
+    // jump: kick off the wall
+    if (inp.jump) { inp.jump = false; letGo(0.35); v.set(c.nx * 6.5, 10, c.nz * 6.5); this.facing = Math.atan2(c.nx, c.nz); this.play('Jump', 0.05); this.squash = 1.25; this.grounded = false; if (this.isPlayer) sfx.jump(); return false; }
+    if (c.stam <= 0) { letGo(1); if (this.isPlayer) toast(t('Too tired! Let go and try again'), 1.4); return false; }
+    this.checkGround();
+    if (this.grounded && up < -0.3) { letGo(0.3); return false; }
+    const w = wallAhead(this.pos, fx_, fz_, 1.0, 1.1);
+    if (!w) { // over the top: pull yourself up onto it
+      const p = this.pos, top = groundAt(p.x + fx_ * 0.8, p.y + 1.7, p.z + fz_ * 0.8, 2);
+      letGo(0.3);
+      if (top && top.hitNormalWorld.y > 0.7 && top.hitPointWorld.y > p.y - 0.2) { const ty = top.hitPointWorld.y; this.hang = { t: 0.3, x: p.x, z: p.z, y: p.y, top: ty, fx: fx_, fz: fz_ }; }
+      else v.set(fx_ * 3, 4, fz_ * 3);
+      return false;
+    }
+    // stay on the wall (and follow it if it turns)
+    if (Math.abs(w.hitNormalWorld.y) < 0.5 && w.body?.type === CANNON.Body.STATIC) { const nl = Math.hypot(w.hitNormalWorld.x, w.hitNormalWorld.z) || 1; c.nx = w.hitNormalWorld.x / nl; c.nz = w.hitNormalWorld.z / nl; }
+    const gap = Math.hypot(w.hitPointWorld.x - b.position.x, w.hitPointWorld.z - b.position.z), press = clamp((gap - c.d) * 8, -3, 3);
+    const vy = two ? (up > 0.3 ? 3.4 : up < -0.3 ? -3 : 0) : -0.9, vs = (two ? 2.4 : 1.2) * (Math.abs(side) > 0.3 ? Math.sign(side) : 0);
+    v.set(fx_ * press + tx * vs, vy - world.gravity.y * dt, fz_ * press + tz * vs);
+    this.facing = Math.atan2(fx_, fz_); this.grounded = false;
+    if (c.stam < 1.1 && Math.random() < dt * 10) puffs.emit({ pos: V(b.position.x, b.position.y + 1.9, b.position.z), vel: V(rand(-0.6, 0.6), 1.2, rand(-0.6, 0.6)), life: 0.45, size: 0.09, drag: 2, color: 0x8fd3ff }); // sweat drops: nearly out of puff
+    if (this.isPlayer && vy > 0 && (c.step = (c.step || 0) - dt) <= 0) { c.step = 0.32; sfx.step(); }
+    this.play('Jump_Idle', 0.12);
+    this.mixer.update(dt); this.armPose(); return true;
+  }
+  // arms reach out for whatever each hand holds (a person, the wall) or forward while grab is held
+  armPose() {
+    const H = this.hands, inp = this.input; if (this.lifting || this.lifter || this.state !== 'run') return;
+    const reachL = H?.l || inp.grab || inp.grabL, reachR = H?.r || inp.grab || inp.grabR; if (!reachL && !reachR) return;
+    const b = bones(this), f = V(Math.sin(this.facing), 0, Math.cos(this.facing)), right = V(Math.cos(this.facing), 0, -Math.sin(this.facing));
+    const dirTo = (h, sd) => {
+      if (h?.o) return V(h.o.pos.x - this.pos.x, h.o.pos.y + 1 - (this.pos.y + 1.25), h.o.pos.z - this.pos.z).normalize();
+      if (h?.wall) { const t_ = (this.climb?.t || 0) * 7 + (sd === 'l' ? 0 : PI); return f.clone().multiplyScalar(0.55).add(V(0, 0.85 + (this.climb && (inp.x || inp.z) ? Math.sin(t_) * 0.35 : 0), 0)); }
+      return f.clone().add(V(0, 0.12, 0));
+    };
+    for (const sd of ['l', 'r']) { const h = H?.[sd]; if (!(sd === 'l' ? reachL : reachR)) continue; const d = dirTo(h, sd).add(right.clone().multiplyScalar(sd === 'l' ? -0.18 : 0.18)); aim(b['upperarm' + sd], b['lowerarm' + sd], d, 0.85); aim(b['lowerarm' + sd], b['wrist' + sd], d, 0.85); }
   }
   // ---- lift and throw (hold grab on someone, then let go)
   startLift(o) {

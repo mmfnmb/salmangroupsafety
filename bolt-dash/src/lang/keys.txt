@@ -1605,3 +1605,7 @@ Spin attack!
 Ground pound!
 Combos: dive then jump = egg roll · dive then push = spin · jump then push = ground pound
 Combos: Shift then Space = egg roll · Shift then Q = spin · Space then Q = ground pound
+Z / X: grab with the left / right hand · Hold grab against a wall: climb
+Too tired! Let go and try again
+Climbing! Keep holding grab and push toward the wall. Jump to kick off
+Climbing! Keep holding grab (G, or Z and X for each hand) and press forward. Space kicks off

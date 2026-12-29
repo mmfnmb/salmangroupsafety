@@ -202,13 +202,13 @@ export function clearAbilities() { for (const h of hazards) h.o.removeFromParent
 // ---------------------------------------------------------------- the clown's knockout cinematics
 // point a bone (an arm) toward a direction in the world, blended over the animation
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _q = new THREE.Quaternion(), _w = new THREE.Quaternion(), _pq = new THREE.Quaternion();
-function aim(bone, child, dir, weight = 1) {
+export function aim(bone, child, dir, weight = 1) {
   if (!bone || !child) return; bone.updateWorldMatrix(true, true);
   bone.getWorldPosition(_a); child.getWorldPosition(_b); const cur = _b.sub(_a).normalize();
   _q.setFromUnitVectors(cur, dir.clone().normalize()); bone.getWorldQuaternion(_w); bone.parent.getWorldQuaternion(_pq);
   const target = _pq.clone().invert().multiply(_q).multiply(_w); bone.quaternion.slerp(target, weight);
 }
-const bones = (r) => { if (r._b) return r._b; const b = {}; r.model.traverse((o) => { if (o.isBone) b[o.name] = o; }); return (r._b = b); };
+export const bones = (r) => { if (r._b) return r._b; const b = {}; r.model.traverse((o) => { if (o.isBone) b[o.name] = o; }); return (r._b = b); };
 const handPos = (r, side) => { const b = bones(r)[side === 'l' ? 'handslotl' : 'handslotr'] || bones(r)[side === 'l' ? 'handl' : 'handr']; return b ? b.getWorldPosition(new THREE.Vector3()) : V(r.pos.x, r.pos.y + 1.2, r.pos.z); };
 // a prop sized to a length in metres (they come in different sizes)
 function sized(key, len) { if (!M[key]) return null; const o = place(key, 0, -50, 0, 1, 0, scene); o.rotation.set(0, 0, 0); o.position.set(0, 0, 0); o.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(o), s = b.getSize(V()); o.userData.box = b; o.scale.setScalar(len / Math.max(s.x, s.y, s.z, 0.001)); o.userData.base = o.scale.x; o.position.y = -50; return o; }

@@ -66,7 +66,7 @@ const tails = {
           this.give(o, false); this.give(r, true); r.tailSafe = 1.6; o.stun?.(0.45);
           fx.burst(V(r.pos.x, r.pos.y + 1, r.pos.z), 0xffd23f, 18, 6); sfx.star();
           if (r.isPlayer) toast(t('Got it! Now keep it!'), 1.6); else if (o.isPlayer) toast(t('Your tail got stolen! Take one back!'), 1.8);
-          r.grabbed = null;
+          r.grabbed = null; if (r.hands) r.hands.l = r.hands.r = null;
         }
       }
       // the tail sits on the back and wags
