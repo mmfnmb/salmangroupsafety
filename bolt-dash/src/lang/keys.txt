@@ -1725,3 +1725,37 @@ Decorate your home! Open the furniture and put things where you like
 Opening your home…
 Your home could not load. Open the game from its published link
 Tap Furniture, pick something, then put it where you like!
+Sugar Hills
+Snowy Peak
+Volcano Isle
+Star Station
+Pirate Cove
+Night Carnival
+Pick up 2 keys to open the treasure chest on the bridge
+Sweet spaces: blue gives 5 coins, red takes 5
+Slippery! When you stop you may slide one more space
+The volcano erupts every round: 3 spaces turn to lava (−5 coins)
+Warp pads: stop on one and you zap to its twin across the board
+Crown sale! The crown costs something different every round (10 to 30 coins)
+Coins count double in the last two turns!
+Welcome to {x}!
+Slippery!
+{x} slides one more space
++{n} coins
+-{n} coins
+Lava!
+Warp pad!
+Zap! {x} warps across the board
+Coin rain! Everyone gets {n} coins
+The volcano erupts!
+3 spaces turn to lava
+Crown sale!
+A crown costs {n} coins this round
+Double coins!
+Coins count double in the last two turns
+You win {x}!
+{x} wins {y}!
+Choose a board
+Play this board
+You slide one more space
+Zap! You warp across the board
