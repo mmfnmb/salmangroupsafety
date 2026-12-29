@@ -1634,3 +1634,94 @@ Paint hidden
 Paint on in games
 All clean! (Undo brings it back)
 Draw on Bolt
+My Home
+Decorate your own home and invite friends round
+Living room
+Bedroom
+Kitchen
+Bathroom
+Fun
+Sofa
+Long sofa
+Corner sofa
+Fancy sofa
+Armchair
+Comfy chair
+Coffee table
+Glass table
+TV stand
+Big TV
+Old TV
+Bookshelf
+Cupboard
+Books
+Floor lamp
+Table lamp
+Big plant
+Small plant
+Flower pot
+Round rug
+Big rug
+Square rug
+Pillow
+Blue pillow
+Teddy bear
+Side table
+Coat stand
+Bed
+Big bed
+Bunk bed
+Bedside drawers
+Desk chair
+Computer
+Laptop
+Fridge
+Cooker
+Kitchen sink
+Kitchen counter
+Kitchen bar
+Bar stool
+Microwave
+Toaster
+Coffee machine
+Blender
+Round table
+Table with cloth
+Soft chair
+Shower
+Washbasin
+Washing machine
+Trampoline
+Box
+Bench
+Bin
+Cream stripes
+Mint dots
+Sky stars
+Pink hearts
+Lilac stripes
+Peach checks
+Night sky
+Light wood
+Dark wood
+Blue tiles
+Pink tiles
+Chess floor
+Green carpet
+Tap 🛋 Furniture, pick something, then put it where you like!
+Your home is full! Take something away first
+Nice! Stand next to it and tap ✋ Move it to move it again
+Furniture
+Taken away
+Party time! 🎉
+Turn
+Put here
+Take away
+Move it
+Walls
+Party
+Decorate your home! Open the furniture and put things where you like
+{n} things
+Opening your home…
+Your home could not load. Open the game from its published link
+Tap Furniture, pick something, then put it where you like!

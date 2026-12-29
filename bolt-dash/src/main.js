@@ -28,7 +28,8 @@ import './slasher.js';
 import { net, openOnline, nameOf, equipOf, stateOf, sendMe, mulberry, backToRoom, seekMatch, joinMatch, leaveRoom , cleanName } from './net.js';
 import { story, loadStoryPacks, loadKK, storyState, storyHas, STORY_CHAPTERS, S as SS } from './story.js';
 window.__BD.loadKK = loadKK;
-import { world as worldMode, initWorld, vortex, loadPacks, need, useBuff, WORLD_MODELS, life, saveLife , prefetchWorld } from './world.js';
+import { world as worldMode, initWorld, vortex, loadPacks, loadPack, need, useBuff, WORLD_MODELS, life, saveLife , prefetchWorld } from './world.js';
+import { home as homeMode, HOME_MODELS } from './home.js';
 import { placePowerBoxes, updatePowers } from './items.js';
 import { board, initBoard, startBoard, exitBoard, boardThumb } from './board.js';
 import { openPhoto, closePhoto, photoOn, photoUpdate, albumHtml, showAlbumPhoto } from './photo.js';
@@ -152,6 +153,7 @@ addEventListener('keydown', (e) => {
   if (e.code === 'ShiftLeft' || (e.code === 'ShiftRight' && !flow.local2) || e.code === 'KeyE') ctl.dive = true;
   if (e.code === 'KeyF' || (e.code === 'Enter' && !flow.local2)) { ctl.fire = true; ctl.held = true; }
   if (e.code === 'KeyE' && G.modeObj?.id === 'world') { if (!worldMode.serve()) worldMode.act(); }
+  if (G.modeObj?.id === 'home' && flow.state === 'play' && !G.paused) { if (e.code === 'KeyE') homeMode.act('use'); else if (e.code === 'KeyR') homeMode.act('rotR'); }
   if (e.code === 'KeyQ') ctl.push = true;
   if (e.code === 'KeyC') ctl.ab = true;
   if (e.code === 'KeyV') ctl.ult = true;
@@ -914,6 +916,7 @@ async function playEpisode(i) {
 }
 $('mMovie').addEventListener('click', () => { sfx.click(); openMovies(); });
 $('mWorld').addEventListener('click', () => { sfx.click(); enterWorld(); });
+$('mHome').addEventListener('click', () => { sfx.click(); enterHome(); });
 $('pWorld').addEventListener('click', () => { sfx.click(); G.paused = false; show('pause', false); vortex(() => { cleanupRound(); enterWorld(true); }); });
 $('wAct').addEventListener('click', () => { sfx.click(); if (!worldMode.serve()) worldMode.act(); });
 function playIntro(force) {
@@ -1126,7 +1129,7 @@ function pickRole(role) {
 // ---- warm-up: before a round you try the moves on a little practice pad (far from the map, so nothing in the
 // round can be spoiled) while the rules stay on screen. One bot stands there so you can push, grab and throw it.
 const warm = { on: false, L: null, t: 0, T: 8, moved: [] }, PAD = { x: 0, y: 0, z: 1600, h: 7 };
-function warmOK(md) { return save.warmup !== false && !flow.show.online && !flow.local2 && G.player && !G.autoPlayer && !md.positions && !['world', 'story', 'training', 'slasher', 'custom', 'community'].includes(md.id); }
+function warmOK(md) { return save.warmup !== false && !flow.show.online && !flow.local2 && G.player && !G.autoPlayer && !md.positions && !['world', 'story', 'training', 'slasher', 'custom', 'community', 'home'].includes(md.id); }
 function startWarm(md) {
   const { x, y, z, h } = PAD, cur = G.level, L = new Level({ killY: -30 }); G.level = cur; warm.L = L;
   L.floor(x - h, x + h, z + h, z - h, y); L.fence(x - h, z - h, x + h, z - h, y); L.fence(x - h, z + h, x + h, z + h, y); L.fence(x - h, z - h, x - h, z + h, y); L.fence(x + h, z - h, x + h, z + h, y);
@@ -1243,7 +1246,7 @@ G.endRound = () => {
   { const pk = ITEM[save.equip.pet]?.perk; if (pk === 'coins') earned = Math.round(earned * 1.15); if (pk === 'royal') earned = Math.round(earned * 1.1); }
   // stars for this game (your best one is kept and shown on its card)
   flow.stars = null;
-  if (!flow.show.online && G.player && md.id && !['world', 'story', 'training', 'custom', 'community'].includes(md.id)) {
+  if (!flow.show.online && G.player && md.id && !['world', 'story', 'training', 'custom', 'community', 'home'].includes(md.id)) {
     const n = roundStars(md, G.player, won), best = save.mstars[md.id] || 0;
     if (n > best) save.mstars[md.id] = n; flow.stars = { n, best, nb: n > best && best > 0 };
   }
@@ -1331,6 +1334,18 @@ async function enterWorld(quiet) {
   if (quiet) go(); else vortex(go);
 }
 G.enterWorld = enterWorld;
+// ---------------------------------------------------------------- My Home: your own room to decorate, with friends round
+homeMode.ui = { panel: (title, items, onPick) => worldPanel(title, items, onPick), close: () => show('ov', false) };
+async function enterHome() {
+  loadExtras(); sfx.unlock(); show('ov', false); show('menu', false); show('pause', false); toast(t('Opening your home…'), 30);
+  try { await loadPack('furniture-kit'); await need(HOME_MODELS); } catch (e) { toast(t('Your home could not load. Open the game from its published link'), 4); toMenu(); return; }
+  const names = [...NAMES].sort(() => Math.random() - 0.5), players = [{ name: save.name, equip: { ...save.equip }, isPlayer: true }];
+  if (flow.local2) for (let k = 1; k < flow.nLocal; k++) players.push({ name: t('Player ' + (k + 1)), equip: randomEquip(false), isPlayer: false, isPlayer2: true, localIdx: k });
+  for (let i = 0; i < 3; i++) players.push({ name: names[i], equip: randomEquip(), isPlayer: false, title: botTitle() });
+  flow.show = { choice: 'home', players, rounds: [{ m: 'home', q: 0 }], coins: 0 }; flow.round = 0;
+  startRound(); show('intro', false); beginPlay(); flow.state = 'play'; $('big').hidden = true;
+}
+G.enterHome = enterHome;
 // ---------------------------------------------------------------- the story
 async function enterStory(ch) {
   loadExtras(); sfx.unlock(); show('ov', false); MODES.pipes?.preload?.().catch(() => {}); // (the Kenney trees and castles for the scenery round the worlds)
@@ -1636,7 +1651,7 @@ function buildHud() {
 $('bStorm').addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); ctl.storm = true; });
 // Storm Bolt button: the ring fills as you get angry; it glows when you can transform
 function updateStorm() {
-  const p = G.player, b = $('bStorm'), on = flow.state === 'play' && !!p && !p.out && !spec.on && G.modeObj && !['training', 'slasher', 'world'].includes(G.modeObj.id) && !(G.modeObj.id === 'story' && !G.modeObj.zeroOK) && !(G.modeObj.noAbilities && G.modeObj.id !== 'story');
+  const p = G.player, b = $('bStorm'), on = flow.state === 'play' && !!p && !p.out && !spec.on && G.modeObj && !['training', 'slasher', 'world', 'home'].includes(G.modeObj.id) && !(G.modeObj.id === 'story' && !G.modeObj.zeroOK) && !(G.modeObj.noAbilities && G.modeObj.id !== 'story');
   b.hidden = !on; if (!on) return;
   b.style.setProperty('--p', p.anger.toFixed(3));
   const ready = p.anger >= 1 && p.storm <= 0, ok = ready && p.canStorm();
@@ -1783,7 +1798,7 @@ function updateAim(aiming, dist) {
 // Between Show rounds a slot-machine reel spins through the games and slows down onto the next one
 const ROUL_H = 84;
 function startRoul(md, total) {
-  const pool = Object.values(MODES).filter((m) => m?.name && m.id && m.id !== md.id && !['world', 'story', 'training', 'slasher', 'custom', 'community'].includes(m.id));
+  const pool = Object.values(MODES).filter((m) => m?.name && m.id && m.id !== md.id && !['world', 'story', 'training', 'slasher', 'custom', 'community', 'home'].includes(m.id));
   const n = 18, cards = []; for (let i = 0; i < n; i++) cards.push(pick(pool)); cards.push(md, pick(pool));
   $('roulStrip').innerHTML = cards.map((m, i) => `<div class="rc" ${i === n ? 'id="roulWinner"' : ''}><span class="ic">${icon(m.icon || 'play')}</span><b>${m.short || m.name}</b></div>`).join('');
   const last = flow.round === total - 1;
