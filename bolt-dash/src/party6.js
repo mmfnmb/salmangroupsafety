@@ -23,7 +23,7 @@ function makeTail() {
   g.scale.setScalar(1.45); g.userData.glow = glow; return g;
 }
 const tails = {
-  id: 'tails', name: t('Tail Thief'), short: t('Tails'), kind: 'survival', icon: 'star',
+  id: 'tails', name: t('Tail Thief'), short: t('Tails'), kind: 'survival', icon: 'star', noLift: true,
   desc: t('Some players have a fluffy tail. Grab them to steal it! When the time is up, only players with a tail go through'), weapons: t('Grab to steal'),
   build() {
     const L = new Level({ killY: -10 }); G.level = L;

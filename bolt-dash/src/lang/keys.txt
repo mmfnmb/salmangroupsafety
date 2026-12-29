@@ -1285,3 +1285,5 @@ Barrel Ride
 Barrels
 Stay on top of the rolling barrels! Walls with a gap and bumpers roll over the top towards you. Fall off and you are out
 Left · stay on top!
+Let go of grab to throw!
+You got picked up! Tap jump fast to get free!

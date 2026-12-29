@@ -173,7 +173,7 @@ function pawTex() {
 // The real ones keep your footprints, so the path shows itself bit by bit.
 const COLS = 7, ROWS = 18, PS = 2.7, PG = 3.15, Z0 = -4;
 const path = {
-  id: 'path', name: t('Secret Path'), short: t('Path'), kind: 'race', icon: 'flag', camDist: 5.4, camPitch: 0.5, noAbilities: true, noDive: true,
+  id: 'path', name: t('Secret Path'), short: t('Path'), kind: 'race', icon: 'flag', camDist: 5.4, camPitch: 0.5, noAbilities: true, noDive: true, noLedge: true,
   desc: t('Only some tiles are real. The fake ones fall when you step on them! Find the secret path to the flag. Footprints show the real tiles'), weapons: t('Push + Grab'),
   build() {
     const L = new Level({ killY: -10 }); G.level = L;

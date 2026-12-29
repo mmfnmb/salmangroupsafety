@@ -84,7 +84,7 @@ class Boss {
 }
 
 const slasher = {
-  id: 'slasher', name: t('Slasher Night'), short: t('Slasher'), kind: 'survival', icon: 'target', bats: true, special: true,
+  id: 'slasher', noLift: true, name: t('Slasher Night'), short: t('Slasher'), kind: 'survival', icon: 'target', bats: true, special: true,
   desc: t('A long night of monsters and copies of the Mad Prisoner. Beat him at the end to unlock his skin. Die once and you are out'), weapons: t('Your bat'),
   build() {
     const L = new Level({ killY: -12 }); G.level = L;

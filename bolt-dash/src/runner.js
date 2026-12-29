@@ -152,6 +152,7 @@ export class Runner {
     if (this.perk === 'heavy') { vec = { x: vec.x * 0.7, y: vec.y * 0.8, z: vec.z * 0.7 }; if (Math.random() < 0.35) doTumble = false; } if (doTumble) this.tumble(vec); else { const v = this.body.velocity; v.x += vec.x; v.y = Math.max(v.y, vec.y); v.z += vec.z; this.grounded = false; } }
   eliminate() {
     if (this.out) return;
+    if (this.lifting) this.dropLift(false); if (this.lifter?.lifting === this) this.lifter.lifting = null; this.lifter = null; this.hang = null;
     this.out = true; this.root.visible = false; world.removeBody(this.body);
   }
   update(dt) {
@@ -159,6 +160,8 @@ export class Runner {
     // riding through a pipe: the pipe moves us (see party4.js)
     if (this.rideFn && this.rideFn(dt)) { if (this.frozenT <= 0) this.mixer.update(dt); return; }
     const b = this.body, v = b.velocity, inp = this.input, L = G.level;
+    if (this.lifter && this.liftedUpdate(dt)) return;
+    if (this.hang && this.hangUpdate(dt)) return;
     this.stateT += dt; this.hitCool = Math.max(0, this.hitCool - dt);
     for (const k of ['boostT', 'launchT', 'confuseT', 'slowT', 'slipT', 'stunT', 'swingT', 'swingCd']) this[k] = Math.max(0, this[k] - dt);
     abilityUpdate(this, dt);
@@ -251,6 +254,7 @@ export class Runner {
           if (this.isPlayer) sfx.boing();
         }
       }
+      if (!this.grounded && v.y < 0.5 && this.state === 'run' && this.launchT <= 0 && !this.lifting && il > 0.25 && this.ledgeOK()) this.tryLedge();
       if (inp.fire) { inp.fire = false; G.onFire?.(this); }
       if (inp.push) { inp.push = false; this.doPush(); }
       if (inp.ab) { inp.ab = false; useAbility(this); }
@@ -330,6 +334,13 @@ export class Runner {
   // Grab (hold): hang on to the player in front of you; they slow down and get pulled back, max 2.5 s
   grabUpdate(dt, held) {
     this.pushCd = Math.max(0, (this.pushCd || 0) - dt); this.grabCd = Math.max(0, (this.grabCd || 0) - dt);
+    // carrying someone over your head: let go of grab to throw them (or they wriggle free)
+    if (this.lifting) {
+      const o = this.lifting; this.liftT += dt;
+      if (o.out || o.finished || this.state !== 'run') { this.dropLift(false); return; }
+      if (!held || this.liftT > 2.4) this.dropLift(true); else this.slow(0.2);
+      return;
+    }
     if (!held || this.grabT > (this.storm > 0 ? 4 : 2.5) || this.state !== 'run') { if (this.grabbed) { this.grabbed = null; this.grabCd = 1.2; } this.grabT = 0; return; }
     if (!this.grabbed && this.grabCd <= 0) { const o = this.nearest(1.4); if (o) { this.grabbed = o; this.grabT = 0; this.play('Punch', 0.05, 0.6); if (this.isPlayer) sfx.pickup(); } }
     const o = this.grabbed; if (!o) return;
@@ -337,8 +348,68 @@ export class Runner {
     const dx = o.pos.x - this.pos.x, dz = o.pos.z - this.pos.z, d = Math.hypot(dx, dz) || 1;
     if (d > 2.3 || o.out || o.finished) { this.grabbed = null; this.grabCd = 1.2; return; }
     o.slow(0.2); this.slow(0.2);
+    // held on long enough: up over your head they go
+    if (this.grabT > 0.65 && !G.modeObj?.noLift && G.modeObj?.kind !== 'world' && o.state === 'run' && !o.lifter && !o.lifting && !this.lifter && !(o.storm > 0) && !o.ride && Math.abs(o.pos.y - this.pos.y) < 0.9) { this.startLift(o); return; }
     const ov = o.body.velocity, k = Math.min(1, dt * 6); const pull = this.storm > 0 ? 4.2 : 2.5; ov.x += (-dx / d * pull - ov.x) * k; ov.z += (-dz / d * pull - ov.z) * k;
     this.facing = Math.atan2(dx, dz);
+  }
+  // ---- lift and throw (hold grab on someone, then let go)
+  startLift(o) {
+    this.lifting = o; this.liftT = 0; this.grabbed = null; o.lifter = this; o.struggle = 0; o.state = 'run';
+    o.body.velocity.set(0, 0, 0); this.play('Punch', 0.05, 0.8); o.play('Jump_Idle', 0.1);
+    fx.burst(V(o.pos.x, o.pos.y + 1.6, o.pos.z), 0xffffff, 8, 3);
+    if (this.isPlayer) { sfx.pickup(); G.onLift?.(this, o); }
+    if (o.isPlayer || o.isPlayer2) { G.onLifted?.(o); sfx.hit(); }
+  }
+  dropLift(throwIt) {
+    const o = this.lifting; this.lifting = null; this.liftT = 0; this.grabT = 0; this.grabCd = 1.2;
+    if (!o) return; o.lifter = null; if (o.out) return;
+    const fx_ = Math.sin(this.facing), fz_ = Math.cos(this.facing);
+    o.body.position.set(this.pos.x + fx_ * 0.9, this.pos.y + 1.85, this.pos.z + fz_ * 0.9);
+    if (throwIt) {
+      const pw = 12.5 * (this.storm > 0 ? 1.3 : 1) * (this.food === 'power' ? 1.15 : 1);
+      o.tumble(V(fx_ * pw, 8, fz_ * pw)); this.play('Punch', 0.05, 1.5); this.swingT = 0.3;
+      if (feel.mine(this) || feel.mine(o)) { sfx.swing(); G.shake = Math.max(G.shake, 0.3); }
+    } else { o.body.velocity.set(fx_ * 2, 5, fz_ * 2); }
+  }
+  // being carried: you ride on the carrier's head; mash jump (or wiggle) to get free
+  liftedUpdate(dt) {
+    const c = this.lifter, b = this.body, inp = this.input;
+    if (c.out || c.lifting !== this || c.state !== 'run' || c.stunT > 0 || c.frozenT > 0 || this.out) { if (c.lifting === this) c.dropLift(false); this.lifter = null; return false; }
+    b.position.set(c.pos.x, c.pos.y + 1.72, c.pos.z); b.velocity.set(c.body.velocity.x, Math.max(0, c.body.velocity.y), c.body.velocity.z);
+    if (inp.jump) { inp.jump = false; this.struggle += 0.2; this.squash = 1.2; fx.burst(V(b.position.x, b.position.y + 0.8, b.position.z), 0xffffff, 3, 2); }
+    this.struggle += (Math.hypot(inp.x || 0, inp.z || 0) * 0.22 + (!this.isPlayer && !this.isPlayer2 ? 0.3 * (this.ai?.skill || 0.85) : 0)) * dt;
+    this.facing = c.facing + Math.sin(G.t * 9) * 0.25;
+    if (this.struggle >= 1) { c.dropLift(false); c.stun(0.5); b.velocity.set(rand(-3, 3), 7, rand(-3, 3)); if (this.isPlayer) sfx.boing(); }
+    this.mixer.update(dt); return true;
+  }
+  // ---- ledges: falling next to a wall whose top is about at your chest? grab it and pull yourself up
+  ledgeOK() { const md = G.modeObj; return !!md && !md.noLedge && (md.kind === 'race' || md.kind === 'world' || md.ledge); }
+  tryLedge() {
+    const p = this.pos, fx_ = Math.sin(this.facing), fz_ = Math.cos(this.facing);
+    if (!wallAhead(p, fx_, fz_, 0.9, 0.75)) return; // something solid right in front, at chest height
+    const top = groundAt(p.x + fx_ * 0.75, p.y + 1.15, p.z + fz_ * 0.75, 0.35); // and its top a little above the chest
+    if (!top || top.hitNormalWorld.y < 0.7) return;
+    const ty = top.hitPointWorld.y; if (ty < p.y + 0.95 || ty > p.y + 2.05) return;
+    if (groundAt(p.x + fx_ * 0.75, ty + 1.7, p.z + fz_ * 0.75, 1.6)?.hitPointWorld.y > ty + 0.1) return; // no room on top
+    this.hang = { t: 0, x: p.x, z: p.z, y: ty - 1.55, top: ty, fx: fx_, fz: fz_ }; this.body.velocity.set(0, 0, 0);
+    this.play('Jump_Idle', 0.08); this.squash = 1.1;
+    if (this.isPlayer) sfx.pickup?.();
+  }
+  hangUpdate(dt) {
+    const h = this.hang, b = this.body, inp = this.input;
+    if (this.state === 'tumble' || this.out) { this.hang = null; return false; }
+    h.t += dt;
+    // hang for a moment (or press jump), then pull up onto the top and step forward
+    const up = h.t > 0.28 || inp.jump; inp.jump = false;
+    if (up && !h.climb) { h.climb = 0; this.play('Jump', 0.05); }
+    if (h.climb != null) {
+      h.climb += dt / 0.26; const k = Math.min(1, h.climb), e = k * k * (3 - 2 * k);
+      b.position.set(h.x + h.fx * 0.75 * e, h.y + (h.top + 0.08 - h.y) * Math.min(1, e * 1.4), h.z + h.fz * 0.75 * e);
+      if (k >= 1) { this.hang = null; b.velocity.set(h.fx * 3, 0, h.fz * 3); this.grounded = true; this.coyote = 0.12; this.play('Jump_Land', 0.1); fx.dust(V(b.position.x, b.position.y + 0.1, b.position.z), 5); return true; }
+    } else b.position.set(h.x, h.y, h.z);
+    b.velocity.set(0, 0, 0); this.facing = Math.atan2(h.fx, h.fz);
+    this.mixer.update(dt); return true;
   }
   swing() {
     this.swingT = 0.32; this.play('Punch', 0.05, this.storm > 0 ? 2.4 : 1.6); sfx.swing();
@@ -379,9 +450,9 @@ export class Runner {
       this.root.quaternion.identity();
       let dy = this.facing - this.model.rotation.y; dy = Math.atan2(Math.sin(dy), Math.cos(dy));
       this.model.rotation.y += dy * Math.min(1, dt * 14);
-      const lean = this.state === 'dive' ? 1.25 : this.state === 'getup' ? 1.2 : 0;
+      const lean = this.lifter ? -0.35 : this.state === 'dive' ? 1.25 : this.state === 'getup' ? 1.2 : 0;
       this.model.rotation.x = damp(this.model.rotation.x, lean, 14, dt);
-      this.model.position.y = this.state === 'dive' || this.state === 'getup' ? 0.35 : 0;
+      this.model.position.y = this.lifter ? 0 : this.state === 'dive' || this.state === 'getup' ? 0.35 : 0;
       // lying on a water slide: the slide sets the whole body's turn (see fantasy.js)
       if (this.slidePose) { this.model.quaternion.copy(this.slidePose.q); this.model.position.copy(this.slidePose.off); }
     }
@@ -475,6 +546,11 @@ export function think(r, dt) {
   // rough play: shove or grab a rival that is right in front (more often for skilled bots, never your own team)
   if (!mode.noPush && r.grounded && Math.random() < dt * 0.9 * ai.skill) { const o = r.nearest(1.6); if (o && (!o.team || o.team !== r.team)) { if (Math.random() < 0.6) inp.push = true; else { inp.grab = true; ai.grabT = rand(0.6, 1.4); } } }
   if (ai.grabT > 0) { ai.grabT -= dt; if (ai.grabT <= 0) inp.grab = false; }
+  if (r.lifting) {
+    ai.liftHold ??= rand(0.45, 1.2); ai.liftHold -= dt; inp.grab = ai.liftHold > 0; inp.x *= 0.4; inp.z *= 0.4;
+    if (mode.kind === 'survival' && Math.hypot(p.x, p.z) > 1) r.facing = Math.atan2(p.x, p.z);
+    if (!inp.grab) ai.liftHold = null;
+  }
   if (tgt.jump && r.grounded) inp.jump = true;
   if (r.weapon) { ai.aimT -= dt; if (ai.aimT <= 0) { ai.aimT = rand(0.6, 1.6); G.botFire?.(r); } }
   if (tgt.dive && !r.dived && r.grounded && Math.random() < dt * 2) inp.dive = true;

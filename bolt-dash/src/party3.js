@@ -84,7 +84,7 @@ const hill = {
 const HIDE_TIME = 210, HIDE_COUNT = 20;
 const PROPS = [['Bush', 1.3, '🌿', t('a bush')], ['Rock_1', 1.2, '🪨', t('a rock')], ['Rock_2', 1.1, '🪨', t('a rock')], ['Plant_Large', 1.7, '🌱', t('a plant')], ['Cube_Crate', 1.2, '📦', t('a crate')]];
 const hide = {
-  id: 'hide', name: t('Hide & Seek'), short: t('Hide'), kind: 'survival', icon: 'target', noPush: true,
+  id: 'hide', noLift: true, name: t('Hide & Seek'), short: t('Hide'), kind: 'survival', icon: 'target', noPush: true,
   desc: t('Hiders: tap a bush, a rock or a crate to turn into it (or just stand still)! Seekers: bonk props with the hammer (push button) to find them. A real prop makes you dizzy'), weapons: t('Cartoon hammer'),
   build() {
     const L = new Level({ killY: -10 }); G.level = L;

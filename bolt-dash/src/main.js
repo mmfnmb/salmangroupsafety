@@ -68,6 +68,9 @@ function track(k, n = 1) {
 }
 const levelOf = (xp) => ({ lvl: 1 + Math.floor(xp / 150), cur: xp % 150, need: 150 });
 G.onPlayerDive = () => track('dive');
+// lift and throw: a hint the first few times
+G.onLift = () => { save.liftHints = (save.liftHints || 0) + 1; if (save.liftHints <= 3) toast(t('Let go of grab to throw!'), 1.6); };
+G.onLifted = (o) => { if (o === G.player || !flow.local2) toast(t('You got picked up! Tap jump fast to get free!'), 1.8); };
 // season track: rewards unlock as your level goes up
 const SEASON = [
   { lvl: 2, coins: 200 }, { lvl: 3, item: 'skin-mint' }, { lvl: 4, coins: 400 }, { lvl: 5, item: 'h-cone' }, { lvl: 6, item: 'bat-bread' }, { lvl: 7, coins: 800 },
