@@ -114,6 +114,7 @@ function battery() {
 const ISL = 16.5, CANN = [PI / 4, (3 * PI) / 4, (5 * PI) / 4, (7 * PI) / 4].map((a) => ({ a, x: Math.cos(a) * 13.2, z: Math.sin(a) * 13.2 }));
 
 const boss = {
+  starsFor(r, won) { return !won ? 0 : this.hearts >= 7 ? 3 : this.hearts >= 4 ? 2 : 1; },
   id: 'boss', name: t('King Bonk'), short: t('Boss'), kind: 'survival', coop: true, icon: 'star', camDist: 7.6, camPitch: 0.5, noItems: true, noLift: true, noAbilities: true, noPush: true, // (bots don't push or grab their teammates)
   desc: t('Everyone together against a giant robot! Carry star batteries to the cannons to hit him. Jump over his shock waves and his candy bar. Falling off costs a team heart'),
   weapons: t('Co-op · Push + Dive'),
@@ -388,6 +389,7 @@ function makeCake() {
 }
 
 const jelly = {
+  starsFor(r, won) { return !won ? 0 : this.slices >= 10 ? 3 : this.slices >= 5 ? 2 : 1; },
   id: 'jelly', name: t('Jelly Rush'), short: t('Co-op'), kind: 'survival', coop: true, icon: 'star', camDist: 7, camPitch: 0.5, noItems: true, noLift: true, noAbilities: true, noPush: true, noDive: true, // (bots don't dive off the edge)
   desc: t('Hungry jellies hop in to eat the giant cake! Push them, dive into them or bump them off the island. Save the cake through 5 waves'),
   weapons: t('Co-op · Push + Dive'),
@@ -562,6 +564,7 @@ function orderPanel(list, on = true) {
 }
 
 const factory = {
+  starsFor() { return this.stars || 0; },
   id: 'factory', name: t('Toy Factory'), short: t('Co-op'), kind: 'survival', coop: true, icon: 'star', camDist: 7, camPitch: 0.55, noItems: true, noLift: true, noAbilities: true, noPush: true,
   desc: t('Work together! Stand on a machine button to make a toy, then carry it to the truck to fill the orders before their timers run out. Get stars!'),
   weapons: t('Co-op · Carry toys'),

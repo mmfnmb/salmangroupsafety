@@ -32,7 +32,7 @@ import { placePowerBoxes, updatePowers } from './items.js';
 import { board, initBoard, startBoard, exitBoard, boardThumb } from './board.js';
 import { openPhoto, closePhoto, photoOn, photoUpdate, albumHtml, showAlbumPhoto } from './photo.js';
 import './coop.js';
-import { RANKS, rankOf, rankGain, rankBadge, EMOTES, EMOTE, emotePose, toggleWheel, wheelOpen, closeWheel, victoryMove, TITLES, titleName, botTitle, TRAILS, botTrail, DYES, hex } from './style.js';
+import { roundStars, starRow, RANKS, rankOf, rankGain, rankBadge, EMOTES, EMOTE, emotePose, toggleWheel, wheelOpen, closeWheel, victoryMove, TITLES, titleName, botTitle, TRAILS, botTrail, DYES, hex } from './style.js';
 import { WEAPONS, giveWeapon, fire, botFire, updateProjectiles, updatePickups, tickWeapons, clearProjectiles, dropWeapon } from './weapons.js';
 import { editor, customMode, getMap, PIECES, MAP_TYPES, piecesFor } from './build.js';
 import { comm, initCommunity, allMaps, featuredMaps, mapHash, publishMap, unpublishMap, recordPlay, liked, toggleLike, setFeatured, PUBLISH_PRICE, MAX_MAPS } from './community.js';
@@ -578,7 +578,7 @@ async function openOv(kind) {
     // the modes in groups: the show, classic races, the bright fantasy maps, party games, team games, sports, player maps
     const SPORT = new Set(['golf', 'volley', 'football', 'puck', 'ballClassic']), grp = (m) => (m.id === 'show' || m.id === 'board' ? 'show' : MODES[m.id]?.coop ? 'coop' : m.id.startsWith('cm:') ? 'maps' : MODES[m.id]?.fantasy ? 'fantasy' : SPORT.has(m.id) ? 'sports' : MODES[m.id]?.team ? 'team' : MODES[m.id]?.kind === 'race' ? 'race' : 'party');
     const GROUPS = [['show', t('The Show')], ['coop', t('Co-op: all together')], ['fantasy', t('Fantasy maps')], ['race', t('Classic races')], ['party', t('Party games')], ['team', t('Team games')], ['sports', t('Sports')], ['maps', t('Player maps')]];
-    const card = (m) => `<button class="pick" data-mode="${m.id}" aria-pressed="${m.id === flow.choice}">${m.id === ev ? '<span class="tagx">×2</span>' : m.special ? '<span class="tagx" style="background:#6a3fd1">★</span>' : ''}${THUMB['mode:' + m.thumb] ? `<img alt="" src="${THUMB['mode:' + m.thumb]}">` : '<div class="ph" data-ph="' + m.thumb + '">' + t('Loading picture…') + '</div>'}<b>${m.name}</b><span>${m.sub}</span></button>`;
+    const card = (m) => `<button class="pick" data-mode="${m.id}" aria-pressed="${m.id === flow.choice}">${m.id === ev ? '<span class="tagx">×2</span>' : m.special ? '<span class="tagx" style="background:#6a3fd1">★</span>' : ''}${THUMB['mode:' + m.thumb] ? `<img alt="" src="${THUMB['mode:' + m.thumb]}">` : '<div class="ph" data-ph="' + m.thumb + '">' + t('Loading picture…') + '</div>'}<b>${m.name}</b><span>${m.sub}</span>${save.mstars[m.thumb] ? `<em class="mst">${starRow(save.mstars[m.thumb])}</em>` : ''}</button>`;
     B.innerHTML = GROUPS.map(([g, label]) => { const list = choices().filter((m) => grp(m) === g); return list.length ? `<h3 class="pickH${g === 'fantasy' ? ' fan' : ''}">${label}</h3><div class="picks">${list.map(card).join('')}</div>` : ''; }).join('');
     B.querySelectorAll('[data-mode]').forEach((b) => b.addEventListener('click', () => { flow.choice = b.dataset.mode; store.set('choice', flow.choice); sfx.click(); closeOv(); }));
     for (const m of choices()) if (!THUMB['mode:' + m.thumb]) { await new Promise(requestAnimationFrame); const mm = MODES[m.thumb]; if (mm?.ready && !mm.ready()) { try { await mm.preload(); } catch { continue; } } modeThumb(m.thumb); const ph = B.querySelector(`[data-ph="${m.thumb}"]`); if (ph && THUMB['mode:' + m.thumb]) ph.outerHTML = `<img alt="" src="${THUMB['mode:' + m.thumb]}">`; }
@@ -1171,6 +1171,12 @@ G.endRound = () => {
   let earned = flow.coins + (won ? 40 : 10) + (won && last ? 150 : 0) + (crown ? 300 + 500 : 0);
   if (md.id === eventMode()) earned *= 2;
   { const pk = ITEM[save.equip.pet]?.perk; if (pk === 'coins') earned = Math.round(earned * 1.15); if (pk === 'royal') earned = Math.round(earned * 1.1); }
+  // stars for this game (your best one is kept and shown on its card)
+  flow.stars = null;
+  if (!flow.show.online && G.player && md.id && !['world', 'story', 'training', 'custom', 'community'].includes(md.id)) {
+    const n = roundStars(md, G.player, won), best = save.mstars[md.id] || 0;
+    if (n > best) save.mstars[md.id] = n; flow.stars = { n, best, nb: n > best && best > 0 };
+  }
   // rank points (not for online games or Dice Island, which have their own rewards)
   { const before = save.rp || 0, gain = flow.show.online ? 0 : rankGain({ won, crown, last, round: flow.round, rounds: flow.show.rounds.length, coop: !!md.coop });
     save.rp = before + gain; flow.rank = { before, gain, up: rankOf(save.rp).k > rankOf(before).k }; }
@@ -1449,6 +1455,7 @@ function showResult(won, last, qualified, earned) {
   $('rList').innerHTML = qualified.slice(0, 10).map((r) => `<span class="${r.isPlayer ? 'me' : ''}"><img alt="" src="${THUMB.portrait(r.part.equip)}">${r.isPlayer ? t('You') : r.name}</span>`).join('');
   if (flow.show?.online) { const w = flow.onlineWinner; $('rSub').textContent = w ? (w.isPlayer ? SS('You won! 🏆', 'إنت كسبت! 🏆') : SS('You lost. ', 'إنت خسرت. ') + w.name + SS(' won!', ' كسب!')) : SS('Nobody won this time', 'محدش كسب المرة دي'); }
   $('rCoins').textContent = earned;
+  { const s = flow.stars, el = $('rStars'); el.hidden = !s || !won; if (s && won) el.innerHTML = [0, 1, 2].map((i) => `<i class="${i < s.n ? 'on' : ''}" style="animation-delay:${0.25 + i * 0.22}s">★</i>`).join('') + (s.nb ? `<b>${t('New best!')}</b>` : ''); }
   { const rk = flow.rank, el = $('rRank'); el.hidden = !rk || !rk.gain; el.classList.remove('up');
     if (rk && rk.gain) { const a = rankOf(rk.before), b = rankOf(rk.before + rk.gain);
       el.innerHTML = `${rankBadge(b.rp, true)}<div class="rb" style="--rc:${b.col}"><i style="width:${(rk.up ? 0 : a.frac) * 100}%"></i></div><small>+${rk.gain} ${t('rank points')}${b.next ? ' · ' + t('{n} more for {x}', { n: b.next.at - b.rp, x: b.next.icon + ' ' + b.next.name() }) : ''}</small>`;

@@ -200,7 +200,7 @@ export class Runner {
     if (this.frozenT > 0) { this.frozenT -= dt; if (this.frozenT <= 0) { this.frozenT = 0; paint(this.model); } }
     if (!this.confuseT && !this.stunT && this.state !== 'tumble') this.stars.visible = false;
     this.checkGround();
-    if (b.position.y < (L?.killY ?? -15)) { G.modeObj?.onFall?.(this); if (!this.out) this.face('sad', 1.6); return; }
+    if (b.position.y < (L?.killY ?? -15)) { G.modeObj?.onFall?.(this); if (!this.out) { this.face('sad', 1.6); this.falls = (this.falls || 0) + 1; } return; }
 
     let gvx = 0, gvz = 0;
     if (this.grounded && this.groundBody && this.groundBody.type === CANNON.Body.KINEMATIC) { gvx = this.groundBody.velocity.x; gvz = this.groundBody.velocity.z; }

@@ -161,3 +161,15 @@ export function faceTex(id) {
 }
 // which face goes with each emote
 export const EMOTE_FACE = { wave: 'wink', yes: 'happy', no: 'angry', dance: 'happy', spin: 'dizzy', hop: 'happy', flip: 'wow', laugh: 'happy' };
+
+// ---------------------------------------------------------------- stars for each game (your best is kept)
+// 3 stars for a great round, 1 for just getting through; a mode can work out its own (co-op games do)
+export function roundStars(md, r, won) {
+  if (!md || !r) return 0;
+  if (md.starsFor) return clamp(md.starsFor(r, won) | 0, 0, 3);
+  if (!won) return 0;
+  if (md.team || md.coop) return 3;
+  if (md.kind === 'race') return r.place === 1 ? 3 : r.place <= 3 ? 2 : 1;
+  return !r.falls ? 3 : r.falls === 1 ? 2 : 1;
+}
+export const starRow = (n, of = 3) => '★'.repeat(n) + '☆'.repeat(Math.max(0, of - n));

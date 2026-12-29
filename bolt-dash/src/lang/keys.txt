@@ -1517,3 +1517,4 @@ Super jumps
 Everyone jumps higher!
 Tiny runners
 Everyone is tiny!
+New best!
