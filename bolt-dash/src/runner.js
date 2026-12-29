@@ -506,7 +506,8 @@ export class Runner {
       if (h?.wall) { const t_ = (this.climb?.t || 0) * 7 + (sd === 'l' ? 0 : PI); return f.clone().multiplyScalar(0.55).add(V(0, 0.85 + (this.climb && (inp.x || inp.z) ? Math.sin(t_) * 0.35 : 0), 0)); }
       return f.clone().add(V(0, 0.12, 0));
     };
-    for (const sd of ['l', 'r']) { const h = H?.[sd]; if (!(sd === 'l' ? reachL : reachR)) continue; const d = dirTo(h, sd).add(right.clone().multiplyScalar(sd === 'l' ? -0.18 : 0.18)); aim(b['upperarm' + sd], b['lowerarm' + sd], d, 0.85); aim(b['lowerarm' + sd], b['wrist' + sd], d, 0.85); }
+    for (const sd of ['l', 'r']) { const h = H?.[sd]; if (!(sd === 'l' ? reachL : reachR)) continue; const S = sd.toUpperCase(), d = dirTo(h, sd).add(right.clone().multiplyScalar(sd === 'l' ? -0.18 : 0.18));
+      const up = b['upperarm' + sd] || b['UpperArm' + S], lo = b['lowerarm' + sd] || b['LowerArm' + S], wr = b['wrist' + sd] || b['Fist' + S]; aim(up, lo, d, 0.85); aim(lo, wr, d, 0.85); }
   }
   // ---- lift and throw (hold grab on someone, then let go)
   startLift(o) {

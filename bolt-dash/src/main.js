@@ -5,6 +5,7 @@ import { vfxUpdate, vfxClear, feel } from './vfx.js';
 import { ann } from './announcer.js';
 import { makeBody, loadChars, charsReady, kkBoneFix, TIER, CHAR } from './chars.js';
 import { t, LANG, LANGS, setLang, translateDom } from './i18n.js';
+import { setPaintV, paintStroke, hasPaint } from './cosmetics.js';
 import { rarity, ITEMS, ITEM, CATS, SKINS, BATS, THUMB, computeBoneFix, dress, randomEquip, makeThumbs, holdItem, skinFx, updateGold, makePet , SET_ITEMS, owns, wears } from './cosmetics.js';
 import { Runner, think } from './runner.js';
 import { Level, finishLevel } from './level.js';
@@ -168,10 +169,12 @@ canvas.addEventListener('pointerdown', (e) => {
   let pk = 0; if (flow.local2 && G.player2 && flow.state === 'play') { const right = e.clientX > innerWidth / 2, low = e.clientY > innerHeight / 2; pk = flow.nLocal > 2 ? (low ? 2 : 0) + (right ? 1 : 0) : (innerWidth >= innerHeight ? right : low) ? 1 : 0; if (pk >= flow.nLocal) pk = flow.nLocal - 1; }
   drag = { id: e.pointerId, x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, moved: 0, p2: pk > 0, pk };
   canvas.setPointerCapture(e.pointerId);
+  if (paintOn() && paintAt(e, true)) { drag.paint = true; return; }
   if (flow.state === 'play' && !IS_TOUCH && G.modeObj?.bats) ctl.held = true;
 });
 canvas.addEventListener('pointermove', (e) => {
   if (!drag || drag.id !== e.pointerId) return;
+  if (drag.paint) { paintAt(e, false); return; }
   const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.moved += Math.abs(dx) + Math.abs(dy);
   if (drag.moved >= 8 && ctl.held && ctl.charge && !keys.has('KeyF')) { ctl.held = false; ctl.charge = null; show('pwr', false); }
   if (flow.state === 'build') { editor.cam.x = clamp(editor.cam.x - dx * editor.cam.zoom * 0.0025, -14, 14); editor.cam.z = clamp(editor.cam.z - dy * editor.cam.zoom * 0.004, -80, 14); }
@@ -372,7 +375,7 @@ function heroDress(extra) {
   // a little pop and sparkle when the clothes change, so the change is smooth and easy to see
   { const key = JSON.stringify(e); if (lobby.hero && lobby.dressKey && lobby.dressKey !== key) { const g = lobby.hero.getWorldPosition(V()); fx.burst(V(g.x, g.y + 1.2, g.z), 0xffffff, 14, 4); } lobby.dressKey = key; }
   if ((charsReady() && e.char && CHAR[e.char] ? e.char : null) !== lobby.heroChar) makeHero(e);
-  dress(lobby.hero, e, { bat: true });
+  dress(lobby.hero, e, { bat: true }); setPaintV(lobby.hero, save.paintOff ? null : save.paintV);
   // the pet stands next to your character in the menu
   if (lobby.petId !== e.pet) { lobby.pet?.o.removeFromParent(); lobby.pet = e.pet ? makePet(e.pet) : null; lobby.petId = e.pet; if (lobby.pet) { lobby.pet.o.scale.multiplyScalar(1.3); lobby.root.add(lobby.pet.o); } }
 }
@@ -776,6 +779,7 @@ function renderLocker() {
   $('cats').innerHTML = CATS.map(([k, n]) => `<button data-cat="${k}" aria-pressed="${k === locker.cat}">${n}</button>`).join('');
   const list = lockerList();
   if (locker.cat === 'form' && !isShop) { $('grid').innerHTML = formCards(); $('batInfo').hidden = true; $('buybar').hidden = true; return; }
+  if (locker.cat === 'paint' && !isShop) { $('grid').innerHTML = paintPanel(); $('batInfo').hidden = true; $('buybar').hidden = true; return; }
   $('grid').innerHTML = !list.length ? `<p class="empty">${t('You bought everything! Come back tomorrow for new deals.')}</p>` : list.map((it) => {
     const owned = owns(it), on = wears(it);
     const tag = on ? `<span class="tag on">${t('Wearing')}</span>` : owned ? `<span class="tag own">${t('Owned')}</span>` : `<span class="tag">${icon('coin')}${it.price.toLocaleString('en')}</span>`;
@@ -815,6 +819,44 @@ function pickForm(e) {
 }
 $('formPick').addEventListener('click', pickForm);
 $('grid').addEventListener('click', (e) => { if (e.target.closest('[data-form]')) pickForm(e); });
+// ---- paint on Bolt (the Paint tab): pick a colour and paint straight on the body with your finger or the mouse
+const PCOL = [0xffffff, 0x2a2a3a, 0xff3b4e, 0xff8a1a, 0xffd23f, 0xa6e22e, 0x2ecc71, 0x1abc9c, 0x5ad1ff, 0x3d6bff, 0x8f5bff, 0xff5fb4, 0x8b5a2b, 0xf3d2a2, 0x9aa3b5, 0xffc21a];
+const pz = { col: 0xff3b4e, big: false, mirror: true, undo: [] };
+const paintOn = () => flow.state === 'menu' && lobby.view === 'locker' && locker.mode === 'wardrobe' && locker.cat === 'paint' && !lobby.heroChar;
+const hx6 = (h) => '#' + h.toString(16).padStart(6, '0');
+function paintPanel() {
+  if (lobby.heroChar) return `<div class="pzWrap"><p class="pzTip">${t('Painting is for Bolt. Choose Bolt in Characters to paint him')}</p></div>`;
+  return `<div class="pzWrap"><p class="pzTip">${t('Tap or drag on Bolt to paint')}</p>
+  <div class="pzPal">${PCOL.map((c) => `<button data-pc="${c}" aria-pressed="${pz.col === c}" style="background:${hx6(c)}" aria-label="${hx6(c)}"></button>`).join('')}<button data-pc="erase" aria-pressed="${pz.col == null}" class="pzEr" aria-label="${t('Eraser')}">🧽</button></div>
+  <div class="pzRow"><button data-pb="0" aria-pressed="${!pz.big}">● <span>${t('Small')}</span></button><button data-pb="1" aria-pressed="${pz.big}">⬤ <span>${t('Big')}</span></button><button data-pm aria-pressed="${pz.mirror}">🪞 <span>${t('Mirror')}</span></button></div>
+  <div class="pzRow"><button data-pr="-1">⟲</button><button data-pr="1">⟳</button><button data-pu ${pz.undo.length ? '' : 'disabled'}>↩ <span>${t('Undo')}</span></button><button data-pclr ${hasPaint(save.paintV) ? '' : 'disabled'}>🗑 <span>${t('Clear')}</span></button></div>
+  <div class="pzRow"><button data-poff aria-pressed="${!save.paintOff}">${save.paintOff ? '🙈' : '👀'} <span>${save.paintOff ? t('Paint hidden') : t('Paint on in games')}</span></button></div></div>`;
+}
+function paintRefresh() { setPaintV(lobby.hero, save.paintOff ? null : save.paintV); }
+function paintAt(e, start) {
+  const hero = lobby.hero; if (!hero) return false;
+  const rc = canvas.getBoundingClientRect(), ndc = new THREE.Vector2(((e.clientX - rc.left) / rc.width) * 2 - 1, -((e.clientY - rc.top) / rc.height) * 2 + 1);
+  pz.ray ||= new THREE.Raycaster(); pz.ray.setFromCamera(ndc, camera);
+  const hit = pz.ray.intersectObject(hero, true).find((h) => h.object.isSkinnedMesh && hero.userData.mats?.[h.object.material?.name]);
+  if (!hit) return false;
+  if (start) { pz.undo.push(JSON.stringify(save.paintV || {})); if (pz.undo.length > 25) pz.undo.shift(); if (save.paintOff) { save.paintOff = false; } }
+  save.paintV ||= {};
+  const box = (pz.h ||= new THREE.Box3().setFromObject(hero).getSize(V()).y || 2);
+  if (paintStroke(hero, save.paintV, hit.point, box * (pz.big ? 0.085 : 0.04), pz.col, pz.mirror)) { paintRefresh(); if (start || Math.random() < 0.3) sfx.tick(); }
+  clearTimeout(pz.saveT); pz.saveT = setTimeout(() => { persist(); if (locker.cat === 'paint') renderLocker(); }, 400);
+  return true;
+}
+$('grid').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-pc],[data-pb],[data-pm],[data-pr],[data-pu],[data-pclr],[data-poff]'); if (!b) return; sfx.click();
+  if (b.dataset.pc) pz.col = b.dataset.pc === 'erase' ? null : +b.dataset.pc;
+  else if (b.dataset.pb != null) pz.big = b.dataset.pb === '1';
+  else if (b.hasAttribute('data-pm')) pz.mirror = !pz.mirror;
+  else if (b.dataset.pr) { lobby.spin = (lobby.spin || 0) + +b.dataset.pr * 0.7; lobby.spinT = 4; }
+  else if (b.hasAttribute('data-pu')) { const u = pz.undo.pop(); if (u != null) { save.paintV = JSON.parse(u); paintRefresh(); persist(); } }
+  else if (b.hasAttribute('data-pclr')) { pz.undo.push(JSON.stringify(save.paintV || {})); save.paintV = {}; paintRefresh(); persist(); toast(t('All clean! (Undo brings it back)'), 1.6); }
+  else if (b.hasAttribute('data-poff')) { save.paintOff = !save.paintOff; paintRefresh(); persist(); }
+  renderLocker();
+});
 function heroPreview() { const e = {}; if (locker.preview) { const p = ITEM[locker.preview]; if (p.set) for (const id of p.set) e[ITEM[id].slot] = id; else e[p.slot] = p.id; } heroDress(e); }
 $('cats').addEventListener('click', (e) => { const b = e.target.closest('[data-cat]'); if (!b) return; sfx.click(); locker.cat = b.dataset.cat; locker.preview = null; heroPreview(); renderLocker(); });
 $('grid').addEventListener('click', (e) => {
@@ -991,6 +1033,7 @@ function startRound() {
     const team = md.team ? md.teamOf(i) : null;
     const mine = flow.show.squad && !p.isPlayer && p.sq === flow.show.players.find((q) => q.isPlayer)?.sq;
     const r = new Runner({ i, isPlayer: p.isPlayer, isPlayer2: !!p.isPlayer2, equip: p.equip, team, name: p.name, title: p.isPlayer ? save.title : p.title, mate: mine }); r.sq = flow.show.squad ? p.sq : null; if (p.isPlayer2) r.localIdx = p.localIdx || 1;
+    if (p.isPlayer && !save.paintOff) setPaintV(r.model, save.paintV);
     r.part = p; const s = md.spawn(i, parts.length); r.reset(s.x, s.y ?? 0, s.z, s.facing ?? PI);
     if (md.bats) dress(r.model, md.forceBat ? { ...r.equip, bat: md.forceBat } : r.equip, { bat: true });
     return r;

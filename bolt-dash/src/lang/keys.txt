@@ -1622,3 +1622,15 @@ Points
 Combo
 Back to the dance floor!
 {p} danced best with {n} points!
+Painting is for Bolt. Choose Bolt in Characters to paint him
+Tap or drag on Bolt to paint
+Eraser
+Small
+Big
+Mirror
+Undo
+Clear
+Paint hidden
+Paint on in games
+All clean! (Undo brings it back)
+Draw on Bolt

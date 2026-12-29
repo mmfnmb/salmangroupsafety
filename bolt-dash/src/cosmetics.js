@@ -185,7 +185,7 @@ export const SET_ITEMS = SETS.map((ids) => ids.filter((id) => ITEM[id])).filter(
 for (const s of SET_ITEMS) ITEM[s.id] = s;
 export const owns = (it) => (it.set ? it.set.every((id) => save.owned.includes(id)) : save.owned.includes(it.id));
 export const wears = (it) => (it.set ? it.set.every((id) => save.equip[ITEM[id].slot] === id) : save.equip[it.slot] === it.id);
-export const CATS = [['char', t('Characters')], ['rare', t('Rare')], ['skin', t('Colors')], ['set', t('Sets')], ['top', t('Tops')], ['bottom', t('Bottoms')], ['head', t('Head')], ['face', t('Face')], ['body', t('Body')], ['back', t('Back')], ['bat', t('Bats')], ['pet', t('Pets')], ['form', t('Form')]];
+export const CATS = [['paint', '🎨 ' + t('Draw on Bolt')], ['char', t('Characters')], ['rare', t('Rare')], ['skin', t('Colors')], ['set', t('Sets')], ['top', t('Tops')], ['bottom', t('Bottoms')], ['head', t('Head')], ['face', t('Face')], ['body', t('Body')], ['back', t('Back')], ['bat', t('Bats')], ['pet', t('Pets')], ['form', t('Form')]];
 
 // bone frames at rest, so attachments line up with the model's own axes
 export const BONE_FIX = {};
@@ -305,6 +305,56 @@ export function paint(model, tint) {
     if (tint) m.color.lerp(new THREE.Color(tint), 0.65);
   }
   u.fx = skin.fx || null;
+  bakePaint(model, tint);
+}
+
+// ---- paint on Bolt: colours painted right onto the body, kept per corner of the model (save.paintV = { mesh: { index: hex } }).
+// The painted model gets its own copy of the shapes and colours each corner; everything not painted keeps the skin's colour.
+const _pc = new THREE.Color(), _pv = new THREE.Vector3();
+export const hasPaint = (pv) => !!pv && Object.values(pv).some((d) => d && Object.keys(d).length);
+export function setPaintV(model, data) { const u = model.userData; if (!u.mats) return false; u.paintV = hasPaint(data) ? data : null; paint(model); return true; }
+function bakePaint(model, tint) {
+  const u = model.userData; if (!u.mats) return;
+  const on = !!u.paintV; if (!on && !u.pvOn) return;
+  if (!on) { for (const rec of Object.values(u.mats)) if (rec.mat.vertexColors) { rec.mat.vertexColors = false; rec.mat.needsUpdate = true; } u.pvOn = false; return; }
+  const T = tint != null ? new THREE.Color(tint) : null, base = {};
+  for (const [n, rec] of Object.entries(u.mats)) base[n] = rec.mat.color.clone();
+  model.traverse((o) => {
+    if (!o.isSkinnedMesh || Array.isArray(o.material) || !base[o.material.name] || o.userData.noPaint) return;
+    if (!o.userData.pvOwn) { o.geometry = o.geometry.clone(); o.userData.pvOwn = true; }
+    const g = o.geometry, n = g.attributes.position.count, b = base[o.material.name], d = u.paintV[o.name];
+    let ca = g.attributes.color; if (!ca || ca.itemSize !== 3) { ca = new THREE.BufferAttribute(new Float32Array(n * 3), 3); g.setAttribute('color', ca); }
+    for (let i = 0; i < n; i++) { const h = d?.[i]; if (h != null) { _pc.setHex(h); if (T) _pc.lerp(T, 0.65); ca.setXYZ(i, _pc.r, _pc.g, _pc.b); } else ca.setXYZ(i, b.r, b.g, b.b); }
+    ca.needsUpdate = true;
+  });
+  for (const rec of Object.values(u.mats)) { const m = rec.mat; if (!m.vertexColors) { m.vertexColors = true; m.needsUpdate = true; } m.color.setRGB(1, 1, 1); }
+  u.pvOn = true;
+}
+// a brush stroke at a point (in the world): every corner of the body within the radius takes the colour (hex null = rub it out).
+// mirror: the same on the other side too. Returns true if anything changed.
+function mirrorMap(o) {
+  if (o.userData.mir) return o.userData.mir;
+  const pos = o.geometry.attributes.position, key = (x, y, z) => `${Math.round(x * 400)},${Math.round(y * 400)},${Math.round(z * 400)}`, at = new Map(), mir = new Int32Array(pos.count).fill(-1);
+  for (let i = 0; i < pos.count; i++) { const k = key(pos.getX(i), pos.getY(i), pos.getZ(i)); if (!at.has(k)) at.set(k, []); at.get(k).push(i); }
+  for (let i = 0; i < pos.count; i++) { const l = at.get(key(-pos.getX(i), pos.getY(i), pos.getZ(i))); if (l) mir[i] = l[0]; }
+  o.userData.mir = { mir, at, key };
+  return o.userData.mir;
+}
+export function paintStroke(model, data, point, radius, hex, mirror) {
+  model.updateMatrixWorld(true); const r2 = radius * radius; let changed = false;
+  const set = (o, i) => { const d = (data[o.name] ||= {}); if (hex == null) { if (d[i] != null) { delete d[i]; changed = true; } } else if (d[i] !== hex) { d[i] = hex; changed = true; } };
+  model.traverse((o) => {
+    if (!o.isSkinnedMesh || Array.isArray(o.material) || !model.userData.mats?.[o.material.name] || o.userData.noPaint) return;
+    const n = o.geometry.attributes.position.count, M = mirror ? mirrorMap(o) : null, pos = o.geometry.attributes.position;
+    for (let i = 0; i < n; i++) {
+      o.getVertexPosition(i, _pv); _pv.applyMatrix4(o.matrixWorld); if (_pv.distanceToSquared(point) > r2) continue;
+      // corners at the same spot (the model's faces don't share them) all take it, so there are no gaps
+      if (M) { for (const j of M.at.get(M.key(pos.getX(i), pos.getY(i), pos.getZ(i))) || [i]) { set(o, j); const mj = M.mir[j]; if (mj >= 0) for (const q of M.at.get(M.key(pos.getX(mj), pos.getY(mj), pos.getZ(mj))) || [mj]) set(o, q); } }
+      else set(o, i);
+    }
+  });
+  for (const k of Object.keys(data)) if (!Object.keys(data[k]).length) delete data[k];
+  return changed;
 }
 
 // per-frame skin effects: sparkles, orbiting dust, glowing trails, and the gold that spreads under your feet
