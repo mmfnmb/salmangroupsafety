@@ -1492,3 +1492,9 @@ Photo deleted
 Photo album
 Photo saved!
 Could not save here. Press and hold the photo instead.
+Platinum
+Diamond
+Rank
+rank points
+{n} more for {x}
+New rank: {x}!

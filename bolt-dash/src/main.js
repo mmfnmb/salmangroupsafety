@@ -32,7 +32,7 @@ import { placePowerBoxes, updatePowers } from './items.js';
 import { board, initBoard, startBoard, exitBoard, boardThumb } from './board.js';
 import { openPhoto, closePhoto, photoOn, photoUpdate, albumHtml, showAlbumPhoto } from './photo.js';
 import './coop.js';
-import { EMOTES, EMOTE, emotePose, toggleWheel, wheelOpen, closeWheel, victoryMove, TITLES, titleName, botTitle, TRAILS, botTrail, DYES, hex } from './style.js';
+import { RANKS, rankOf, rankGain, rankBadge, EMOTES, EMOTE, emotePose, toggleWheel, wheelOpen, closeWheel, victoryMove, TITLES, titleName, botTitle, TRAILS, botTrail, DYES, hex } from './style.js';
 import { WEAPONS, giveWeapon, fire, botFire, updateProjectiles, updatePickups, tickWeapons, clearProjectiles, dropWeapon } from './weapons.js';
 import { editor, customMode, getMap, PIECES, MAP_TYPES, piecesFor } from './build.js';
 import { comm, initCommunity, allMaps, featuredMaps, mapHash, publishMap, unpublishMap, recordPlay, liked, toggleLike, setFeatured, PUBLISH_PRICE, MAX_MAPS } from './community.js';
@@ -526,7 +526,7 @@ function refreshMenu() {
   claimSeason();
   $('mCoins').textContent = save.coins.toLocaleString('en'); $('mWins').textContent = save.wins;
   const L = levelOf(save.xp);
-  $('pLvl').textContent = L.lvl; $('pXp').style.width = (L.cur / L.need * 100) + '%'; $('pXpTxt').textContent = `${L.cur} / ${L.need}`; $('meName').textContent = save.name;
+  $('pLvl').textContent = L.lvl; $('pXp').style.width = (L.cur / L.need * 100) + '%'; $('pXpTxt').textContent = `${L.cur} / ${L.need}`; $('meName').textContent = save.name; $('meRank').innerHTML = rankBadge(save.rp || 0);
   if (THUMB.portrait) $('pAvatar').src = THUMB.portrait({ ...save.equip, bat: undefined });
   $('seasonCard').innerHTML = seasonHtml(); $('dailyCard').innerHTML = dailyHtml();
   $('chal').innerHTML = chalHtml(chalTab.cur);
@@ -618,6 +618,7 @@ async function openOv(kind) {
       <b>${t('Victory move')}</b><div class="chipsx">${EMOTES.map((e) => chip(victoryMove() === e.id, false, `data-vic="${e.id}"`, `${e.icon} ${e.name()}`)).join('')}</div>
       <b>${t('Trail behind your feet')}</b><div class="chipsx">${TRAILS.map((x) => chip((save.equip.trail || '') === x.id, lvl < x.lvl, `data-trail="${x.id}"`, lvl < x.lvl ? `🔒 ${x.name()}<small>${t('Level {n}', { n: x.lvl })}</small>` : x.name())).join('')}</div>
       <b>${t('Colour')}</b><div class="dyes">${DYES.map((c) => `<button class="dye${(save.equip.dye ?? null) === c ? ' on' : ''}" data-dye="${c == null ? '' : c}" style="background:${c == null ? 'linear-gradient(135deg,#fff 44%,#ff4a5e 44%,#ff4a5e 56%,#fff 56%)' : hex(c)}" aria-label="${c == null ? t('None') : hex(c)}"></button>`).join('')}</div>
+      <b>${t('Rank')}</b>${(() => { const r = rankOf(save.rp || 0); return `<div class="rrank" style="width:100%">${rankBadge(r.rp, true)}<div class="rb" style="--rc:${r.col}"><i style="width:${r.frac * 100}%"></i></div><small>${r.rp} ${t('rank points')}${r.next ? ' · ' + t('{n} more for {x}', { n: r.next.at - r.rp, x: r.next.icon + ' ' + r.next.name() }) : ''}</small><div class="rkl">${RANKS.map((x, i) => `<span class="${i <= r.k ? 'on' : ''}">${x.icon}<em>${x.name()}</em></span>`).join('')}</div></div>`; })()}
       <b>📷 ${t('Photo album')}</b>${albumHtml()}
       <div class="statg"><div><b>${st.games || 0}</b>${t('Shows played')}</div><div><b>${st.rounds || 0}</b>${t('Rounds')}</div><div><b>${st.qual || 0}</b>${t('Qualified')}</div><div><b>${save.wins}</b>${t('Crowns')}</div><div><b>${levelOf(save.xp).lvl}</b>${t('Level')}</div><div><b>${(st.earned || 0).toLocaleString('en')}</b>${t('Coins earned')}</div></div>${cardHTML()}`;
     $('nameIn').addEventListener('keydown', (e) => e.stopPropagation());
@@ -1093,7 +1094,7 @@ function cleanupRound() {
 G.finish = (r) => {
   if (r.finished || flow.done) return;
   if (!r.isRemote) r.ft = flow.roundT;
-  r.finished = true; r.place = ++flow.finishedCount; r.play(r.place === 1 ? 'Wave' : 'Yes', 0.2);
+  r.finished = true; r.place = ++flow.finishedCount; r.play(r.place === 1 ? 'Wave' : 'Yes', 0.2); r.face?.(r.place === 1 ? 'love' : 'happy', 3);
   // your victory move when you make it (Profile); bots sometimes do a little emote too
   setTimeout(() => { if (!r.out && G.runners.includes(r)) { if (r.isPlayer) r.emote(victoryMove()); else if (Math.random() < 0.5) r.emote(pick(EMOTES).id); } }, 450);
   if (r.weapon) dropWeapon(r);
@@ -1140,6 +1141,7 @@ G.endRound = () => {
     if (sqIn && !solo) setTimeout(() => toast(t('Your squad got you through!'), 2.6), 900); else if (!sqIn && solo) setTimeout(() => toast(t('You made it, but your squad did not'), 2.6), 900);
   }
   const qset = new Set(qualified.map((r) => r.part));
+  for (const r of G.runners) if (!r.out) r.face?.(qset.has(r.part) ? 'happy' : 'sad', 0); // faces for the end of the round
   for (const p of flow.show.players) if (!p.out && !qset.has(p)) p.out = true;
   const me = flow.show.players.find((p) => p.isPlayer) || flow.show.players[0], won = !me.out;
   if (flow.local2 && flow.show.players[1]) { const outs = []; for (let k = 1; k < flow.nLocal; k++) { const q = flow.show.players[k]; if (q) outs.push(t('Player ' + (k + 1)) + (!q.out ? ' ✓' : ' ✗')); } setTimeout(() => toast(outs.join('   '), 4), 600); }
@@ -1148,6 +1150,9 @@ G.endRound = () => {
   let earned = flow.coins + (won ? 40 : 10) + (won && last ? 150 : 0) + (crown ? 300 + 500 : 0);
   if (md.id === eventMode()) earned *= 2;
   { const pk = ITEM[save.equip.pet]?.perk; if (pk === 'coins') earned = Math.round(earned * 1.15); if (pk === 'royal') earned = Math.round(earned * 1.1); }
+  // rank points (not for online games or Dice Island, which have their own rewards)
+  { const before = save.rp || 0, gain = flow.show.online ? 0 : rankGain({ won, crown, last, round: flow.round, rounds: flow.show.rounds.length, coop: !!md.coop });
+    save.rp = before + gain; flow.rank = { before, gain, up: rankOf(save.rp).k > rankOf(before).k }; }
   flow.show.coins += earned; save.coins += earned; { const pk = ITEM[save.equip.pet]?.perk; save.xp += Math.round((won ? 45 : 15) * (pk === 'xp' ? 1.2 : pk === 'royal' ? 1.1 : 1)); }
   const st = save.stats; st.rounds = (st.rounds || 0) + 1; st.earned = (st.earned || 0) + earned; if (won) st.qual = (st.qual || 0) + 1;
   st.modes = st.modes || []; if (!st.modes.includes(md.id)) { st.modes.push(md.id); track('modes'); }
@@ -1423,6 +1428,11 @@ function showResult(won, last, qualified, earned) {
   $('rList').innerHTML = qualified.slice(0, 10).map((r) => `<span class="${r.isPlayer ? 'me' : ''}"><img alt="" src="${THUMB.portrait(r.part.equip)}">${r.isPlayer ? t('You') : r.name}</span>`).join('');
   if (flow.show?.online) { const w = flow.onlineWinner; $('rSub').textContent = w ? (w.isPlayer ? SS('You won! 🏆', 'إنت كسبت! 🏆') : SS('You lost. ', 'إنت خسرت. ') + w.name + SS(' won!', ' كسب!')) : SS('Nobody won this time', 'محدش كسب المرة دي'); }
   $('rCoins').textContent = earned;
+  { const rk = flow.rank, el = $('rRank'); el.hidden = !rk || !rk.gain; el.classList.remove('up');
+    if (rk && rk.gain) { const a = rankOf(rk.before), b = rankOf(rk.before + rk.gain);
+      el.innerHTML = `${rankBadge(b.rp, true)}<div class="rb" style="--rc:${b.col}"><i style="width:${(rk.up ? 0 : a.frac) * 100}%"></i></div><small>+${rk.gain} ${t('rank points')}${b.next ? ' · ' + t('{n} more for {x}', { n: b.next.at - b.rp, x: b.next.icon + ' ' + b.next.name() }) : ''}</small>`;
+      requestAnimationFrame(() => requestAnimationFrame(() => { const i = el.querySelector('i'); if (i) i.style.width = (b.frac * 100) + '%'; }));
+      if (rk.up) { el.classList.add('up'); setTimeout(() => { toast(t('New rank: {x}!', { x: b.icon + ' ' + b.name() }), 3); sfx.star(); }, 900); } } }
   $('rNext').textContent = won && !last ? t('Next round') : t('Play again');
   $('rNext').dataset.next = won && !last ? 'next' : 'again';
   show('result', true); show('hud', false); show('xhair', false); sfx.music('menu');

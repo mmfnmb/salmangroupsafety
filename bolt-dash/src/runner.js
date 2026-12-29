@@ -3,7 +3,7 @@ import { camera, THREE, CANNON, M, G, V, PI, rand, pick, clamp, boneOffset, damp
 import { abilityUpdate, useAbility, useUlt } from './abilities.js';
 import { feel } from './vfx.js';
 import { toast, save } from './core.js';
-import { EMOTE, emotePose, bubble, trailTick, titleName } from './style.js';
+import { EMOTE, emotePose, bubble, trailTick, titleName, faceTex, EMOTE_FACE } from './style.js';
 import { t } from './i18n.js';
 const STORM_TIME = 14;
 import { makeBody } from './chars.js';
@@ -73,7 +73,7 @@ export class Runner {
     if (this.lifting) this.dropLift(false); if (this.lifter) this.lifter.dropLift(false); this.hang = null;
     this.body.position.set(x, y + 0.2, z); this.body.velocity.set(0, 0, 0); this.body.angularVelocity.set(0, 0, 0);
     this.body.quaternion.set(0, 0, 0, 1); this.body.fixedRotation = true; this.body.updateMassProperties();
-    this.state = 'run'; this.stateT = 0; this.grounded = false; this.wasGrounded = true; this.coyote = 0; this.jumpBuf = 0;
+    this.state = 'run'; this.stateT = 0; this.grounded = false; this.wasGrounded = true; this.coyote = 0; this.jumpBuf = 0; if (this.faceM) this.face(null);
     this.facing = facing; this.squash = 1; this.hitCool = 0; this.dived = false;
     this.frozenT = 0; this.confuseT = 0; this.slowT = 0; this.slipT = 0; this.stunT = 0; this.boostT = 0; this.launchT = 0; this.swingT = 0; this.swingCd = 0;
     this.boostDir = { x: 0, z: -1 }; this.groundBody = null;
@@ -90,10 +90,23 @@ export class Runner {
   emote(id) {
     const e = EMOTE[id]; if (!e || this.out || this.state !== 'run' || this.lifting || this.lifter || this.hang) return;
     this.endEmote(); this.emo = { id, k: 0, dur: e.dur }; this.emoN = (this.emoN || 0) + 1; // the count tells online players it's a new one
+    if (EMOTE_FACE[id]) this.face(EMOTE_FACE[id], e.dur + 0.3);
     if (this.actions[e.clip]) this.play(e.clip, 0.12); else if (e.alt && this.actions[e.alt]) this.play(e.alt, 0.12);
     const b = bubble(e.icon); b.position.set(0, 2.5, 0); this.root.add(b); this.emo.bub = b;
   }
   endEmote() { const m = this.emo; if (!m) return; this.emo = null; m.bub?.removeFromParent(); m.bub?.material.dispose(); }
+  // a face for a moment (see style.js): drawn eyes on Bolt's visor in place of the normal ones. dur 0 = until changed
+  face(id, dur = 1.2) {
+    if (this.faceOff) return;
+    if (!this.faceM) {
+      const head = this.model.getObjectByName('Head'), eyes = ['Head_4', 'Head_5', 'Head_6'].map((n) => this.model.getObjectByName(n)).filter(Boolean);
+      if (!head || eyes.length < 3) { this.faceOff = true; return; } // another kind of character: no drawn faces
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(0.0175, 0.00875), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, toneMapped: false }));
+      m.position.set(0, 0.0046, 0.0079); m.renderOrder = 2; m.visible = false; head.add(m); this.faceM = m; this.eyes = eyes;
+    }
+    if (!id) { this.faceT = 0; this.faceId = null; this.faceM.visible = false; for (const e of this.eyes) e.visible = true; return; }
+    this.faceId = id; this.faceT = dur || 1e9; this.faceM.material.map = faceTex(id); this.faceM.material.needsUpdate = true; this.faceM.visible = true; for (const e of this.eyes) e.visible = false;
+  }
   play(name, fade = 0.15, speed = 1) {
     const a = this.actions[name]; if (!a) return;
     a.timeScale = speed;
@@ -142,7 +155,7 @@ export class Runner {
     this.body.fixedRotation = false; this.body.updateMassProperties();
     this.body.velocity.set(impulse.x, impulse.y, impulse.z);
     this.body.angularVelocity.set(rand(-spin, spin), rand(-4, 4), rand(-spin, spin));
-    this.play('HitReact', 0.05);
+    this.play('HitReact', 0.05); this.face('wow', 0);
     this.stars.visible = true;
     fx.burst(V(this.pos.x, this.pos.y + 1.2, this.pos.z), 0xffd23f, 12, 6);
     G.modeObj?.onHit?.(this);
@@ -154,7 +167,7 @@ export class Runner {
     this.body.fixedRotation = true; this.body.updateMassProperties();
     this.body.position.y += 0.35;
     this.stars.visible = this.confuseT > 0 || this.stunT > 0; this.model.rotation.set(0, 0, 0);
-    this.play('Jump_Land', 0.1);
+    this.play('Jump_Land', 0.1); this.face('dizzy', 1.1);
   }
   // status effects
   freeze(t) { if (this.out || this.finished) return; if (this.state === 'tumble') this.recover(); this.frozenT = this.perk === 'thaw' ? t * 0.5 : t; paint(this.model, 0x9fe8ff); fx.burst(V(this.pos.x, this.pos.y + 1, this.pos.z), 0xbff3ff, 16, 5); if (this.isPlayer) sfx.freeze(); }
@@ -186,7 +199,7 @@ export class Runner {
     if (this.frozenT > 0) { this.frozenT -= dt; if (this.frozenT <= 0) { this.frozenT = 0; paint(this.model); } }
     if (!this.confuseT && !this.stunT && this.state !== 'tumble') this.stars.visible = false;
     this.checkGround();
-    if (b.position.y < (L?.killY ?? -15)) { G.modeObj?.onFall?.(this); return; }
+    if (b.position.y < (L?.killY ?? -15)) { G.modeObj?.onFall?.(this); if (!this.out) this.face('sad', 1.6); return; }
 
     let gvx = 0, gvz = 0;
     if (this.grounded && this.groundBody && this.groundBody.type === CANNON.Body.KINEMATIC) { gvx = this.groundBody.velocity.x; gvz = this.groundBody.velocity.z; }
@@ -461,6 +474,10 @@ export class Runner {
   endStorm() { this.storm = 0; this.anger = 0; dress(this.model, this.equip, { bat: !!G.modeObj?.bats }); fx.burst(V(this.pos.x, this.pos.y + 1, this.pos.z), 0xbfb6e6, 18, 6); }
   sync(dt = 0) {
     const p = this.body.position;
+    if (this.faceT > 0 && (this.faceT -= dt) <= 0) this.face(null);
+    { const v = this.body.velocity, still = Math.hypot(v.x, v.z) < 0.3 && this.state === 'run' && !this.emo && !this.finished && !this.carrying;
+      this.idleT = still ? (this.idleT || 0) + dt : 0;
+      if (this.idleT > 12 && !this.faceId && !G.paused) this.face('sleepy', 0); else if (!still && this.faceId === 'sleepy') this.face(null); }
     this.root.position.set(p.x, p.y, p.z);
     if (this.state === 'tumble') {
       const q = this.body.quaternion; this.root.quaternion.set(q.x, q.y, q.z, q.w);

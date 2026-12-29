@@ -442,6 +442,13 @@ body.split2 .abilsplit{display:flex}
 .card h2.win{color:var(--mint-d)} .card h2.lose{color:var(--pink-d)}
 .card .sub{margin:-6px 0 0;font-weight:800;color:var(--ink-2)}
 .rlist{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.rankb{display:inline-flex;align-items:center;gap:3px;border-radius:999px;padding:1px 8px;font-size:11px;font-weight:900;background:var(--rc);color:#2a1f55;vertical-align:middle;box-shadow:inset 0 -2px 0 rgba(0,0,0,.15)}
+.rankb.big{font-size:15px;padding:4px 12px}
+.rrank{display:flex;flex-direction:column;align-items:center;gap:4px;margin:6px auto 2px;width:min(300px,80%)}
+.rrank .rb{width:100%;height:10px;border-radius:99px;background:#e6e0ff;overflow:hidden}.rrank .rb i{display:block;height:100%;border-radius:99px;background:var(--rc);transition:width 1.2s cubic-bezier(.2,.8,.2,1)}
+.rkl{display:flex;justify-content:space-between;gap:4px;margin-top:4px}.rkl span{display:flex;flex-direction:column;align-items:center;font-size:20px;opacity:.35;filter:grayscale(1)}.rkl span.on{opacity:1;filter:none}.rkl em{font-style:normal;font-size:10px;font-weight:800;color:#6b5fa0}
+.rrank small{font-weight:800;color:#6b5fa0;font-size:12px}
+.rrank.up .rankb{animation:rkpop .7s .4s both}@keyframes rkpop{0%{transform:scale(1)}40%{transform:scale(1.35)}100%{transform:scale(1)}}
 .rlist span{display:grid;justify-items:center;font-size:11px;font-weight:900;width:56px}
 .rlist img{width:48px;height:48px;border-radius:14px;background:linear-gradient(160deg,#bfe9ff,#ffd6ec)}
 .rlist span.me img{box-shadow:0 0 0 3px var(--sun)}
@@ -673,7 +680,7 @@ body.split2 .abilsplit{display:flex}
   <div class="top">
     <button class="me-card" id="meCard">
       <div class="av"><img id="pAvatar" alt=""><span class="lv" id="pLvl">1</span></div>
-      <div><b id="meName">You</b><div class="xp"><i id="pXp" style="width:0"></i></div><small id="pXpTxt">0 / 120</small></div>
+      <div><b id="meName">You</b> <span id="meRank"></span><div class="xp"><i id="pXp" style="width:0"></i></div><small id="pXpTxt">0 / 120</small></div>
     </button>
     <nav class="tabs" role="tablist">
       <button class="tab" role="tab" data-tab="play" aria-selected="true"><svg class="i"><use href="#i-play"/></svg>Play</button>
@@ -840,6 +847,7 @@ body.split2 .abilsplit{display:flex}
     <p class="sub" id="rSub"></p>
     <div class="rlist" id="rList"></div>
     <div class="meta"><div class="pill"><span class="dot"><svg class="i"><use href="#i-coin"/></svg></span>+<span id="rCoins">0</span></div></div>
+    <div class="rrank" id="rRank"></div>
     <div class="btns"><button class="btn" id="rNext">Next round</button><button class="btn alt" id="rMenu">Menu</button></div>
   </div>
 </div>

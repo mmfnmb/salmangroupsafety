@@ -110,3 +110,54 @@ export const botTrail = () => (Math.random() < 0.2 ? pick(TRAILS.slice(1, 5)).id
 // ---------------------------------------------------------------- dye colours for your character
 export const DYES = [null, 0xff5a6e, 0xff8a3d, 0xffd23f, 0x4be37a, 0x36e0a8, 0x3fd0ff, 0x3d8bff, 0x9b5cff, 0xff7ab8, 0xffffff, 0x2b2545];
 export const hex = (c) => '#' + c.toString(16).padStart(6, '0');
+
+// ---------------------------------------------------------------- ranks: Bronze to Champion, by rank points (RP)
+// Points only go up (no losing points for a bad game): you get a few just for playing, more for getting through.
+export const RANKS = [
+  { id: 'bronze', icon: '🥉', at: 0, col: '#d08a52', name: () => t('Bronze') },
+  { id: 'silver', icon: '🥈', at: 250, col: '#b9c3d6', name: () => t('Silver') },
+  { id: 'gold', icon: '🥇', at: 700, col: '#ffc93c', name: () => t('Gold') },
+  { id: 'plat', icon: '💠', at: 1400, col: '#5fe0d4', name: () => t('Platinum') },
+  { id: 'diamond', icon: '💎', at: 2400, col: '#7fb8ff', name: () => t('Diamond') },
+  { id: 'champ', icon: '👑', at: 4000, col: '#ff7ad9', name: () => t('Champion') },
+];
+export function rankOf(rp = 0) {
+  let k = 0; for (let i = 0; i < RANKS.length; i++) if (rp >= RANKS[i].at) k = i;
+  const r = RANKS[k], nx = RANKS[k + 1];
+  return { ...r, k, rp, next: nx || null, frac: nx ? (rp - r.at) / (nx.at - r.at) : 1 };
+}
+// points for one finished round
+export function rankGain({ won, crown, last, round, rounds, coop }) {
+  if (crown) return 100;
+  if (!won) return 2;
+  if (rounds > 1) return 8 + round * 4 + (last ? 20 : 0);
+  return coop ? 10 : 15;
+}
+export function rankBadge(rp, big = false) { const r = rankOf(rp); return `<span class="rankb${big ? ' big' : ''}" style="--rc:${r.col}">${r.icon} ${r.name()}</span>`; }
+
+// ---------------------------------------------------------------- face expressions
+// Bolt's eyes are swapped for drawn ones for a moment: happy when you win, sad when you're out, dizzy after a hit,
+// surprised when you're thrown, a wink when you wave... (drawn once per kind and shared by everyone)
+const FACE_TEX = {};
+export function faceTex(id) {
+  if (FACE_TEX[id]) return FACE_TEX[id];
+  const W = 256, H = 128, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
+  const L = 70, R = W - 70, Y = 62, ink = '#14101f';
+  g.lineCap = 'round'; g.lineJoin = 'round'; g.strokeStyle = ink; g.fillStyle = ink;
+  const oval = (x, y, rx, ry) => { g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, PI * 2); g.fill(); };
+  const shine = (x, y, r) => { g.fillStyle = '#fff'; g.beginPath(); g.arc(x, y, r, 0, PI * 2); g.fill(); g.fillStyle = ink; };
+  const arc = (x, y, up) => { g.lineWidth = 15; g.beginPath(); if (up) g.arc(x, y + 14, 26, PI * 1.12, PI * 1.88); else g.arc(x, y - 18, 26, PI * 0.12, PI * 0.88); g.stroke(); };
+  const brow = (x, y, tilt) => { g.lineWidth = 11; g.beginPath(); g.moveTo(x - 24, y - tilt); g.lineTo(x + 24, y + tilt); g.stroke(); };
+  if (id === 'happy') { arc(L, Y, true); arc(R, Y, true); }
+  else if (id === 'wink') { oval(L, Y, 17, 30); shine(L - 5, Y - 12, 6); arc(R, Y, true); }
+  else if (id === 'sad') { for (const [x, s] of [[L, 1], [R, -1]]) { oval(x, Y + 8, 16, 24); shine(x - 5, Y - 2, 6); brow(x, Y - 32, -9 * s); } g.fillStyle = '#6fc8ff'; g.beginPath(); g.ellipse(L + 4, Y + 44, 7, 11, 0, 0, PI * 2); g.fill(); }
+  else if (id === 'angry') { for (const [x, s] of [[L, 1], [R, -1]]) { oval(x, Y + 6, 16, 24); shine(x - 5, Y - 2, 5); brow(x, Y - 26, 10 * s); } }
+  else if (id === 'wow') { for (const x of [L, R]) { oval(x, Y, 24, 38); shine(x - 8, Y - 16, 9); shine(x + 8, Y + 14, 4); } }
+  else if (id === 'dizzy') { g.lineWidth = 9; for (const x of [L, R]) { g.beginPath(); for (let a = 0; a < PI * 5; a += 0.2) { const r = 3 + a * 2.1; g.lineTo(x + Math.cos(a) * r, Y + Math.sin(a) * r * 1.2); } g.stroke(); } }
+  else if (id === 'love') { g.fillStyle = '#ff3d7a'; for (const x of [L, R]) { g.beginPath(); g.moveTo(x, Y + 30); g.bezierCurveTo(x - 46, Y - 2, x - 22, Y - 40, x, Y - 14); g.bezierCurveTo(x + 22, Y - 40, x + 46, Y - 2, x, Y + 30); g.fill(); } shine(L - 12, Y - 12, 5); shine(R - 12, Y - 12, 5); }
+  else if (id === 'sleepy') { g.lineWidth = 13; for (const x of [L, R]) { g.beginPath(); g.moveTo(x - 24, Y + 6); g.lineTo(x + 24, Y + 6); g.stroke(); } }
+  const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 4;
+  return (FACE_TEX[id] = tx);
+}
+// which face goes with each emote
+export const EMOTE_FACE = { wave: 'wink', yes: 'happy', no: 'angry', dance: 'happy', spin: 'dizzy', hop: 'happy', flip: 'wow', laugh: 'happy' };

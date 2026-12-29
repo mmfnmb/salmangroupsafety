@@ -52,6 +52,7 @@ function drawFrame(c, w, h, id, stamp) {
   c.restore();
 }
 
+const FACES = [['none', '🙂'], ['happy', '😊'], ['wink', '😉'], ['love', '😍'], ['wow', '😮'], ['angry', '😠'], ['sad', '😢'], ['dizzy', '😵'], ['sleepy', '😴']];
 const S = { on: false, yaw: 0, pitch: 0.25, dist: 4.2, hgt: 1.1, filter: 'none', frame: 'none', still: false, tgt: null, back: null, drag: null, pinch: null };
 let el = null, fr = null;
 
@@ -83,6 +84,7 @@ body.photo #hud,body.photo .touch,body.photo #keys,body.photo #toast,body.photo 
 <div class="phhint">${t('Drag to turn the camera · pinch or wheel to zoom')}</div>
 <div class="phbar">
   <div class="phrow" data-k="pose"><button data-pose="still">⏸ ${t('Freeze')}</button>${EMOTES.map((e) => `<button data-pose="${e.id}">${e.icon} ${e.name()}</button>`).join('')}</div>
+  <div class="phrow" data-k="face">${FACES.map(([id, ic]) => `<button data-face="${id}">${ic}</button>`).join('')}</div>
   <div class="phrow" data-k="filter">${FILTERS.map((f) => `<button data-filter="${f.id}">${f.icon} ${f.name()}</button>`).join('')}</div>
   <div class="phrow" data-k="frame">${FRAMES.map((f) => `<button data-frame="${f.id}">${f.icon} ${f.name()}</button>`).join('')}</div>
   <div class="phrow" style="align-items:center"><button data-a="up">⬆️ ${t('Higher')}</button><button class="phsnap" data-a="snap" aria-label="${t('Take photo')}">📸</button><button data-a="down">⬇️ ${t('Lower')}</button></div>
@@ -92,6 +94,7 @@ body.photo #hud,body.photo .touch,body.photo #keys,body.photo #toast,body.photo 
     const b = e.target.closest('button,a'); if (!b) return;
     if (b.dataset.filter) { S.filter = b.dataset.filter; sfx.click(); mark(); }
     else if (b.dataset.frame) { S.frame = b.dataset.frame; sfx.click(); mark(); }
+    else if (b.dataset.face) { S.tgt?.face?.(b.dataset.face === 'none' ? null : b.dataset.face, 0); sfx.click(); }
     else if (b.dataset.pose === 'still') { S.still = !S.still; sfx.click(); mark(); }
     else if (b.dataset.pose) { const r = S.tgt; if (r) { r.endEmote?.(); const st = r.state; r.state = 'run'; r.emote(b.dataset.pose); r.state = st === 'tumble' ? 'run' : st; S.still = false; sfx.click(); mark(); } }
     else if (b.dataset.a === 'close') close();
@@ -143,7 +146,7 @@ function close() {
   S.on = false; sfx.click(); document.body.classList.remove('photo'); canvas.style.filter = ''; el.hidden = true; el.querySelector('.phshot')?.remove();
   canvas.removeEventListener('pointerdown', down); removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', up);
   canvas.removeEventListener('wheel', wheel); removeEventListener('keydown', key); pts.clear();
-  const r = S.tgt; if (r?.emo) r.endEmote(); S.tgt = null;
+  const r = S.tgt; if (r?.emo) r.endEmote(); if (r?.faceM) r.face(null); S.tgt = null;
   const b = S.back; S.back = null; b?.();
 }
 // called every frame instead of the game camera while photo mode is open
