@@ -3,7 +3,26 @@ import { THREE, G, V, PI, rand, clamp, camera, canvas, scene, renderer, save, pe
 import { t } from './i18n.js';
 import { Level } from './level.js';
 import { ballClassic } from './modes.js';
-import { CANNON, world, place, G_STATIC, G_RUNNER, G_HAZARD, G_BALL, matBall } from './core.js';
+import { CANNON, world, place, G_STATIC, G_RUNNER, G_HAZARD, G_BALL, matBall, M } from './core.js';
+
+// buttons and the doors they open: each comes in 4 colours (the piece's turn picks the colour)
+export const KEYC = [0xff4a5e, 0x3d8bff, 0x36e0a8, 0xffd23f];
+const kstd = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.45, ...o });
+function buttonMesh(c) {
+  const g = new THREE.Group();
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 0.95, 0.16, 28), kstd(0x5a5470)); base.position.y = 0.08; base.receiveShadow = true; g.add(base);
+  const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.58, 0.62, 0.22, 28), kstd(KEYC[c], { emissive: KEYC[c], emissiveIntensity: 0.25 })); cap.position.y = 0.22; cap.castShadow = true; g.add(cap);
+  g.userData.cap = cap; return g;
+}
+function doorMesh(c) {
+  const g = new THREE.Group();
+  const b = new THREE.Mesh(new THREE.BoxGeometry(1.96, 2.6, 1.96), kstd(KEYC[c])); b.position.y = 1.3; b.castShadow = b.receiveShadow = true; g.add(b);
+  const band = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.22, 2.0), kstd(0xffffff)); band.position.y = 2.45; g.add(band);
+  const holeM = kstd(0x21124a);
+  for (const [x, z, ry] of [[0, 0.99, 0], [0, -0.99, 0], [0.99, 0, PI / 2], [-0.99, 0, PI / 2]]) { const k = new THREE.Group(); k.position.set(x, 1.25, z); k.rotation.y = ry; const c1 = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.04, 16), holeM); c1.rotation.x = PI / 2; c1.position.y = 0.12; k.add(c1); const c2 = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.3, 0.04), holeM); c2.position.y = -0.08; k.add(c2); g.add(k); }
+  return g;
+}
+M['pr/button'] = { scene: buttonMesh(0) }; M['pr/door'] = { scene: doorMesh(1) };
 
 export const PIECES = [
   { t: 'floor', name: t('Floor'), model: 'Cube_Grass_Single' },
@@ -22,6 +41,9 @@ export const PIECES = [
   { t: 'cannon', name: t('Cannon'), model: 'Cannon', rot: true },
   { t: 'coin', name: t('Coin'), model: 'Coin' },
   { t: 'pickup', name: t('Weapon crate'), model: 'k/crate-item' },
+  { t: 'button', name: t('Button'), model: 'pr/button', colour: true },
+  { t: 'door', name: t('Door'), model: 'pr/door', colour: true },
+  { t: 'mover', name: t('Moving platform'), model: 'k/block-moving-large', rot: true },
   { t: 'start', name: t('Start'), model: 'Arrow', types: ['race', 'survival'] },
   { t: 'finish', name: t('Finish'), model: 'k/flagCheckers', types: ['race'] },
   { t: 'goalRed', name: t('Red pit'), model: 'k/flag-large-red', types: ['ball'] },
@@ -84,7 +106,7 @@ export function buildFromMap(map, L) {
   const floors = [], raised = [], need = new Set();
   const key = (c, r) => c + ',' + r, holes = new Set();
   for (const it of map.items) if (it.t === 'goalRed' || it.t === 'goalBlue') for (let dc = -1; dc <= 1; dc++) for (let dr = -1; dr <= 1; dr++) holes.add(key(it.c + dc, it.r + dr));
-  for (const it of map.items) if (!['floor', 'raised'].includes(it.t)) need.add(key(it.c, it.r));
+  for (const it of map.items) if (!['floor', 'raised', 'mover'].includes(it.t)) need.add(key(it.c, it.r));
   for (const it of map.items) { if (it.t === 'floor') floors.push(it); if (it.t === 'raised') raised.push(it); need.delete(key(it.c, it.r)); }
   for (const k of need) { const [c, r] = k.split(',').map(Number); floors.push({ c, r }); }
   const solid = (f) => !holes.has(key(f.c, f.r));
@@ -94,7 +116,7 @@ export function buildFromMap(map, L) {
   L.inst('Cube_Grass_Single', raised.map((f) => ({ x: cellX(f.c), y: 0.5, z: cellZ(f.r) })));
   L.inst('Cube_Grass_Single', raised.map((f) => ({ x: cellX(f.c), y: -1.0, z: cellZ(f.r) })));
   for (const f of raised) L.box(cellX(f.c), -0.25, cellZ(f.r), 1, 1.75, 1);
-  const out = { starts: [], finishes: [], goals: {}, balls: [] };
+  const out = { starts: [], finishes: [], goals: {}, balls: [], btns: [], doors: [], openT: [0, 0, 0, 0] };
   for (const it of map.items) {
     const x = cellX(it.c), z = cellZ(it.r), [dx, dz] = DIRS[it.rot || 0];
     switch (it.t) {
@@ -112,6 +134,9 @@ export function buildFromMap(map, L) {
       case 'cannon': L.cannon(x, z, 0, dx, dz, 2.8, rand(0, 2), 15); L.box(x, 0.6, z, 0.8, 0.6, 0.8); break;
       case 'coin': L.coin(x, 1, z); break;
       case 'pickup': L.pickup(x, 0, z); break;
+      case 'button': { const col = (it.rot || 0) % 4, o = buttonMesh(col); o.position.set(x, 0, z); L.root.add(o); out.btns.push({ x, z, col, cap: o.userData.cap, on: false }); break; }
+      case 'door': { const col = (it.rot || 0) % 4, o = doorMesh(col); o.position.set(x, 0, z); L.root.add(o); out.doors.push({ x, z, col, o, b: L.box(x, 1.3, z, 1, 1.3, 1), k: 0 }); break; }
+      case 'mover': L.mover(x, 0, z, { axis: (it.rot || 0) % 2 ? 'x' : 'z', amp: 3, sp: 0.9, w: 2, d: 2, ph: rand(0, 6) }); break;
       case 'start': L.model('Arrow', x, 0.03, z, 1.4, Math.atan2(-dx, -dz) + PI / 2); out.starts.push({ x, z }); break;
       case 'goalRed': case 'goalBlue': {
         // a 6x6 pit with brick walls going down; red's pit is the one Red defends
@@ -127,6 +152,19 @@ export function buildFromMap(map, L) {
       case 'finish': L.model('k/flagCheckers', x - 1.2, 0, z, 2.4); L.model('k/flagCheckers', x + 1.2, 0, z, 2.4, PI); L.model('Cube_Question', x, 3.6, z, 0.8); out.finishes.push({ x, z }); break;
     }
   }
+  // stand on a button and every door of its colour sinks into the ground; it comes back up 4 s after you step off
+  // (never on top of someone)
+  if (out.btns.length && out.doors.length) L.updaters.push((dt) => {
+    const rs = (G.runners || []).filter((r) => !r.out);
+    for (const b of out.btns) { const on = rs.some((r) => Math.abs(r.pos.x - b.x) < 0.95 && Math.abs(r.pos.z - b.z) < 0.95 && r.pos.y < 0.9 && r.pos.y > -0.6); if (on) out.openT[b.col] = 4; if (on && !b.on && rs.some((r) => r.isPlayer && Math.abs(r.pos.x - b.x) < 0.95 && Math.abs(r.pos.z - b.z) < 0.95)) sfx.click(); b.on = on; b.cap.position.y = on ? 0.13 : 0.22; }
+    for (let c = 0; c < 4; c++) out.openT[c] = Math.max(0, out.openT[c] - dt);
+    for (const d of out.doors) {
+      const want = out.openT[d.col] > 0;
+      if (!want && d.k > 0 && rs.some((r) => Math.abs(r.pos.x - d.x) < 1.35 && Math.abs(r.pos.z - d.z) < 1.35 && r.pos.y < 2.8 && r.pos.y > -1.2)) continue;
+      const k0 = d.k; d.k = clamp(d.k + (want ? dt * 2.4 : -dt * 1.5), 0, 1); if (d.k === k0) continue;
+      const y = 1.3 - d.k * 2.64; d.o.position.y = y - 1.3; d.b.position.y = y;
+    }
+  });
   return out;
 }
 
@@ -176,6 +214,8 @@ export function customMode(map) {
       const ai = r.ai; if (ai.pi == null) ai.pi = 0;
       let best = ai.pi; for (let k = ai.pi; k < Math.min(P.length, ai.pi + 6); k++) if (Math.hypot(P[k].x - r.pos.x, P[k].z - r.pos.z) < 1.6) best = k + 1;
       ai.pi = Math.min(best, P.length - 1);
+      const ahead = P.slice(ai.pi, ai.pi + 4), shut = this.info.doors.find((d) => d.k < 0.6 && ahead.some((q) => Math.abs(q.x - d.x) < 0.5 && Math.abs(q.z - d.z) < 0.5));
+      if (shut) { let bb = null, bd = 1e9; for (const b of this.info.btns) { if (b.col !== shut.col) continue; const d = Math.hypot(b.x - r.pos.x, b.z - r.pos.z); if (d < bd) { bd = d; bb = b; } } if (bb) return { x: bb.x, z: bb.z, near: 0.1 }; }
       const w = P[ai.pi]; return { x: w.x, z: w.z, near: 0.3 };
     },
     progress(r) { const s = this.info.starts[0] || { x: 0, z: 8 }, f = this.info.finishes[0] || { x: 0, z: -40 }; return clamp(1 - Math.hypot(r.pos.x - f.x, r.pos.z - f.z) / this.len, 0, 1); },

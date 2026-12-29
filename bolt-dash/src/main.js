@@ -1956,7 +1956,8 @@ function openBuild() {
 function renderPalette() {
   $('bPal').innerHTML = piecesFor(editor.type).map((p) => `<button data-t="${p.t}" class="${editor.sel === p.t && !editor.erase ? 'on' : ''}"><img alt="" src="${THUMB['piece:' + p.t] || ''}"><span>${p.name}</span></button>`).join('');
   $('bErase').classList.toggle('on', editor.erase);
-  const r = [t('Forward'), t('Right'), t('Back'), t('Left')][editor.rot]; $('bRot').querySelector('span').textContent = r;
+  const isCol = !!PIECES.find((p) => p.t === editor.sel)?.colour; $('bRot').querySelector('.rl').hidden = isCol; $('bRot').querySelector('.cl').hidden = !isCol;
+  const r = isCol ? ['🔴 ' + t('Red'), '🔵 ' + t('Blue'), '🟢 ' + t('Green'), '🟡 ' + t('Yellow')][editor.rot] : [t('Forward'), t('Right'), t('Back'), t('Left')][editor.rot]; $('bRot').querySelector('span').textContent = r;
 }
 $('bPal').addEventListener('click', (e) => { const b = e.target.closest('[data-t]'); if (!b) return; editor.sel = b.dataset.t; editor.erase = false; sfx.click(); renderPalette(); });
 $('bRot').addEventListener('click', () => { editor.rot = (editor.rot + 1) % 4; sfx.click(); renderPalette(); });
