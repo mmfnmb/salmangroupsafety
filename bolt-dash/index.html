@@ -231,6 +231,7 @@ html[dir=rtl] svg:has(use[href="#i-back"]){transform:scaleX(-1)}
 #intro.warm .icard h2{font-size:clamp(24px,4vw,32px)} #intro.warm .icard h2 .ic{width:38px;height:38px} #intro.warm .icard p{font-size:14px;line-height:1.4}
 #intro.warm .skip{display:none}
 .chipsx{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 8px}
+.album{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:2px 0 10px}.album img{width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:8px;cursor:pointer;box-shadow:0 2px 0 rgba(33,18,74,.25)}
 .chipx{background:#ece6ff;border-radius:14px;padding:6px 12px 7px;font-size:16px;box-shadow:0 3px 0 #c4b8f0;line-height:1.1;text-align:center}
 .chipx.on{background:var(--sun);box-shadow:0 3px 0 var(--sun-d)}
 .chipx[disabled]{opacity:.55;cursor:default}
@@ -716,6 +717,7 @@ body.split2 .abilsplit{display:flex}
       <button class="peek" id="peek"></button>
       <div class="modes" id="modes" hidden></div>
       <button class="modebtn" id="modeBtn"><img class="mimg" id="modeImg" alt="" hidden><div style="flex:1;min-width:0"><small>Mode</small><b id="modeName">The Show</b><em id="modeSub"></em></div><span class="chev">Change</span></button>
+      <button class="chipbtn" id="sqBtn" hidden>🤝 <span id="sqTxt">Solo</span></button>
       <button class="storybtn" id="storyBtn">📖 <span>القصة · Story</span></button>
       <button class="chipbtn" id="onlineBtn">🌐 <span>Online</span></button>
       <button class="chipbtn" id="mp2Btn" aria-pressed="false">👥 <span>2 Players</span></button>
@@ -829,7 +831,7 @@ body.split2 .abilsplit{display:flex}
 <div id="ov" class="layer" hidden><div class="sheet"><header><h2 id="ovTitle"></h2><button id="ovClose" aria-label="Close">×</button></header><div class="body" id="ovBody"></div></div></div>
 <video id="introVid" playsinline hidden></video><div id="subLine" hidden></div><button class="btn alt skipbtn" id="introSkip" hidden>Skip</button>
 <div id="pause" class="layer veil" hidden>
-  <div class="card"><h2>Paused</h2><div class="btns"><button class="btn" id="pResume">Resume</button><button class="btn" id="pWorld">World</button><button class="btn alt" id="pQuit">Menu</button></div></div>
+  <div class="card"><h2>Paused</h2><div class="btns"><button class="btn" id="pResume">Resume</button><button class="btn" id="pPhoto">📷 <span>Photo</span></button><button class="btn" id="pWorld">World</button><button class="btn alt" id="pQuit">Menu</button></div></div>
 </div>
 
 <div id="result" class="layer veil" hidden>

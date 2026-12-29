@@ -30,6 +30,7 @@ window.__BD.loadKK = loadKK;
 import { world as worldMode, initWorld, vortex, loadPacks, need, useBuff, WORLD_MODELS, life, saveLife , prefetchWorld } from './world.js';
 import { placePowerBoxes, updatePowers } from './items.js';
 import { board, initBoard, startBoard, exitBoard, boardThumb } from './board.js';
+import { openPhoto, closePhoto, photoOn, photoUpdate, albumHtml, showAlbumPhoto } from './photo.js';
 import './coop.js';
 import { EMOTES, EMOTE, emotePose, toggleWheel, wheelOpen, closeWheel, victoryMove, TITLES, titleName, botTitle, TRAILS, botTrail, DYES, hex } from './style.js';
 import { WEAPONS, giveWeapon, fire, botFire, updateProjectiles, updatePickups, tickWeapons, clearProjectiles, dropWeapon } from './weapons.js';
@@ -140,7 +141,7 @@ addEventListener('keydown', (e) => {
   if (e.code === 'KeyT') ctl.storm = true;
   if (e.code === 'KeyM' && G.modeObj?.id === 'story' && flow.state === 'play') G.modeObj.openBoard();
   if (e.code === 'KeyG') ctl.grab = true;
-  if (e.code === 'Escape' && flow.state === 'play') { e.preventDefault(); togglePause(); } // claimed, so it doesn't also stop the announcer's voice
+  if (e.code === 'Escape' && flow.state === 'play' && !photoOn()) { e.preventDefault(); togglePause(); } // claimed, so it doesn't also stop the announcer's voice
 });
 addEventListener('keyup', (e) => { keys.delete(e.code); if (e.code === 'KeyF' || (e.code === 'Enter' && !flow.local2)) ctl.held = false; if (e.code === 'KeyG') ctl.grab = false; });
 addEventListener('blur', () => keys.clear());
@@ -536,6 +537,8 @@ function refreshMenu() {
   $('peek').innerHTML = deal.map((d) => `<img alt="" src="${THUMB[d.id] || ''}">`).join('') + `<span>${t("Today's shop deals")}<br><em>${deal.map((d) => d.name).join(' · ') || t('You own everything')}</em></span>`;
   const sel = selectedMode();
   $('modeName').textContent = sel.name; $('modeSub').textContent = sel.sub;
+  // the Show can be played solo, as a duo or a squad of 4 (with bots, or player 2 on this device)
+  $('sqBtn').hidden = flow.choice !== 'show' || !!flow.local2; $('sqTxt').textContent = SQ_NAME()[save.squad] || SQ_NAME()[1];
   const im = THUMB['mode:' + sel.thumb]; $('modeImg').hidden = !im; if (im) $('modeImg').src = im;
   $('wheelBadge').hidden = save.wheelDay === today(); $('dailyBadge').hidden = !dailyState().can;
 }
@@ -615,6 +618,7 @@ async function openOv(kind) {
       <b>${t('Victory move')}</b><div class="chipsx">${EMOTES.map((e) => chip(victoryMove() === e.id, false, `data-vic="${e.id}"`, `${e.icon} ${e.name()}`)).join('')}</div>
       <b>${t('Trail behind your feet')}</b><div class="chipsx">${TRAILS.map((x) => chip((save.equip.trail || '') === x.id, lvl < x.lvl, `data-trail="${x.id}"`, lvl < x.lvl ? `🔒 ${x.name()}<small>${t('Level {n}', { n: x.lvl })}</small>` : x.name())).join('')}</div>
       <b>${t('Colour')}</b><div class="dyes">${DYES.map((c) => `<button class="dye${(save.equip.dye ?? null) === c ? ' on' : ''}" data-dye="${c == null ? '' : c}" style="background:${c == null ? 'linear-gradient(135deg,#fff 44%,#ff4a5e 44%,#ff4a5e 56%,#fff 56%)' : hex(c)}" aria-label="${c == null ? t('None') : hex(c)}"></button>`).join('')}</div>
+      <b>📷 ${t('Photo album')}</b>${albumHtml()}
       <div class="statg"><div><b>${st.games || 0}</b>${t('Shows played')}</div><div><b>${st.rounds || 0}</b>${t('Rounds')}</div><div><b>${st.qual || 0}</b>${t('Qualified')}</div><div><b>${save.wins}</b>${t('Crowns')}</div><div><b>${levelOf(save.xp).lvl}</b>${t('Level')}</div><div><b>${(st.earned || 0).toLocaleString('en')}</b>${t('Coins earned')}</div></div>${cardHTML()}`;
     $('nameIn').addEventListener('keydown', (e) => e.stopPropagation());
     $('nameGo').addEventListener('click', () => { const v = cleanName($('nameIn').value).slice(0, 14); if (v) { save.name = v; persist2(); toast(t('Saved')); refreshMenu(); } });
@@ -623,6 +627,7 @@ async function openOv(kind) {
     B.querySelectorAll('[data-vic]').forEach((b) => b.addEventListener('click', () => { save.victory = b.dataset.vic; toast(EMOTE[save.victory].icon + ' ' + EMOTE[save.victory].name(), 1.2); re(); }));
     B.querySelectorAll('[data-trail]').forEach((b) => b.addEventListener('click', () => { if (b.dataset.trail) save.equip.trail = b.dataset.trail; else delete save.equip.trail; re(); }));
     B.querySelectorAll('[data-dye]').forEach((b) => b.addEventListener('click', () => { if (b.dataset.dye) save.equip.dye = +b.dataset.dye; else delete save.equip.dye; heroDress(); re(); }));
+    B.querySelectorAll('[data-ph]').forEach((b) => b.addEventListener('click', () => { sfx.click(); const d = showAlbumPhoto(+b.dataset.ph); if (d) d.onclose = () => openOv('profile'); }));
   }
 }
 // map preview pictures for the mode cards: build the map, snap it from its fly-over start, throw it away
@@ -862,7 +867,30 @@ function newShow(choice) {
   else if (choice === 'slasher') rounds = [{ m: 'slasher', q: 0 }];
   else if (choice.startsWith('cm:')) rounds = [{ m: 'custom', q: 5, cm: choice.slice(3) }];
   else { const md = MODES[choice]; rounds = [{ m: choice, q: md.kind === 'race' ? (choice === 'climb' ? 4 : 6) : md.kind === 'survival' ? 1 : null }]; }
-  return { choice, players, rounds, coins: 0, place: null };
+  // squads: you and the next 1 or 3 players are one squad (split screen keeps playing single rounds)
+  const squad = choice === 'show' && !flow.local2 && save.squad > 1 ? save.squad : 0;
+  if (squad) players.forEach((p, i) => { p.sq = Math.floor(i / squad); });
+  return { choice, players, rounds, coins: 0, place: null, squad };
+}
+// squads: the squads with the most players through go on (all of them, even the ones who fell); about as many
+// players as usual. Never fewer than 2 squads before the final, and the final crowns the whole winning squad.
+function squadQualify(qual, md, last) {
+  const size = flow.show.squad, sq = new Map(), idx = new Map(qual.map((r, i) => [r, i]));
+  for (const r of G.runners) { const p = r.part; if (!p || p.out) continue; let s = sq.get(p.sq); if (!s) sq.set(p.sq, s = { m: [], pts: 0, best: 1e9, tie: 0 }); s.m.push(r);
+    if (idx.has(r)) { s.pts++; s.best = Math.min(s.best, idx.get(r)); } s.tie += (r.finished ? 50 : 0) + (md.kind === 'race' && md.progress ? md.progress(r) * 20 : 0) + (r.out ? (r.ot || 0) / 10 : 30); }
+  const list = [...sq.values()].sort((a, b) => b.pts - a.pts || a.best - b.best || b.tie - a.tie), L = list.length;
+  const need = last ? 1 : Math.max(Math.min(2, L), Math.min(L - 1, Math.round(qual.length / size)));
+  return list.slice(0, need).flatMap((s) => s.m);
+}
+// squads in a team game: keep each squad on the same team (a team is picked by the runner's number)
+function squadTeams(parts, md) {
+  const n = parts.length, idx = [...Array(n).keys()], ids = [...new Set(idx.map((i) => md.teamOf(i)))];
+  const slots = ids.map((id) => idx.filter((i) => md.teamOf(i) === id)), buckets = ids.map(() => []), groups = new Map();
+  for (const p of parts) { if (!groups.has(p.sq)) groups.set(p.sq, []); groups.get(p.sq).push(p); }
+  for (const g of [...groups.values()].sort((a, b) => b.length - a.length)) { let k = 0; for (let j = 1; j < ids.length; j++) if (slots[j].length - buckets[j].length > slots[k].length - buckets[k].length) k = j; buckets[k].push(...g); }
+  for (let k = 0; k < ids.length; k++) while (buckets[k].length > slots[k].length) { const j = buckets.findIndex((b, q) => b.length < slots[q].length); if (j < 0) break; buckets[j].push(buckets[k].pop()); }
+  const out = [...parts]; buckets.forEach((b, k) => b.forEach((p, j) => { if (slots[k][j] != null) out[slots[k][j]] = p; }));
+  return new Set(out).size === n ? out : parts;
 }
 function startMatchmaking(choice) {
   if (choice === 'board') return beginBoard();
@@ -887,6 +915,8 @@ function setNLocal(n) {
 }
 $('mp2Btn').querySelector('span').textContent = t('1 Player');
 $('mp2Btn').addEventListener('click', () => { sfx.click(); setNLocal(flow.local2 ? (flow.nLocal % 4) + 1 : 2); });
+const SQ_NAME = () => ({ 1: t('Solo'), 2: t('Duos'), 4: t('Squads of 4') });
+$('sqBtn').addEventListener('click', () => { sfx.click(); save.squad = save.squad === 1 ? 2 : save.squad === 2 ? 4 : 1; persist2(); refreshMenu(); toast(save.squad > 1 ? t('{x}: if your squad gets through, you all do!', { x: SQ_NAME()[save.squad] }) : t('Solo: every player for themselves'), 2.2); });
 $('mmCancel').addEventListener('click', () => { sfx.click(); toMenu(); });
 function updateMatchmaking(dt) {
   flow.t += dt; updateDive(dt);
@@ -918,10 +948,12 @@ function startRound() {
   lobby.root.visible = false;
   G.modeObj = md; G.playerRole = null; flow.rolePicking = false; md.build(); finishLevel(G.level);
   if (md.kind === 'race' && !md.noItems && md.id !== 'custom' && save.powers !== false) placePowerBoxes(G.level, md); // power boxes in the races
-  const parts = flow.show.players.filter((p) => !p.out);
+  let parts = flow.show.players.filter((p) => !p.out);
+  if (md.team && flow.show.squad) parts = squadTeams(parts, md);
   G.runners = parts.map((p, i) => {
     const team = md.team ? md.teamOf(i) : null;
-    const r = new Runner({ i, isPlayer: p.isPlayer, isPlayer2: !!p.isPlayer2, equip: p.equip, team, name: p.name, title: p.isPlayer ? save.title : p.title }); if (p.isPlayer2) r.localIdx = p.localIdx || 1;
+    const mine = flow.show.squad && !p.isPlayer && p.sq === flow.show.players.find((q) => q.isPlayer)?.sq;
+    const r = new Runner({ i, isPlayer: p.isPlayer, isPlayer2: !!p.isPlayer2, equip: p.equip, team, name: p.name, title: p.isPlayer ? save.title : p.title, mate: mine }); r.sq = flow.show.squad ? p.sq : null; if (p.isPlayer2) r.localIdx = p.localIdx || 1;
     r.part = p; const s = md.spawn(i, parts.length); r.reset(s.x, s.y ?? 0, s.z, s.facing ?? PI);
     if (md.bats) dress(r.model, md.forceBat ? { ...r.equip, bat: md.forceBat } : r.equip, { bat: true });
     return r;
@@ -932,7 +964,9 @@ function startRound() {
   G.locals = [G.player, G.player2, G.player3, G.player4];
   // get every shader of the new map ready now, behind the intro card, so the match doesn't stutter the first time
   // each new thing comes into view; the smoothness check starts counting again from here
-  try { renderer.compileAsync(scene, camera).catch(() => {}); } catch { /* older browsers: they build shaders as they go */ }
+  // start building the shaders now (compile() hands them to the GPU without waiting; compileAsync also polls them,
+  // and that poll crashed when the round was left before they were ready)
+  try { renderer.compile(scene, camera); } catch { /* older browsers: they build shaders as they go */ }
   autoResReset();
   for (let k = 1; k < 4; k++) { const lr = G.locals[k]; if (!lr) continue; const c = CAMS[k]; CTLS[k].yaw = lr.facing + PI; c.pos.set(lr.pos.x, lr.pos.y + 4, lr.pos.z + 5); c.look.copy(lr.pos); }
   if (G.player2) setTimeout(() => toast(flow.nLocal > 2 ? t('P1: WASD + Space · P2: arrows + Enter · P3: IJKL + U · P4: numpad 8456 + 0 (or game controllers)') : t('Player 1: WASD + Space · Player 2: arrows + Enter'), 5), 1500);
@@ -1048,7 +1082,7 @@ function beginPlay() {
 // coins picked up in this round (modes can add some too, e.g. a gold jelly)
 G.addRunCoins = (n) => { flow.coins += n; $('hCoins').textContent = flow.coins; };
 function cleanupRound() {
-  closeWheel();
+  closeWheel(); closePhoto();
   if (flow.roul) { flow.roul = null; show('roul', false); document.body.classList.remove('roulOn'); }
   if (flow.cine) { flow.cine = null; $('cine').hidden = true; }
   clearAbilities(); vfxClear(); $('abil').hidden = true;
@@ -1099,6 +1133,12 @@ G.endRound = () => {
     if (md.kind === 'race') { for (const r of G.runners) if (r.finished && (w == null || (r.ft ?? 1e9) < (w.ft ?? 1e9))) w = r; }
     else { const al = G.runners.filter((r) => !r.out); w = al.length === 1 ? al[0] : al.length ? null : G.runners.reduce((b, r) => (!b || (r.ot ?? 0) > (b.ot ?? 0) ? r : b), null); }
     qualified = w ? [w] : []; flow.onlineWinner = w; }
+  if (flow.show.squad && !flow.show.online) { // squads: whole squads go through
+    const solo = G.player && qualified.includes(G.player);
+    qualified = squadQualify(qualified, md, flow.round === flow.show.rounds.length - 1);
+    const sqIn = G.player && qualified.includes(G.player);
+    if (sqIn && !solo) setTimeout(() => toast(t('Your squad got you through!'), 2.6), 900); else if (!sqIn && solo) setTimeout(() => toast(t('You made it, but your squad did not'), 2.6), 900);
+  }
   const qset = new Set(qualified.map((r) => r.part));
   for (const p of flow.show.players) if (!p.out && !qset.has(p)) p.out = true;
   const me = flow.show.players.find((p) => p.isPlayer) || flow.show.players[0], won = !me.out;
@@ -1414,6 +1454,10 @@ $('hEmo').addEventListener('click', openEmotes);
 addEventListener('keydown', (e) => { if (e.code === 'KeyB' && !e.repeat) openEmotes(); });
 $('pResume').addEventListener('click', () => togglePause(false));
 $('pQuit').addEventListener('click', () => { G.paused = false; sfx.click(); toMenu(); });
+// photo mode: from the pause menu, or P during a round (the game waits while you take the picture)
+const photoTarget = () => (G.player && !G.player.out ? G.player : (G.runners || []).find((r) => !r.out));
+$('pPhoto').addEventListener('click', () => { const r = photoTarget(); if (!r) return; show('pause', false); openPhoto(r, () => { if (flow.state === 'play' && G.paused) show('pause', true); }); });
+addEventListener('keydown', (e) => { if (e.code !== 'KeyP' || e.repeat || photoOn() || flow.state !== 'play' || G.paused || flow.local2 || flow.show?.online || document.activeElement?.tagName === 'INPUT') return; const r = photoTarget(); if (!r) return; G.paused = true; openPhoto(r, () => { G.paused = false; }); });
 $('playBtn').addEventListener('click', () => startMatchmaking(flow.choice));
 document.addEventListener('visibilitychange', () => { if (document.hidden && flow.state === 'play') togglePause(true); });
 function banner(text, good) { const b = $('banner'); b.textContent = text; b.className = ''; void b.offsetWidth; b.className = good ? 'good' : 'bad'; b.hidden = false; flow.bannerT = 2.2; G.shake = Math.max(G.shake || 0, 0.22); }
@@ -1788,7 +1832,8 @@ function frame(now = performance.now()) {
   // hit-stop: the game nearly freezes for a blink when you land a hit (the camera keeps moving)
   let dt = rdt; if (G.hitStop > 0) { G.hitStop -= rdt; dt = rdt * 0.2; }
   if (flow.state !== 'menu' && camera.view?.enabled) { camera.clearViewOffset(); lobbyOff.x = lobbyOff.y = 0; }
-  if (flow.state === 'menu') { updateLobby(dt); lobbyCam(dt); }
+  if (photoOn()) photoUpdate(rdt);
+  else if (flow.state === 'menu') { updateLobby(dt); lobbyCam(dt); }
   else if (flow.state === 'board') board.update(dt);
   else if (flow.state === 'ceremony') updateCeremony(dt);
   else if (flow.state === 'mm') updateMatchmaking(dt);

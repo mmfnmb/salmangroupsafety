@@ -1459,3 +1459,34 @@ Points · next star at {n} · {s}s
 3 stars! · {s}s
 Get {n} points for the first star
 {n} orders done
+Solo
+Duos
+Squads of 4
+{x}: if your squad gets through, you all do!
+Solo: every player for themselves
+Your squad got you through!
+You made it, but your squad did not
+Your squad
+Photo
+Bright
+Warm
+Cool
+Dream
+Old photo
+Black & white
+No frame
+Photo card
+Hearts
+Comic
+WOW!
+Back to the game
+Switch player
+Drag to turn the camera · pinch or wheel to zoom
+Higher
+Lower
+Take photo
+Saved in your album (Profile). Press and hold the photo to save it on your phone.
+Another one
+No photos yet. Pause a game and press 📷 to take one!
+Photo deleted
+Photo album

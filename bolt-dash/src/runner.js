@@ -35,7 +35,7 @@ export function wallAhead(p, dx, dz, h = 0.45, dist = 1.1) {
 }
 
 export class Runner {
-  constructor({ i, isPlayer, isPlayer2 = false, equip, team = null, name = '', title = null }) {
+  constructor({ i, isPlayer, isPlayer2 = false, equip, team = null, name = '', title = null, mate = false }) {
     this.i = i; this.isPlayer = isPlayer; this.isPlayer2 = isPlayer2; this.team = team; this.name = name;
     this.root = new THREE.Group(); scene.add(this.root);
     const body = makeBody(equip); this.model = body.model; this.base = body.base; this.kk = body.kk; this.clips = body.clips;
@@ -60,7 +60,7 @@ export class Runner {
       spin.add(a); spin.position.y = 2.35; this.root.add(spin); this.marker = spin;
     }
 
-    if (name) { this.tag = nameTag(name, isPlayer || isPlayer2 ? '#ffd23f' : team ? ({ red: '#ff8a8a', blue: '#8ac4ff', green: '#8affb0', yellow: '#ffe68a' }[team] || '#ffffff') : '#ffffff', title ? titleName(title) : null); this.tag.position.y = isPlayer ? 2.95 : 2.55; this.root.add(this.tag); }
+    if (name) { this.tag = nameTag(mate ? '🤝 ' + name : name, isPlayer || isPlayer2 ? '#ffd23f' : mate ? '#7dffb0' : team ? ({ red: '#ff8a8a', blue: '#8ac4ff', green: '#8affb0', yellow: '#ffe68a' }[team] || '#ffffff') : '#ffffff', title ? titleName(title) : null); this.tag.position.y = isPlayer ? 2.95 : 2.55; this.root.add(this.tag); }
     this.body = new CANNON.Body({ mass: 1, material: matRunner, fixedRotation: true, linearDamping: 0.01, angularDamping: 0.4, collisionFilterGroup: G_RUNNER, collisionFilterMask: G_STATIC | G_RUNNER | G_HAZARD | G_BALL });
     this.body.addShape(new CANNON.Sphere(0.42), new CANNON.Vec3(0, 0.42, 0));
     this.body.addShape(new CANNON.Sphere(0.4), new CANNON.Vec3(0, 1.05, 0));
@@ -569,7 +569,7 @@ export function think(r, dt) {
   }
   if (tgt.fire) inp.fire = true;
   // rough play: shove or grab a rival that is right in front (more often for skilled bots, never your own team)
-  if (!mode.noPush && r.grounded && Math.random() < dt * 0.9 * ai.skill) { const o = r.nearest(1.6); if (o && (!o.team || o.team !== r.team)) { if (Math.random() < 0.6) inp.push = true; else { inp.grab = true; ai.grabT = rand(0.6, 1.4); } } }
+  if (!mode.noPush && r.grounded && Math.random() < dt * 0.9 * ai.skill) { const o = r.nearest(1.6); if (o && (!o.team || o.team !== r.team) && (r.sq == null || o.sq !== r.sq)) { if (Math.random() < 0.6) inp.push = true; else { inp.grab = true; ai.grabT = rand(0.6, 1.4); } } }
   if (ai.grabT > 0) { ai.grabT -= dt; if (ai.grabT <= 0) inp.grab = false; }
   if (r.lifting) {
     ai.liftHold ??= rand(0.45, 1.2); ai.liftHold -= dt; inp.grab = ai.liftHold > 0; inp.x *= 0.4; inp.z *= 0.4;
