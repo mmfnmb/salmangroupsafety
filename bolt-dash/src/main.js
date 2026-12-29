@@ -27,6 +27,7 @@ import { net, openOnline, nameOf, equipOf, stateOf, sendMe, mulberry, backToRoom
 import { story, loadStoryPacks, loadKK, storyState, storyHas, STORY_CHAPTERS, S as SS } from './story.js';
 window.__BD.loadKK = loadKK;
 import { world as worldMode, initWorld, vortex, loadPacks, need, useBuff, WORLD_MODELS, life, saveLife , prefetchWorld } from './world.js';
+import { placePowerBoxes, updatePowers } from './items.js';
 import { WEAPONS, giveWeapon, fire, botFire, updateProjectiles, updatePickups, tickWeapons, clearProjectiles, dropWeapon } from './weapons.js';
 import { editor, customMode, getMap, PIECES, MAP_TYPES, piecesFor } from './build.js';
 import { comm, initCommunity, allMaps, featuredMaps, mapHash, publishMap, unpublishMap, recordPlay, liked, toggleLike, setFeatured, PUBLISH_PRICE, MAX_MAPS } from './community.js';
@@ -583,12 +584,14 @@ async function openOv(kind) {
       <b>${t('Music')}</b>${seg('sM', [['on', t('On')], ['off', t('Off')]], save.music === false ? 'off' : 'on')}
       <b>${t('Announcer')}</b>${seg('sA', [['on', t('On')], ['off', t('Off')]], save.announcer !== false ? 'on' : 'off')}
       <div class="annRow"><button class="btn alt" id="sAT">${t('Test the announcer voice')}</button><small id="sAS"></small></div>
+      <b>${t('Power boxes in races')}</b>${seg('sPw', [['on', t('On')], ['off', t('Off')]], save.powers === false ? 'off' : 'on')}
       <b>${t('Vibration')}</b>${seg('sV', [['on', t('On')], ['off', t('Off')]], save.buzz === false ? 'off' : 'on')}
       <b>${t('Camera speed')}</b>${seg('sC', [[0.6, t('Slow')], [1, t('Normal')], [1.6, t('Fast')]], save.sens)}
       <b>${t('Language')}</b><select id="sLang">${LANGS.filter(([c]) => c === 'en' || (globalThis.__BD_LANG?.langs || {})[c]).map(([c, n]) => `<option value="${c}" ${c === LANG ? 'selected' : ''}>${n}</option>`).join('')}</select>
     <button class="btn alt" id="sIntro">${t('Watch the intro film again')}</button>`;
     const bind = (id, fn) => $(id).addEventListener('click', (e) => { const b = e.target.closest('[data-v]'); if (!b) return; fn(b.dataset.v); persist2(); sfx.click(); openOv('settings'); });
     bind('sQ', (v) => { save.quality = v; applyQuality(); }); bind('sF', (v) => { save.fpsCap = parseInt(v, 10) || 0; nextFrameT = 0; }); bind('sS', (v) => { save.muted = v === 'off'; sfx.musicRefresh(); }); bind('sM', (v) => { save.music = v === 'on'; sfx.musicRefresh(); }); bind('sC', (v) => { save.sens = parseFloat(v); }); bind('sV', (v) => { save.buzz = v === 'on'; if (save.buzz) feel.buzz(60); }); bind('sA', (v) => { ann.set(v === 'on'); if (v === 'on') ann.say('quip', {}, 3); });
+    bind('sPw', (v) => { save.powers = v === 'on'; });
     $('sAT').addEventListener('click', () => { if (!ann.on) ann.set(true); ann.test(); setTimeout(showVoice, 2500); });
     const showVoice = () => ann.status().then((st) => { const el = $('sAS'); if (!el) return; el.textContent = { claude: t('Voice: Claude'), recorded: t('Voice: recorded commentators'), live: t('Voice: live AI voice on this device'), device: t('Voice: this device'), 'device-nolang': t('This device has no voice for this language'), off: t('Reading aloud is turned off for this game in its Permissions menu'), none: t('This device can\'t speak: captions only') }[st.kind] + (st.err && st.kind === 'claude' ? ' (' + st.err + ')' : ''); });
     showVoice();
@@ -894,6 +897,7 @@ function startRound() {
   cleanupRound();
   lobby.root.visible = false;
   G.modeObj = md; G.playerRole = null; flow.rolePicking = false; md.build(); finishLevel(G.level);
+  if (md.kind === 'race' && !md.noItems && md.id !== 'custom' && save.powers !== false) placePowerBoxes(G.level, md); // power boxes in the races
   const parts = flow.show.players.filter((p) => !p.out);
   G.runners = parts.map((p, i) => {
     const team = md.team ? md.teamOf(i) : null;
@@ -1519,7 +1523,7 @@ function stepRound(dt) {
     r.update(dt);
   }
   if (flow.show?.online) { netDrive(dt); sendMe(G.player, dt); }
-  if (live) { md.update?.(dt); updatePickups(); }
+  if (live) { md.update?.(dt); updatePickups(); updatePowers(dt); }
   tickWeapons(dt); updateProjectiles(dt);
   G.level.update(dt, G.t, live);
   world.step(1 / 60, dt, 4);

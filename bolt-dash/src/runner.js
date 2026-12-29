@@ -223,7 +223,8 @@ export class Runner {
       if (this.perk === 'float' && !this.grounded && v.y < -6) v.y = damp(v.y, -6, 6, dt);
       if (cape === 'glide' && !this.grounded && v.y < -3.2 && this.state === 'run') { v.y = damp(v.y, -3.2, 10, dt); if (Math.random() < dt * 12) puffs.emit({ pos: V(b.position.x, b.position.y + 0.9, b.position.z), vel: V(0, 0.6, 0), life: 0.4, size: 0.12, drag: 2, color: 0xffd0d0 }); }
       if (this.jumpBuf > 0 && this.coyote > 0 && !dive) {
-        v.y = JUMP_V * (cape === 'high' ? 1.18 : 1) * (this.perk === 'jump' ? 1.06 : 1) * (this.food === 'jump' ? 1.08 : 1); this.coyote = 0; this.jumpBuf = 0; this.grounded = false; this.squash = 1.25;
+        v.y = JUMP_V * (cape === 'high' ? 1.18 : 1) * (this.perk === 'jump' ? 1.06 : 1) * (this.food === 'jump' ? 1.08 : 1) * (this.springJumps > 0 ? 1.45 : 1); this.coyote = 0;
+        if (this.springJumps > 0) { this.springJumps--; fx.burst(V(b.position.x, b.position.y + 0.2, b.position.z), 0x4be37a, 12, 5); if (this.isPlayer) sfx.boing(); } this.jumpBuf = 0; this.grounded = false; this.squash = 1.25;
         this.play('Jump', 0.05);
         fx.dust(V(b.position.x, b.position.y + 0.1, b.position.z), 5);
         if (this.isPlayer) sfx.jump();
@@ -312,7 +313,7 @@ export class Runner {
   nearest(range) {
     let best = null, bd = range; const fx_ = Math.sin(this.facing), fz = Math.cos(this.facing);
     for (const o of G.runners || []) {
-      if (o === this || o.out || o.finished) continue;
+      if (o === this || o.out || o.finished || o.ghostT > 0) continue;
       const dx = o.pos.x - this.pos.x, dz = o.pos.z - this.pos.z, d = Math.hypot(dx, dz);
       if (d > bd || Math.abs(o.pos.y - this.pos.y) > 1.3 || (dx * fx_ + dz * fz) / (d || 1) < 0.15) continue;
       best = o; bd = d;
