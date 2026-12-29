@@ -181,7 +181,7 @@ canvas.addEventListener('pointermove', (e) => {
   if (drag.paint) { paintAt(e, false); return; }
   const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.moved += Math.abs(dx) + Math.abs(dy);
   if (drag.moved >= 8 && ctl.held && ctl.charge && !keys.has('KeyF')) { ctl.held = false; ctl.charge = null; show('pwr', false); }
-  if (flow.state === 'build') { editor.cam.x = clamp(editor.cam.x - dx * editor.cam.zoom * 0.0025, -14, 14); editor.cam.z = clamp(editor.cam.z - dy * editor.cam.zoom * 0.004, -80, 14); }
+  if (flow.state === 'build') { if (pinch.pts.size < 2) editor.cam.x = clamp(editor.cam.x - dx * editor.cam.zoom * 0.0025, -14, 14); if (pinch.pts.size < 2) editor.cam.z = clamp(editor.cam.z - dy * editor.cam.zoom * 0.004, -80, 14); }
   else if (flow.state === 'menu') { lobby.spin = (lobby.spin || 0) + dx * 0.012; lobby.spinT = 4; }
   else if (drag.p2) { const c = CTLS[drag.pk]; c.dragT = performance.now(); c.yaw -= dx * 0.006 * save.sens; c.pitch = clamp(c.pitch + dy * 0.004 * save.sens, -0.45, 1.1); }
   else { ctl.dragT = performance.now(); ctl.yaw -= dx * 0.006 * save.sens; ctl.pitch = clamp(ctl.pitch + dy * 0.004 * save.sens, -0.45, 1.1); }
@@ -189,7 +189,7 @@ canvas.addEventListener('pointermove', (e) => {
 });
 canvas.addEventListener('pointerup', (e) => {
   if (!keys.has('KeyF')) ctl.held = false;
-  if (drag && drag.moved < 8) {
+  if (drag && drag.moved < 8 && !pinch.was) {
     if (flow.state === 'build') editor.tap(e.clientX, e.clientY);
     else if (flow.state === 'menu') heroEmote();
     else if (flow.state === 'fly') { if (flow.roul && !flow.roul.landed) flow.roul.t = flow.roul.T; else flow.flyT = 99; }
@@ -198,6 +198,12 @@ canvas.addEventListener('pointerup', (e) => {
   drag = null;
 });
 canvas.addEventListener('pointercancel', () => { drag = null; });
+// the map editor on a phone: two fingers pinch to zoom (a pinch never places a piece)
+const pinch = { pts: new Map(), d0: 0, z0: 0, was: false };
+const pinchD = () => { const [a, b] = [...pinch.pts.values()]; return Math.hypot(a.x - b.x, a.y - b.y) || 1; };
+canvas.addEventListener('pointerdown', (e) => { if (flow.state !== 'build') return; pinch.pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (pinch.pts.size === 2) { pinch.d0 = pinchD(); pinch.z0 = editor.cam.zoom; pinch.was = true; } });
+canvas.addEventListener('pointermove', (e) => { const q = pinch.pts.get(e.pointerId); if (!q) return; q.x = e.clientX; q.y = e.clientY; if (pinch.pts.size === 2 && flow.state === 'build') editor.cam.zoom = clamp(pinch.z0 * pinch.d0 / pinchD(), 12, 60); });
+for (const ev of ['pointerup', 'pointercancel']) canvas.addEventListener(ev, (e) => { pinch.pts.delete(e.pointerId); if (pinch.pts.size < 2) pinch.d0 = 0; if (!pinch.pts.size) pinch.was = false; });
 canvas.addEventListener('wheel', (e) => { if (flow.state === 'build') { editor.cam.zoom = clamp(editor.cam.zoom + e.deltaY * 0.02, 12, 60); e.preventDefault(); } }, { passive: false });
 {
   const stick = $('stick'), knob = $('knob'); let sid = null, cx = 0, cy = 0;
