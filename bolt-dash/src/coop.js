@@ -24,6 +24,19 @@ const angMod = (a) => ((a % PI) + PI * 1.5) % PI - PI / 2;
 
 // ---------------------------------------------------------------- the boss bar (top of the screen)
 let barEl = null;
+// throwing what you carry (push button): it flies in an arc to a teammate in front of you, or a few metres ahead
+function throwAim(r, maxD = 11) {
+  const fx_ = Math.sin(r.facing), fz = Math.cos(r.facing); let best = null, bs = -1;
+  for (const o of live()) { if (o === r || o.carrying) continue; const dx = o.pos.x - r.pos.x, dz = o.pos.z - r.pos.z, d = Math.hypot(dx, dz); if (d < 1.5 || d > maxD) continue; const f = (dx * fx_ + dz * fz) / d; if (f > 0.7 && f * 10 - d * 0.3 > bs) { bs = f * 10 - d * 0.3; best = o; } }
+  if (best) { const v = best.body.velocity; return { x: best.pos.x + v.x * 0.35, z: best.pos.z + v.z * 0.35, to: best }; }
+  return { x: r.pos.x + fx_ * 7, z: r.pos.z + fz * 7, to: null };
+}
+// moves a thrown thing along its arc; true when it lands
+function flyStep(f, obj, dt) {
+  f.t += dt; const k = clamp(f.t / f.T, 0, 1);
+  obj.position.set(f.x0 + (f.x1 - f.x0) * k, f.y0 + (f.y1 - f.y0) * k + Math.sin(k * PI) * f.h, f.z0 + (f.z1 - f.z0) * k); obj.rotation.x += dt * 9;
+  return k >= 1;
+}
 function bossBar(on, name, hp, max, sub, mood) {
   if (!on) { barEl?.remove(); barEl = null; return; }
   if (!barEl) {
@@ -155,6 +168,14 @@ const boss = {
     c.x = x; c.z = z; c.obj.position.set(x, 0.9, z);
     if (r.isPlayer) toast(t('You dropped the battery!'), 1.2);
   },
+  onAnyPush(r) { // throw the battery to a teammate (or onto a ready cannon pad)
+    const c = r.core; if (!c) return;
+    const a = throwAim(r); let x = a.x, z = a.z; const dd = Math.hypot(x, z); if (dd > ISL - 1.5) { x *= (ISL - 1.5) / dd; z *= (ISL - 1.5) / dd; } if (dd < 3.6) { const k = 3.6 / Math.max(0.1, dd); x *= k; z *= k; }
+    r.core = null; r.carrying = false; c.by = null; c.free = 0; c.thrower = r;
+    const d = Math.hypot(x - r.pos.x, z - r.pos.z);
+    c.toss = { t: 0, T: 0.35 + d * 0.045, x0: r.pos.x, y0: r.pos.y + 2.1, z0: r.pos.z, x1: x, y1: 0.9, z1: z, h: 1.2 + d * 0.18 }; c.x = x; c.z = z;
+    sfx.swing(); if (r.isPlayer && a.to) toast(t('Catch!'), 0.8);
+  },
   onHit(r) { this.drop(r, true); },
   onShot(r) { this.drop(r, true); },
   // a battery pops out of his back and lands somewhere on the island (it can't be picked up mid-air)
@@ -283,6 +304,13 @@ const boss = {
           cn.load = 0.9; cn.cool = 2.2; cn.by = r; sfx.pickup(); fx.burst(V(cn.px, 1.2, cn.pz), 0xffd23f, 16, 5);
           if (r.isPlayer) toast(t('Loaded! Fire!'), 1); break;
         }
+        continue;
+      }
+      if (c.toss) { // thrown: a teammate can catch it; landing on a ready pad loads that cannon
+        const landed = flyStep(c.toss, c.obj, dt), k = c.toss.t / c.toss.T;
+        if (k > 0.55) { const o = al.find((q) => !q.core && !q.carrying && q !== c.thrower && q.state !== 'tumble' && Math.hypot(q.pos.x - c.obj.position.x, q.pos.z - c.obj.position.z) < 1.3 && Math.abs(q.pos.y + 1.7 - c.obj.position.y) < 1.8); if (o) { c.toss = null; c.by = o; o.core = c; o.carrying = true; if (o.isPlayer) { sfx.pickup(); toast(t('Nice catch!'), 0.9); } continue; } }
+        if (landed) { c.toss = null; c.obj.rotation.x = 0; const cn = this.cannons.find((q) => q.cool <= 0 && Math.hypot(c.x - q.px, c.z - q.pz) < 1.75);
+          if (cn) { c.obj.removeFromParent(); this.cores.splice(i, 1); cn.load = 0.9; cn.cool = 2.2; cn.by = c.thrower; sfx.pickup(); fx.burst(V(cn.px, 1.2, cn.pz), 0xffd23f, 16, 5); if (c.thrower?.isPlayer) toast(t('Slam dunk!'), 1); } else c.free = 0.15; }
         continue;
       }
       if (c.fly != null) { c.fly += dt; const k = clamp(c.fly / 1.1, 0, 1); c.obj.position.set(c.x * k, 5.5 + (0.9 - 5.5) * k + Math.sin(k * PI) * 4, c.z * k); if (k >= 1) { c.fly = null; fx.burst(V(c.x, 0.8, c.z), 0xffd23f, 10, 4); } continue; }
@@ -626,6 +654,14 @@ const factory = {
     const s = r.toy; if (!s) return; r.toy = null; r.carrying = false; s.by = null; s.free = 0.6;
     s.x = clamp(r.pos.x + (fling ? rand(-1.5, 1.5) : 0), -this.W + 1, this.W - 1); s.z = clamp(r.pos.z + (fling ? rand(-1.5, 1.5) : 0), -this.D + 1, this.D - 1);
   },
+  onAnyPush(r) { // throw your toy to a teammate (or into the truck's ring!)
+    const s = r.toy; if (!s) return;
+    const a = throwAim(r); let x = clamp(a.x, -this.W + 1, this.W - 1), z = clamp(a.z, -this.D + 1, this.D - 1);
+    r.toy = null; r.carrying = false; s.by = null; s.free = 0; s.thrower = r;
+    const d = Math.hypot(x - r.pos.x, z - r.pos.z);
+    s.fly = { t: 0, T: 0.35 + d * 0.045, x0: r.pos.x, y0: r.pos.y + 2, z0: r.pos.z, x1: x, y1: 0.45, z1: z, h: 1.2 + d * 0.18 }; s.x = x; s.z = z;
+    sfx.swing(); if (r.isPlayer && a.to) toast(t('Catch!'), 0.8);
+  },
   onHit(r) { this.dropToy(r, true); },
   onShot(r) { this.dropToy(r, true); },
   // which toys are still needed (oldest order first), minus those already being carried
@@ -667,6 +703,12 @@ const factory = {
     // toys: carried over the head, or picked up when you walk into them
     for (const s of [...this.toys]) {
       s.free -= dt;
+      if (s.fly) { // flying: anyone it reaches catches it; landing in the truck's ring delivers it
+        const landed = flyStep(s.fly, s.obj, dt), k = s.fly.t / s.fly.T;
+        if (k > 0.55) { const o = al.find((q) => !q.toy && !q.carrying && q !== s.thrower && q.state !== 'tumble' && Math.hypot(q.pos.x - s.obj.position.x, q.pos.z - s.obj.position.z) < 1.3 && Math.abs(q.pos.y + 1.6 - s.obj.position.y) < 1.8); if (o) { s.fly = null; s.by = o; o.toy = s; o.carrying = true; fx.burst(s.obj.position.clone(), TOYS[s.k].col, 8, 3); if (o.isPlayer) { sfx.pickup(); toast(t('Nice catch!'), 0.9); } continue; } }
+        if (landed) { s.fly = null; s.obj.rotation.x = 0; if (Math.hypot(s.x - this.dropAt.x, s.z - this.dropAt.z) < 2.1 && s.thrower) { const th = s.thrower; th.toy = s; this.deliver(th); if (th.isPlayer) toast(t('Slam dunk!'), 1); } else s.free = 0.15; }
+        continue;
+      }
       if (s.by) {
         const r = s.by; if (r.out || r.state === 'tumble' || r.lifter) { this.dropToy(r, true); continue; }
         s.obj.position.set(r.pos.x, r.pos.y + 2.0 + Math.sin(G.t * 8) * 0.05, r.pos.z); s.obj.rotation.y = r.facing;
@@ -675,7 +717,7 @@ const factory = {
       }
       s.pop = Math.min(1, s.pop + dt * 3); s.obj.position.set(s.x, 0.45 + Math.abs(Math.sin(G.t * 3 + s.x)) * 0.1, s.z); s.obj.rotation.y += dt * 1.5; s.obj.scale.setScalar(0.4 + s.pop * 0.6);
       if (s.free > 0) continue;
-      for (const r of al) { if (r.toy || r.state === 'tumble' || r.lifter || r.busy || r.carrying) continue; if (Math.hypot(r.pos.x - s.x, r.pos.z - s.z) < 1.1 && r.pos.y < 1.5) { s.by = r; r.toy = s; r.carrying = true; if (r.isPlayer) { sfx.pickup(); toast(this.needed().includes(s.k) ? t('Take it to the truck!') : t('Nobody needs this one right now'), 1.2); } break; } }
+      for (const r of al) { if (r.toy || r.state === 'tumble' || r.lifter || r.busy || r.carrying) continue; if (Math.hypot(r.pos.x - s.x, r.pos.z - s.z) < 1.1 && r.pos.y < 1.5) { s.by = r; r.toy = s; r.carrying = true; if (r.isPlayer) { sfx.pickup(); toast(this.needed().includes(s.k) ? t('Take it to the truck, or push to throw it!') : t('Nobody needs this one right now'), 1.6); } break; } }
     }
     this.drop.material.opacity = 0.55 + Math.sin(this.t * 4) * 0.25; if (this.arrow) this.arrow.position.y = 2.6 + Math.sin(this.t * 3) * 0.25;
     this.panel();
