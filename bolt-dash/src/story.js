@@ -271,7 +271,7 @@ export const story = {
     // metres per KayKit unit, measured from the 1x1x1 block
     const b = bbox(M['kk/platform_1x1x1_blue'].scene).getSize(V()); st()._ks = 1.6 / b.x; this.u = 1.6;
     this.dark = 1; // how dark the whole world still is (0..1)
-    const ch = CHAPTERS[this.chapter] || CHAPTERS[1]; this.ch = ch; this.skin = null; this.bridgeSkin = null; ch.build.call(this, L);
+    const ch = CHAPTERS[this.chapter] || CHAPTERS[1]; this.ch = ch; this.skin = null; this.bridgeSkin = null; this.cfg = null; ch.build.call(this, L);
     storyscape(L, CHAPTERS[this.chapter] ? this.chapter : 1); // the world's own look far around it (and rock under every island)
     this.arrow = place('Arrow', 0, -50, 0, 1.05, 0, L.root); { const g = new THREE.Group(); const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.9, 40, 14, 1, true), new THREE.MeshBasicMaterial({ color: 0xffd23f, transparent: true, opacity: 0.18, depthWrite: false, side: THREE.DoubleSide })); beam.position.y = 20;
       const ring = new THREE.Mesh(new THREE.RingGeometry(1.4, 1.75, 6), new THREE.MeshBasicMaterial({ color: 0xffe066, transparent: true, opacity: 0.8, depthWrite: false, side: THREE.DoubleSide })); ring.rotation.x = -PI / 2; ring.position.y = 0.12;
@@ -1004,8 +1004,15 @@ story.dropPiece = function (pos) {
 // ---------------------------------------------------------------- chapter 2: the Forest
 const TRIBAL = () => S('Tribal', 'تريبال'), DK = () => S('Dark King', 'ملك الظلام');
 // a tree that is solid: you bump into its trunk
+// a world can paint its leaves (snow on the trees and bushes of Ice Land)
+const leafMats = new Map();
+function leafPaint(o, hex) {
+  const h = {};
+  o.traverse((m) => { if (!m.isMesh || !m.material?.color) return; m.material.color.getHSL(h); if (h.h < 0.17 || h.h > 0.47 || h.s < 0.2) return;
+    const key = m.material.uuid + hex; if (!leafMats.has(key)) { const c = m.material.clone(); c.color.setHex(hex).offsetHSL(0, 0, (h.l - 0.4) * 0.25); leafMats.set(key, c); } m.material = leafMats.get(key); });
+}
 story.tree = function (name, x, y, z, s, region) {
-  const o = place(name, x, y, z, s, rand(0, PI * 2), this.L.root); o.userData.static = true; if (region) darken(regionMats(this.L, region), o);
+  const o = place(name, x, y, z, s, rand(0, PI * 2), this.L.root); o.userData.static = true; if (this.cfg?.leaf) leafPaint(o, this.cfg.leaf); if (region) darken(regionMats(this.L, region), o);
   const sz = bbox(o).getSize(V()), k = /Tree/.test(name) ? 0.13 : 0.4; this.L.box(x, y + sz.y * (k > 0.2 ? 0.45 : 0.3), z, Math.max(0.45, sz.x * k), sz.y * (k > 0.2 ? 0.45 : 0.3), Math.max(0.45, sz.z * k));
   if (k < 0.2) this.L.box(x, y + sz.y * 0.74, z, sz.x * 0.36, sz.y * 0.24, sz.z * 0.36); // the leaves: you can stand on top of a tree
   return o;
@@ -1241,7 +1248,7 @@ function fakeKing(name, gift, thanks) {
 const MINI = (model, name, lines, thanks, hp = 6) => ({ model, name, lines, thanks, hp });
 // Ice Land
 CHAPTERS[3] = themed({
-  n: 3, title: S('Chapter 3: Ice Land', 'الفصل 3: أرض الجليد'), colors: ['blue', 'blue'], floor: 'snow', bridge: 'ice', bossR: 15, blobs: ['k/pet-Birb', 'k/pet-Pigeon', 'k/pet-Dog', 'k/pet-GreenBlob'],
+  n: 3, title: S('Chapter 3: Ice Land', 'الفصل 3: أرض الجليد'), colors: ['blue', 'blue'], floor: 'snow', bridge: 'ice', leaf: 0xeaf4fc, bossR: 15, blobs: ['k/pet-Birb', 'k/pet-Pigeon', 'k/pet-Dog', 'k/pet-GreenBlob'],
   sky: { top: 0x020a1a, mid: 0x0a2a4a, hor: 0x2a8ab0, low: 0x082040, fog: 0x0c2a40, rc: 0x7af0ff, aur: 2.4 }, props: ['Tree', 'Tree', 'Rock_1', 'Rock_2', 'Bush', 'k/block-snow-low-hexagon'],
   regions: [{ id: 'caves', a: -1.0, r: 13, crystals: 5, blobs: 6 }, { id: 'peak', a: 1.0, r: 13, tower: 18, blobs: 3 }, { id: 'lake', a: 1.95, r: 13, lost: 4, blobs: 4, crack: true, floor: 'ice' }, { id: 'den', a: -1.95, r: 13, blobs: 3, mini: MINI('Bunny', S('Snow Bunny', 'أرنب التلج'), [[S('Snow Bunny', 'أرنب التلج'), S('Hop hop! My snow, my rules!', 'هوب هوب! تلجي، قواعدي!')]], S('Hop... I feel warm again. Thank you!', 'هوب... حاسس بالدفا تاني. شكرًا!')) },
     { id: 'village', a: 2.75, r: 13, blobs: 8 }, { id: 'slide', a: -2.75, r: 13, hoops: 8, blobs: 2, floor: 'ice' }],
