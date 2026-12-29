@@ -2,14 +2,45 @@
 // them last gets the point (2 with the Golden Blaster). First to the goal wins, or the most points when the time
 // is up. You come straight back after a fall. Rules you choose (save.brawl): the goal, the Golden Blaster,
 // powers that stay with you (fire, ice, boom, ghost), shield bubbles and weapon crates (blasters, boomerangs).
-import { THREE, G, M, V, PI, rand, pick, fx, puffs, sfx, toast, save } from './core.js';
+import { THREE, CANNON, G, M, V, PI, rand, pick, fx, puffs, sfx, toast, save, world, matBall, G_STATIC, G_RUNNER, G_HAZARD, G_BALL } from './core.js';
+import { holdItem, ITEM } from './cosmetics.js';
 import { t } from './i18n.js';
 import { Level } from './level.js';
 import { MODES, MODE_LIST } from './modes.js';
 import { giveWeapon, dropWeapon } from './weapons.js';
 import { ghostLook } from './items.js';
 
-export const brawlRules = () => ({ goal: 10, gold: true, powers: true, shields: true, weapons: true, ...(save.brawl || {}) });
+export const brawlRules = () => ({ goal: 10, gold: true, powers: true, shields: true, weapons: true, soft: true, oneHit: false, ...(save.brawl || {}) });
+// soft things to bonk with, lying on the island: each does something silly, and lasts a few hits
+const SOFT = {
+  'bat-bread': { k: 1.3, hits: 8, say: () => t('Baguette! Quick bonks') },
+  'bat-fish': { k: 1.35, hits: 6, say: () => t('Fish! Whoever you bonk slips') },
+  'bat-banana': { k: 1.25, hits: 6, say: () => t('Banana! Whoever you bonk spins round') },
+  'bat-cane': { k: 1.2, hits: 6, say: () => t('Candy cane! Bonks them up in the air') },
+  'bat-pin': { k: 1.3, hits: 6, say: () => t('Rolling pin! Bonks them flat') },
+  'bat-bone': { k: 1.5, hits: 5, say: () => t('Bone! Big bouncy bonks') },
+};
+const SOFT_IDS = Object.keys(SOFT);
+export const clubOf = (r) => r.club;
+function setClub(r, id) {
+  r.club = id ? { id, n: SOFT[id].hits, t: 30 } : null;
+  holdItem(r.model, id ? 'bat:' + id : null);
+}
+// a striped beach ball (drawn here)
+let ballTex = null;
+function beachBall(rad) {
+  if (!ballTex) { const c = document.createElement('canvas'); c.width = 256; c.height = 128; const x = c.getContext('2d'); const cols = ['#ff4a5e', '#ffffff', '#ffd23f', '#ffffff', '#3d8bff', '#ffffff']; cols.forEach((cl, i) => { x.fillStyle = cl; x.fillRect(i * 256 / 6, 0, 256 / 6 + 1, 128); }); ballTex = new THREE.CanvasTexture(c); ballTex.colorSpace = THREE.SRGBColorSpace; }
+  const m = new THREE.Mesh(new THREE.SphereGeometry(rad, 24, 16), new THREE.MeshStandardMaterial({ map: ballTex, roughness: 0.35 })); m.castShadow = true; return m;
+}
+// a round bush with flowers (drawn here)
+const LEAF = [new THREE.MeshStandardMaterial({ color: 0x45b65a, roughness: 0.8, flatShading: true }), new THREE.MeshStandardMaterial({ color: 0x5fd06a, roughness: 0.8, flatShading: true })];
+const PETAL = [0xff7ab8, 0xffd23f, 0xffffff, 0xb07cff].map((c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.6 }));
+function bush() {
+  const g = new THREE.Group();
+  for (const [x, y, z, r] of [[0, 0.55, 0, 0.75], [0.5, 0.4, 0.2, 0.5], [-0.45, 0.42, -0.15, 0.55], [0.1, 0.45, -0.5, 0.45], [-0.15, 0.95, 0.15, 0.45]]) { const m = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 1), LEAF[(x > 0) | 0]); m.position.set(x, y, z); m.castShadow = true; g.add(m); }
+  for (let k = 0; k < 7; k++) { const a = rand(0, PI * 2), h = rand(0.35, 1.1), d = Math.sqrt(Math.max(0, 0.9 - (h - 0.5) ** 2)) * 0.9; const f = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 6), pick(PETAL)); f.position.set(Math.cos(a) * d, h, Math.sin(a) * d); g.add(f); }
+  return g;
+}
 const R = 12.5; // island radius
 const POW = {
   fire: { col: 0xff7a3d, name: () => t('Fire fists! Your pushes hit much harder') },
@@ -35,7 +66,7 @@ body.photo #brawlBoard{display:none}</style><div class="gl"></div><div class="ro
 const brawl = {
   id: 'brawl', name: t('Knock-Off Party'), short: t('Knock-off'), kind: 'survival', icon: 'target', camDist: 7.4, camPitch: 0.48,
   desc: t('Everyone against everyone! Push, shoot and throw the others off the island. Whoever knocked them off gets a point. First to the goal wins. Choose the rules yourself!'),
-  get weapons() { const R2 = brawlRules(); return [R2.weapons && t('Boomerang + Blasters'), R2.gold && t('Golden Blaster'), R2.powers && t('Powers'), R2.shields && t('Shields')].filter(Boolean).join(' · ') || t('Just pushes'); },
+  get weapons() { const R2 = brawlRules(); return [R2.oneHit && t('One hit and you pop'), R2.soft && t('Soft bonkers'), R2.weapons && t('Boomerang + Blasters'), R2.gold && t('Golden Blaster'), R2.powers && t('Powers'), R2.shields && t('Shields')].filter(Boolean).join(' · ') || t('Just pushes'); },
   starsFor(r, won) { if (!won) return 0; const best = Math.max(...G.runners.filter((o) => o !== r).map((o) => o.pts || 0), 0); return (r.pts || 0) >= best + 3 ? 3 : (r.pts || 0) > best ? 2 : 1; },
   build() {
     const rules = this.rules = brawlRules();
@@ -62,9 +93,47 @@ const brawl = {
     if (rules.powers) for (let k = 0; k < 3; k++) { const a = k * PI * 2 / 3 + 0.2; orb(Math.cos(a) * 3.2, Math.sin(a) * 3.2, 'power'); }
     if (rules.shields) for (const a of [PI * 0.25, PI * 1.25]) orb(Math.cos(a) * 10.4, Math.sin(a) * 10.4, 'shield');
     this.orbs.forEach((o) => this.rollOrb(o));
+    // soft things to bonk with
+    this.softs = [];
+    if (rules.soft) for (let k = 0; k < 3; k++) { const a = k * PI * 2 / 3 + 1.2, x = Math.cos(a) * 6.6, z = Math.sin(a) * 6.6; this.softs.push(this.softSpot(L, x, z, true)); }
+    // bushes you can break (and something may be hiding inside)
+    this.bushes = [];
+    for (let k = 0; k < 8; k++) { const a = k * PI / 4 + 0.39, d = k % 2 ? 10.3 : 7.9, x = Math.cos(a) * d, z = Math.sin(a) * d, g = bush(); g.position.set(x, 0, z); g.rotation.y = rand(0, 6); L.root.add(g); this.bushes.push({ g, x, z, on: true, t: 0, grow: 1 }); }
+    // beach balls and little crates: push them around (and off the edge)
+    this.props = [];
+    const prop = (obj, shape, mass, x, z, y0) => { L.root.add(obj); const b = new CANNON.Body({ mass, material: matBall, linearDamping: 0.25, angularDamping: 0.35, collisionFilterGroup: G_BALL, collisionFilterMask: G_STATIC | G_RUNNER | G_HAZARD | G_BALL }); b.addShape(shape); b.position.set(x, y0, z); world.addBody(b); L.bodies.push(b); this.props.push({ obj, b, x, z, y0 }); };
+    for (const a of [0.15, 2.25, 4.35]) prop(beachBall(0.75), new CANNON.Sphere(0.75), 1.2, Math.cos(a) * 3.6, Math.sin(a) * 3.6, 0.8);
+    for (const a of [1.2, 3.3, 5.4]) { const src = M['k/crate'] || M['k/crate-strong'], o = src ? src.scene.clone() : new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), std(0xc98a4b)); if (src) { const bb = new THREE.Box3().setFromObject(o), sz = bb.getSize(V()), k = 1.1 / Math.max(sz.x, sz.y, sz.z); o.scale.multiplyScalar(k); o.position.y = 0; } const w = new THREE.Group(); if (src) { const bb = new THREE.Box3().setFromObject(o), c = bb.getCenter(V()); o.position.sub(c); } w.add(o); w.traverse((q) => { if (q.isMesh) q.castShadow = true; }); prop(w, new CANNON.Box(new CANNON.Vec3(0.55, 0.55, 0.55)), 3, Math.cos(a) * 9, Math.sin(a) * 9, 0.6); }
     L.scenery(40, -40, 30);
-    this.time = 180; this.t = 0; this.goldT = 14; this.goldOn = null; this.ended = false; this.endT = 0;
+    this.time = rules.oneHit ? 100 : 180; this.t = 0; this.goldT = 14; this.goldOn = null; this.ended = false; this.endT = 0;
     this.fly = [[0, 24, 24, 0, 0, 0], [16, 5, 6, 0, 1, 0], [0, 7, 15, 0, 1, 0]];
+  },
+  softSpot(L, x, z, on) {
+    const g = new THREE.Group(); g.position.set(x, 0, z); L.root.add(g);
+    const ring = new THREE.Mesh(new THREE.RingGeometry(0.55, 0.75, 28), new THREE.MeshBasicMaterial({ color: 0xffd23f, transparent: true, opacity: 0.7, side: THREE.DoubleSide, depthWrite: false })); ring.rotation.x = -PI / 2; ring.position.y = 0.04; g.add(ring);
+    const sp = { g, ring, x, z, on: false, t: on ? 0 : 10, id: null, item: null, fixed: on };
+    if (on) this.fillSoft(sp); else g.visible = false;
+    return sp;
+  },
+  fillSoft(sp) {
+    sp.id = pick(SOFT_IDS); sp.item?.removeFromParent();
+    const b = ITEM[sp.id], src = b && M[b.model];
+    const o = src ? src.scene.clone() : new THREE.Mesh(new THREE.CapsuleGeometry(0.12, 1, 4, 8), std(0xffd23f));
+    const bb = new THREE.Box3().setFromObject(o), sz = bb.getSize(V()), k = 1.3 / Math.max(0.01, sz.x, sz.y, sz.z); o.scale.multiplyScalar(k);
+    const w = new THREE.Group(); const bb2 = new THREE.Box3().setFromObject(o); o.position.sub(bb2.getCenter(V())); w.add(o); w.rotation.z = 0.5; w.position.y = 0.9; o.traverse((q) => { if (q.isMesh) q.castShadow = true; });
+    sp.g.add(w); sp.item = w; sp.on = true; sp.g.visible = true;
+  },
+  onAnyPush(r) {
+    const f = { x: Math.sin(r.facing), z: Math.cos(r.facing) }, reach = r.club ? 2.6 : 2.1;
+    const front = (x, z, rr) => { const dx = x - r.pos.x, dz = z - r.pos.z, d = Math.hypot(dx, dz); return d < reach + rr && (dx * f.x + dz * f.z) / (d || 1) > 0.1; };
+    for (const b of this.bushes) if (b.on && r.pos.y < 2 && front(b.x, b.z, 0.6)) this.breakBush(b, r);
+    for (const p of this.props) { const q = p.b.position; if (Math.abs(q.y - r.pos.y - 0.6) < 1.4 && front(q.x, q.z, 0.6)) { const pw = (r.club ? 13 : 10) / Math.sqrt(p.b.mass); p.b.velocity.set(f.x * pw * 1.6, 4.5, f.z * pw * 1.6); p.b.angularVelocity.set(rand(-4, 4), rand(-4, 4), rand(-4, 4)); sfx.boing?.(); fx.burst(V(q.x, q.y + 0.4, q.z), 0xffffff, 6, 3); } }
+  },
+  breakBush(b, r) {
+    b.on = false; b.t = 14; b.g.visible = false; sfx.crack?.(); if (r?.isPlayer) G.shake = Math.max(G.shake || 0, 0.12);
+    fx.burst(V(b.x, 0.8, b.z), 0x45b65a, 22, 6); fx.burst(V(b.x, 0.9, b.z), 0xff7ab8, 10, 4); fx.burst(V(b.x, 0.9, b.z), 0xffd23f, 8, 4);
+    // sometimes a soft thing to bonk with was hiding inside
+    if (this.rules.soft && Math.random() < 0.45 && this.softs.filter((s) => !s.fixed && s.on).length < 2) { let sp = this.softs.find((s) => !s.fixed && !s.on); if (!sp) { sp = this.softSpot(G.level, b.x, b.z, false); this.softs.push(sp); } sp.x = b.x; sp.z = b.z; sp.g.position.set(b.x, 0, b.z); this.fillSoft(sp); sp.life = 12; }
   },
   rollOrb(o) { if (o.kind !== 'power') return; o.pow = pick(['fire', 'fire', 'fire', 'ice', 'ice', 'ice', 'boom', 'boom', 'ghost']); const c = POW[o.pow].col; o.m.material.color.setHex(c); o.m.material.emissive.setHex(c); o.ring.material.color.setHex(c); },
   spawn(i, n) { const a = (i / n) * PI * 2; return { x: Math.cos(a) * 7, y: 0, z: Math.sin(a) * 7, facing: Math.atan2(-Math.cos(a), -Math.sin(a)) }; },
@@ -77,15 +146,27 @@ const brawl = {
   hitBy(r, by, gold) { if (!by || by === r) return; r.lastBy = by; r.lastT = G.t; r.lastGold = !!gold; },
   onPushHit(r, o, a) {
     this.hitBy(o, r);
-    const p = r.bp; if (!p) return;
+    if (this.rules.oneHit && !this.ended) { this.pop(o); return; }
     const v = o.body.velocity;
+    if (r.club) {
+      const c = r.club, S = SOFT[c.id]; v.x *= S.k; v.z *= S.k; v.y = Math.max(v.y, 5); sfx.boing?.(); fx.burst(V(o.pos.x, o.pos.y + 1.2, o.pos.z), 0xffd23f, 12, 5);
+      if (c.id === 'bat-fish') o.slipT = Math.max(o.slipT || 0, 1.6);
+      else if (c.id === 'bat-banana') { o.slipT = Math.max(o.slipT || 0, 1.2); o.confuseT = Math.max(o.confuseT || 0, 1.2); }
+      else if (c.id === 'bat-cane') v.y = 12;
+      else if (c.id === 'bat-pin') { o.squash = 0.4; o.stun(0.9); }
+      else if (c.id === 'bat-bone') v.y = 9;
+      if (--c.n <= 0) { setClub(r, null); fx.burst(V(r.pos.x, r.pos.y + 1.2, r.pos.z), 0xffffff, 10, 4); if (r.isPlayer) toast(t('It broke! Find another one'), 1.2); }
+    }
+    const p = r.bp; if (!p) return;
     if (p === 'fire') { v.x *= 1.45; v.z *= 1.45; v.y = Math.max(v.y, 6); fx.burst(V(o.pos.x, o.pos.y + 1, o.pos.z), 0xff7a3d, 18, 6); sfx.boom(); }
     else if (p === 'ice') { o.freeze(1.2); fx.burst(V(o.pos.x, o.pos.y + 1, o.pos.z), 0x8fe6ff, 16, 4); }
     else if (p === 'boom') { const c = V(o.pos.x + Math.sin(a) * 0.5, o.pos.y + 0.5, o.pos.z + Math.cos(a) * 0.5); fx.boom(c, 1.1); sfx.boom();
       for (const q of live()) { if (q === r) continue; const dx = q.pos.x - c.x, dz = q.pos.z - c.z, d = Math.hypot(dx, dz); if (d > 2.6 || d < 0.01) continue; q.knock({ x: (dx / d) * 9, y: 6, z: (dz / d) * 9 }); this.hitBy(q, r); } }
     else if (p === 'ghost') { v.x *= 1.15; v.z *= 1.15; }
   },
-  onShot(r, by, id) { this.hitBy(r, by, id === 'gold'); },
+  onShot(r, by, id) { this.hitBy(r, by, id === 'gold'); if (this.rules.oneHit && by && by !== r && !this.ended && !r.out) this.pop(r); },
+  // one-hit rule: you go poof and come back, and whoever hit you gets the point
+  pop(o) { fx.burst(V(o.pos.x, o.pos.y + 1, o.pos.z), 0xffffff, 26, 8); fx.burst(V(o.pos.x, o.pos.y + 1, o.pos.z), 0xff7ab8, 14, 6); sfx.boom(); this.onFall(o); },
   onFall(r) {
     const by = r.lastBy && G.t - r.lastT < 5 && !by_out(r.lastBy) ? r.lastBy : null;
     if (by && !this.ended) {
@@ -97,7 +178,7 @@ const brawl = {
     } else if (r.isPlayer) toast(t('Oops! Back you go'), 1);
     r.lastBy = null;
     if (r.weapon) { const g = r.weapon.id === 'gold'; dropWeapon(r); if (g) { this.goldOn = null; this.goldT = 8; } }
-    r.shieldN = 0;
+    r.shieldN = 0; if (r.club) setClub(r, null);
     // back in from the sky, somewhere with nobody close
     let best = null, bs = -1; for (let k = 0; k < 8; k++) { const a = rand(0, PI * 2), d = rand(2.5, 8.5), x = Math.cos(a) * d, z = Math.sin(a) * d; const s = Math.min(...live().filter((q) => q !== r).map((q) => Math.hypot(q.pos.x - x, q.pos.z - z)), 99); if (s > bs) { bs = s; best = { x, z, a }; } }
     r.reset(best.x, 7, best.z, best.a + PI); r.ghostT = 1.6;
@@ -114,6 +195,21 @@ const brawl = {
         else { if (r.bp === o.pow) continue; if (r.bp === 'ghost') ghostLook(r, false); r.bp = o.pow; if (o.pow === 'ghost') ghostLook(r, true); if (r.isPlayer) { toast(POW[o.pow].name(), 2); sfx.pickup(); } }
         o.on = false; o.t = o.kind === 'shield' ? 12 : 9; o.g.visible = false; fx.burst(V(o.x, 1.1, o.z), o.kind === 'shield' ? 0x5bc8ff : POW[o.pow].col, 16, 5); break; }
     }
+    // soft things: pick one up by walking over it (not while holding a blaster)
+    for (const sp of this.softs) {
+      if (!sp.on) { if (sp.fixed) { sp.t -= dt; if (sp.t <= 0) this.fillSoft(sp); } continue; }
+      if (!sp.fixed && (sp.life -= dt) <= 0) { sp.on = false; sp.g.visible = false; continue; }
+      sp.item.rotation.y += dt * 1.6; sp.item.position.y = 0.9 + Math.sin(this.t * 3 + sp.x) * 0.12; sp.ring.material.opacity = 0.45 + Math.sin(this.t * 5) * 0.25;
+      for (const r of al) { if (r.weapon || r.club || r.ghostT > 0 || Math.hypot(r.pos.x - sp.x, r.pos.z - sp.z) > 1.1 || r.pos.y > 2.2) continue;
+        setClub(r, sp.id); sp.on = false; sp.t = 10; sp.g.visible = false; fx.burst(V(sp.x, 1, sp.z), 0xffd23f, 14, 5);
+        if (r.isPlayer) { toast(SOFT[sp.id].say(), 1.8); sfx.pickup(); } break; }
+    }
+    for (const r of al) if (r.club && (r.club.t -= dt) <= 0) setClub(r, null);
+    for (const b of this.bushes) { if (!b.on) { b.t -= dt; if (b.t <= 0) { b.on = true; b.grow = 0; b.g.visible = true; } continue; } if (b.grow < 1) { b.grow = Math.min(1, b.grow + dt * 1.5); const e = b.grow; b.g.scale.setScalar(e < 0.8 ? e / 0.8 * 1.1 : 1.1 - (e - 0.8) / 0.2 * 0.1); }
+      // a runner rolling, spinning or diving through breaks it too
+      for (const r of al) if ((r.state === 'roll' || r.state === 'dive' || r.spinT > 0) && Math.hypot(r.pos.x - b.x, r.pos.z - b.z) < 1.2 && r.pos.y < 1.6) { this.breakBush(b, r); break; } }
+    for (const p of this.props) { const q = p.b.position; p.obj.position.set(q.x, q.y, q.z); p.obj.quaternion.set(p.b.quaternion.x, p.b.quaternion.y, p.b.quaternion.z, p.b.quaternion.w);
+      if (q.y < -12) { p.b.position.set(p.x, 7, p.z); p.b.velocity.set(0, 0, 0); p.b.angularVelocity.set(0, 0, 0); } }
     // the bubbles and the power sparkles
     for (const r of G.runners) {
       if (r.shieldN > 0 && !r.out) { if (!r.bubble) { r.bubble = new THREE.Mesh(new THREE.SphereGeometry(1.05, 20, 14), new THREE.MeshBasicMaterial({ color: 0x5bc8ff, transparent: true, opacity: 0.22, depthWrite: false, blending: THREE.AdditiveBlending })); G.level.root.add(r.bubble); }
@@ -145,7 +241,8 @@ const brawl = {
     const near = (x, z) => Math.hypot(x - p.x, z - p.z) < 6.5;
     const orb = this.orbs.find((o) => o.on && near(o.x, o.z) && (o.kind === 'shield' ? !(r.shieldN > 0) : !r.bp));
     if (orb) return { x: orb.x, z: orb.z, near: 0.2, avoidHoles: true };
-    const box = !r.weapon && G.level.pickups.find((k) => k.on && near(k.x, k.z)); if (box) return { x: box.x, z: box.z, near: 0.2, avoidHoles: true };
+    const sw = !r.weapon && !r.club && this.softs.find((k) => k.on && near(k.x, k.z)); if (sw) return { x: sw.x, z: sw.z, near: 0.2, avoidHoles: true };
+    const box = !r.weapon && !r.club && G.level.pickups.find((k) => k.on && near(k.x, k.z)); if (box) return { x: box.x, z: box.z, near: 0.2, avoidHoles: true };
     // someone to push: close to me and close to the edge is best; come at them from the middle side
     ai.foeT = (ai.foeT || 0) - dt; if (!ai.foe || ai.foe.out || ai.foeT <= 0) { ai.foeT = rand(2, 4); ai.foe = foes.sort((a, b) => (Math.hypot(a.pos.x - p.x, a.pos.z - p.z) - Math.hypot(a.pos.x, a.pos.z) * 1.2) - (Math.hypot(b.pos.x - p.x, b.pos.z - p.z) - Math.hypot(b.pos.x, b.pos.z) * 1.2))[0]; }
     const f = ai.foe; if (!f) return { x: rand(-4, 4), z: rand(-4, 4), avoidHoles: true };
@@ -154,7 +251,7 @@ const brawl = {
   },
   cleanup() {
     board(false);
-    for (const r of G.runners || []) { if (r.bp === 'ghost') ghostLook(r, false); r.bp = null; r.shieldN = 0; r.bubble?.removeFromParent(); r.bubble = null; r.pts = 0; r.lastBy = null; }
+    for (const r of G.runners || []) { if (r.club) setClub(r, null); if (r.bp === 'ghost') ghostLook(r, false); r.bp = null; r.shieldN = 0; r.bubble?.removeFromParent(); r.bubble = null; r.pts = 0; r.lastBy = null; }
   },
 };
 const by_out = (r) => !r || !G.runners.includes(r);

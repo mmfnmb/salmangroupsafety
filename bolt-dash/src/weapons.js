@@ -33,7 +33,7 @@ export const HINT = {
 const projs = [];
 export function giveWeapon(r, id) {
   const w = WEAPONS[id];
-  r.weapon = { id, ammo: w.ammo, cd: 0 };
+  r.weapon = { id, ammo: w.ammo, cd: 0 }; r.club = null; // (a blaster takes the place of a soft bonker)
   holdItem(r.model, 'gun:' + id, { model: w.model, grip: 1, len: w.len ?? 1.5 });
   if (w.gold) r.model.userData.held?.obj.traverse((o) => { if (o.isMesh) o.material = GOLD; });
   if (r.isPlayer) { toast(`${w.name}: ${HINT[id]}`, 2.6); sfx.pickup(); }
@@ -185,7 +185,7 @@ export function updatePickups() {
   for (const p of L.pickups) {
     if (!p.on) continue;
     for (const r of G.runners) {
-      if (r.out || r.weapon || r.finished) continue;
+      if (r.out || r.weapon || r.club || r.finished) continue;
       if (Math.hypot(r.pos.x - p.x, r.pos.z - p.z) < 1.5 && Math.abs(r.pos.y - p.y) < 2) {
         const tot = L.pickupPool.reduce((a, c) => a + c.w, 0); let k = rand(0, tot), id = L.pickupPool[0].id;
         for (const c of L.pickupPool) { k -= c.w; if (k <= 0) { id = c.id; break; } }

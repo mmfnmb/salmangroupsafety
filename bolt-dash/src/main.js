@@ -80,8 +80,8 @@ function track(k, n = 1) {
 const levelOf = (xp) => ({ lvl: 1 + Math.floor(xp / 150), cur: xp % 150, need: 150 });
 G.onPlayerDive = () => track('dive');
 // the combo moves: say the name the first few times you pull one off
-const COMBO = { roll: () => t('Egg roll!'), spin: () => t('Spin attack!'), pound: () => t('Ground pound!') }; let comboSaid = 0;
-G.onCombo = (id) => { if (comboSaid++ < 4) toast('✨ ' + COMBO[id](), 1.1); };
+const COMBO = { roll: () => t('Egg roll!'), spin: () => t('Spin attack!'), pound: () => t('Ground pound!'), kick: () => t('Flying kick!'), headbutt: () => t('Headbutt!'), bigpunch: () => t('Big punch!') }; const comboSaid = {};
+G.onCombo = (id) => { comboSaid[id] = (comboSaid[id] || 0) + 1; if (comboSaid[id] <= 2 && COMBO[id]) toast('✨ ' + COMBO[id](), 1.1); };
 // lift and throw: a hint the first few times
 G.onClimb = () => { save.climbHints = (save.climbHints || 0) + 1; if (save.climbHints <= 3) toast(IS_TOUCH ? t('Climbing! Keep holding grab and push toward the wall. Jump to kick off') : t('Climbing! Keep holding grab (G, or Z and X for each hand) and press forward. Space kicks off'), 2.6); };
 G.onLift = () => { save.liftHints = (save.liftHints || 0) + 1; if (save.liftHints <= 3) toast(t('Let go of grab to throw!'), 1.6); };
@@ -616,9 +616,11 @@ async function openOv(kind) {
       <b>🔥 ${t('Powers that stay with you (fire, ice, boom, ghost)')}</b>${onoff('ruP', R.powers)}
       <b>🫧 ${t('Shield bubbles')}</b>${onoff('ruS', R.shields)}
       <b>🪃 ${t('Weapon crates (boomerangs and blasters)')}</b>${onoff('ruW', R.weapons)}
+      <b>🥖 ${t('Soft bonkers on the ground (baguette, fish, banana...)')}</b>${onoff('ruSo', R.soft)}
+      <b>💥 ${t('One hit and you pop (quick rounds)')}</b>${onoff('ruO', R.oneHit)}
       <button class="btn" id="ruOk">${t('Done')}</button>`;
     const bind = (id, k, num) => $(id).addEventListener('click', (e) => { const b = e.target.closest('[data-v]'); if (!b) return; save.brawl = { ...brawlRules(), [k]: num ? +b.dataset.v : b.dataset.v === 'on' }; persist2(); sfx.click(); openOv('rules'); });
-    bind('ruG', 'goal', true); bind('ruGo', 'gold'); bind('ruP', 'powers'); bind('ruS', 'shields'); bind('ruW', 'weapons');
+    bind('ruG', 'goal', true); bind('ruGo', 'gold'); bind('ruP', 'powers'); bind('ruS', 'shields'); bind('ruW', 'weapons'); bind('ruSo', 'soft'); bind('ruO', 'oneHit');
     $('ruOk').addEventListener('click', () => { closeOv(); refreshMenu(); });
   } else if (kind === 'settings') {
     T.textContent = t('Settings');

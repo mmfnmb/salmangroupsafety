@@ -191,6 +191,11 @@ export class Runner {
     if (this.storm > 0) { vec = { x: vec.x * 0.3, y: vec.y * 0.3, z: vec.z * 0.3 }; doTumble = false; } else if (!doTumble) this.gain(0.08);
     if (this.perk === 'heavy') { vec = { x: vec.x * 0.7, y: vec.y * 0.8, z: vec.z * 0.7 }; if (Math.random() < 0.35) doTumble = false; } if (doTumble) this.tumble(vec); else { const v = this.body.velocity; v.x += vec.x; v.y = Math.max(v.y, vec.y); v.z += vec.z; this.grounded = false; } }
   say(kind) { if (!(this.isPlayer || this.isPlayer2) || G.t - (this.sayT ?? -9) < 0.7) return; this.sayT = G.t; sfx.voice(kind, this.isPlayer2 ? 1.25 : 1); }
+  // taking hits: 3 in a few seconds and you get dizzy (stars spin round your head and you wobble), then you wake up
+  took() {
+    const now = G.t; this.hitLog = (this.hitLog || []).filter((t0) => now - t0 < 4.5); this.hitLog.push(now);
+    if (this.hitLog.length >= 3 && !(this.storm > 0)) { this.hitLog.length = 0; this.stun(2.1); this.dizzyT = 2.1; this.face('dizzy', 2.3); this.say('whoa'); }
+  }
   eliminate() {
     if (this.out) return;
     if (this.lifting) this.dropLift(false); if (this.lifter?.lifting === this) this.lifter.lifting = null; this.lifter = null; this.hang = null;
@@ -394,13 +399,27 @@ export class Runner {
   get formMul() { return this.equip?.form === 'both' ? 1.03 : this.equip?.form === 'horns' ? 1.02 : 1; }
   // Push: shove the player in front of you away
   doPush() {
-    if (this.pushCd > 0) return; this.pushCd = this.perk === 'shove' ? 0.55 : 0.9; this.swing();
+    if (this.pushCd > 0) return;
+    // which hit: the 3rd quick slap in a row is a big punch, a push at full run is a headbutt, and a push while still going up from a jump is a flying kick
+    const v0 = this.body.velocity, sp = Math.hypot(v0.x, v0.z), combos = !G.modeObj?.noCombos && !this.storm;
+    this.slapN = G.t - (this.slapT ?? -9) < 1.4 ? (this.slapN || 0) + 1 : 1; this.slapT = G.t;
+    const mv = !combos ? 'slap' : !this.grounded && v0.y > 2.5 && !this.lifting ? 'kick' : this.slapN >= 3 ? 'big' : this.grounded && sp > RUN * 0.8 ? 'head' : 'slap';
+    if (mv !== 'slap') this.slapN = 0;
+    this.pushCd = (this.perk === 'shove' ? 0.55 : 0.9) * (mv === 'slap' ? (this.slapN < 3 ? 0.62 : 1) : mv === 'big' ? 0.9 : 1.3);
+    if (this.club?.id === 'bat-bread') this.pushCd *= 0.6;
+    const fx0 = Math.sin(this.facing), fz0 = Math.cos(this.facing);
+    if (mv === 'kick') { this.play(this.actions.Kick ? 'Kick' : 'Punch', 0.04, 1.5); sfx.swing(); v0.x = fx0 * 12; v0.z = fz0 * 12; v0.y = Math.max(v0.y, 4); this.squash = 1.15; }
+    else if (mv === 'head') { this.headT = 0.32; sfx.swing(); v0.x += fx0 * 4; v0.z += fz0 * 4; }
+    else if (mv === 'big') { this.swingT = 0.32; this.play(this.actions.Smash ? 'Smash' : 'Punch', 0.04, 1.9); sfx.swing(); this.squash = 0.85; }
+    else this.swing();
     if (this.isPlayer) G.modeObj?.onPush?.(this);
     G.modeObj?.onAnyPush?.(this); // (co-op: everyone's push knocks the jellies)
-    const o = this.nearest(1.8); if (!o) return;
+    const o = this.nearest((mv === 'kick' ? 2.7 : mv === 'slap' ? 1.8 : 2.1) + (this.club ? 0.6 : 0)); if (!o) return;
     if (o.shieldN > 0) { o.shieldHit(this); return; } // (a shield bubble blocks it)
     const a = Math.atan2(o.pos.x - this.pos.x, o.pos.z - this.pos.z), v = o.body.velocity;
-    const pw = (this.food === 'power' ? 13.5 : 11) * this.formMul; v.x = Math.sin(a) * pw; v.z = Math.cos(a) * pw; v.y = Math.max(v.y, 3.5); o.grounded = false; if (this.storm > 0) { v.x = Math.sin(a) * 2; v.z = Math.cos(a) * 2; v.y = 17; o.stun(0.9); fx.burst(V(o.pos.x, o.pos.y + 1, o.pos.z), 0xc58cff, 24, 9); } else o.stun(0.35);
+    const pw = (this.food === 'power' ? 13.5 : 11) * this.formMul * (mv === 'big' ? 1.4 : mv === 'kick' ? 1.45 : mv === 'head' ? 1.25 : 1);
+    if (mv !== 'slap') { o.stun(mv === 'head' ? 0.35 : 0.55); if (feel.mine(this, o)) feel.hit(V(o.pos.x, o.pos.y + 1, o.pos.z), 0.85, true, true); if (mv === 'head') sfx.boing?.(); else sfx.hit(); if (this.isPlayer) G.onCombo?.(mv === 'kick' ? 'kick' : mv === 'head' ? 'headbutt' : 'bigpunch'); }
+    o.took(this); v.x = Math.sin(a) * pw; v.z = Math.cos(a) * pw; v.y = Math.max(v.y, 3.5); o.grounded = false; if (this.storm > 0) { v.x = Math.sin(a) * 2; v.z = Math.cos(a) * 2; v.y = 17; o.stun(0.9); fx.burst(V(o.pos.x, o.pos.y + 1, o.pos.z), 0xc58cff, 24, 9); } else o.stun(0.35);
     fx.burst(V(o.pos.x, o.pos.y + 0.8, o.pos.z), 0xffffff, 10, 5); sfx.bat(); feel.hit(V(o.pos.x, o.pos.y + 1, o.pos.z), this.storm > 0 ? 1 : 0.45, feel.mine(this, o));
     if (o.grabbed?.grabbed === this) o.grabbed = null;
     G.modeObj?.onPushHit?.(this, o, a);
@@ -617,6 +636,7 @@ export class Runner {
       if (this.spinT > 0) this.model.rotation.y = this.facing + this.spinAng;
       const lean = this.lifter ? -0.35 : this.state === 'dive' ? 1.25 : this.state === 'getup' ? 1.2 : 0;
       this.leanX = damp(this.leanX ?? 0, lean, 14, dt); this.model.rotation.x = this.state === 'roll' ? this.rollAng : this.leanX; // kept apart so an emote's turn doesn't pile up
+      if (this.headT > 0) { this.headT -= dt; this.model.rotation.x += Math.sin((1 - this.headT / 0.32) * PI) * 0.75; }
       this.model.position.y = this.lifter ? 0 : this.state === 'roll' ? 0.5 : this.state === 'dive' || this.state === 'getup' ? 0.35 : 0;
       // lying on a water slide: the slide sets the whole body's turn (see fantasy.js)
       if (this.slidePose) { this.model.quaternion.copy(this.slidePose.q); this.model.position.copy(this.slidePose.off); }
@@ -626,7 +646,8 @@ export class Runner {
         em.k += dt; const v = this.body.velocity, moving = Math.hypot(v.x, v.z) > 2.2 && !this.finished;
         if (em.k > em.dur || this.state !== 'run' || moving || this.out) this.endEmote();
         else { const o = emotePose(em.id, em.k, em.dur); this.model.position.y += o.dy; this.model.rotation.x += o.rx; this.model.rotation.z = o.rz; if (o.ry) this.root.rotation.y = o.ry; if (em.bub) em.bub.position.y = 2.5 + o.dy * 0.5; }
-      } else if (this.model.rotation.z) this.model.rotation.z = damp(this.model.rotation.z, 0, 12, dt);
+      } else if (this.dizzyT > 0 && this.stunT > 0) { this.dizzyT -= dt; this.model.rotation.z = Math.sin(G.t * 6.5) * 0.2; this.model.position.y += Math.abs(Math.sin(G.t * 6.5)) * 0.04; }
+      else if (this.model.rotation.z) this.model.rotation.z = damp(this.model.rotation.z, 0, 12, dt);
     }
     if (this.stars.visible) {
       this.stars.rotation.y += dt * 8; this.stars.position.set(0, 1.85, 0);
