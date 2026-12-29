@@ -232,7 +232,7 @@ export class Runner {
       }
       if (!dive) {
         const perk = ITEM[this.equip?.back]?.perk;
-        let speed = RUN * (this.isPlayer ? (G.modeObj?.playerSpeed?.() ?? 1) : this.ai.speed) * (perk === 'speed' ? 1.1 : 1) * (this.perk === 'speed' ? 1.04 : 1) * this.formMul * this.formMulStorm * (this.carrying ? 0.93 : 1) * (this.food === 'speed' ? 1.07 : this.food === 'slow' ? 0.92 : 1) * (this.slowT > 0 ? 0.4 : 1) * (G.modeObj?.speedMul || 1);
+        let speed = RUN * (G.twist === 'speedy' ? 1.2 : 1) * (this.isPlayer ? (G.modeObj?.playerSpeed?.() ?? 1) : this.ai.speed) * (perk === 'speed' ? 1.1 : 1) * (this.perk === 'speed' ? 1.04 : 1) * this.formMul * this.formMulStorm * (this.carrying ? 0.93 : 1) * (this.food === 'speed' ? 1.07 : this.food === 'slow' ? 0.92 : 1) * (this.slowT > 0 ? 0.4 : 1) * (G.modeObj?.speedMul || 1);
         let tx = ix * speed + gvx + zx, tz = iz * speed + gvz + zz;
         if (this.grounded && this.equip?.trail) trailTick(this, dt, Math.hypot(v.x, v.z));
         if (this.boostT > 0) { tx += this.boostDir.x * 8; tz += this.boostDir.z * 8; if (Math.random() < dt * 25) puffs.emit({ pos: V(b.position.x, b.position.y + 0.3, b.position.z), vel: V(rand(-1, 1), rand(0.5, 1.5), rand(-1, 1)), life: 0.35, size: 0.14, drag: 2, color: 0xffd23f }); }
@@ -253,7 +253,7 @@ export class Runner {
       if (this.perk === 'float' && !this.grounded && v.y < -6) v.y = damp(v.y, -6, 6, dt);
       if (cape === 'glide' && !this.grounded && v.y < -3.2 && this.state === 'run') { v.y = damp(v.y, -3.2, 10, dt); if (Math.random() < dt * 12) puffs.emit({ pos: V(b.position.x, b.position.y + 0.9, b.position.z), vel: V(0, 0.6, 0), life: 0.4, size: 0.12, drag: 2, color: 0xffd0d0 }); }
       if (this.jumpBuf > 0 && this.coyote > 0 && !dive) {
-        v.y = JUMP_V * (cape === 'high' ? 1.18 : 1) * (this.perk === 'jump' ? 1.06 : 1) * (this.food === 'jump' ? 1.08 : 1) * (this.springJumps > 0 ? 1.45 : 1); this.coyote = 0;
+        v.y = JUMP_V * (G.twist === 'bouncy' ? 1.28 : 1) * (cape === 'high' ? 1.18 : 1) * (this.perk === 'jump' ? 1.06 : 1) * (this.food === 'jump' ? 1.08 : 1) * (this.springJumps > 0 ? 1.45 : 1); this.coyote = 0;
         if (this.springJumps > 0) { this.springJumps--; fx.burst(V(b.position.x, b.position.y + 0.2, b.position.z), 0x4be37a, 12, 5); if (this.isPlayer) sfx.boing(); } this.jumpBuf = 0; this.grounded = false; this.squash = 1.25;
         this.play('Jump', 0.05);
         fx.dust(V(b.position.x, b.position.y + 0.1, b.position.z), 5);

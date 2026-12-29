@@ -107,6 +107,15 @@ function claimDaily() {
 // week event: one mode gives double coins
 const EVENT_MODES = ['fall', 'race', 'stars', 'ball', 'cannons', 'climb', 'arena'];
 const eventMode = () => EVENT_MODES[parseInt(weekId().split('-')[1]) % EVENT_MODES.length];
+// ...and a twist that changes every week, played in that mode's rounds
+const TWISTS = [
+  { id: 'moon', icon: '🌙', name: () => t('Moon jumps'), desc: () => t('Low gravity: everyone floats!') },
+  { id: 'bighead', icon: '🎈', name: () => t('Big heads'), desc: () => t('Everyone has a huge head!') },
+  { id: 'speedy', icon: '⚡', name: () => t('Speedy feet'), desc: () => t('Everyone runs faster!') },
+  { id: 'bouncy', icon: '🦘', name: () => t('Super jumps'), desc: () => t('Everyone jumps higher!') },
+  { id: 'tiny', icon: '🐜', name: () => t('Tiny runners'), desc: () => t('Everyone is tiny!') },
+];
+const twistOfWeek = () => TWISTS[(parseInt(weekId().split('-')[1]) * 3 + 1) % TWISTS.length];
 
 // ---------------------------------------------------------------- input
 const keys = new Set();
@@ -532,7 +541,7 @@ function refreshMenu() {
   $('chal').innerHTML = chalHtml(chalTab.cur);
   document.querySelectorAll('[data-ct]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.ct === chalTab.cur)));
   const ev = MODES[eventMode()];
-  $('eventCard').innerHTML = `<span class="x2">×2</span><div><b>${t('Event of the week')}: ${ev.name}</b>${t('Double coins all week')}</div>`;
+  { const tw = twistOfWeek(); $('eventCard').innerHTML = `<span class="x2">×2</span><div><b>${t('Event of the week')}: ${ev.name}</b>${t('Double coins all week')} · ${tw.icon} ${tw.name()}</div>`; }
   const deal = dealsToday().slice(0, 2);
   $('peek').innerHTML = deal.map((d) => `<img alt="" src="${THUMB[d.id] || ''}">`).join('') + `<span>${t("Today's shop deals")}<br><em>${deal.map((d) => d.name).join(' · ') || t('You own everything')}</em></span>`;
   const sel = selectedMode();
@@ -965,6 +974,11 @@ function startRound() {
     return r;
   });
   G.player = G.runners.find((r) => r.isPlayer);
+  // this week's twist, in the event mode (not online: everyone must play the same rules)
+  G.twist = md.id === eventMode() && !flow.show.online && !flow.board ? twistOfWeek().id : null;
+  if (G.twist === 'moon') { flow.oldGrav = world.gravity.y; world.gravity.y = -17; }
+  for (const r of G.runners) { if (G.twist === 'tiny') r.base *= 0.72; if (G.twist === 'bighead') { const h = r.model.getObjectByName('Head'); if (h) h.scale.multiplyScalar(1.65); } }
+  if (G.twist) { const tw = twistOfWeek(); setTimeout(() => { if (G.twist) toast(`${tw.icon} ${t('This week')}: ${tw.name()}! ${tw.desc()}`, 3); }, 1200); }
   G.player2 = flow.local2 ? G.runners.find((r) => r.isPlayer2 && r.localIdx === 1) || null : null;
   G.player3 = flow.local2 ? G.runners.find((r) => r.isPlayer2 && r.localIdx === 2) || null : null; G.player4 = flow.local2 ? G.runners.find((r) => r.isPlayer2 && r.localIdx === 3) || null : null;
   G.locals = [G.player, G.player2, G.player3, G.player4];
@@ -1090,6 +1104,7 @@ function beginPlay() {
 G.addRunCoins = (n) => { flow.coins += n; $('hCoins').textContent = flow.coins; };
 function cleanupRound() {
   closeWheel(); closePhoto();
+  if (flow.oldGrav) { world.gravity.y = flow.oldGrav; flow.oldGrav = 0; } G.twist = null;
   if (flow.roul) { flow.roul = null; show('roul', false); document.body.classList.remove('roulOn'); }
   if (flow.cine) { flow.cine = null; $('cine').hidden = true; }
   clearAbilities(); vfxClear(); $('abil').hidden = true;

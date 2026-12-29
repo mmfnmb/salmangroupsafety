@@ -1507,3 +1507,13 @@ Colour-blind help
 Red-weak
 Green-weak
 Blue-weak
+Moon jumps
+Low gravity: everyone floats!
+Big heads
+Everyone has a huge head!
+Speedy feet
+Everyone runs faster!
+Super jumps
+Everyone jumps higher!
+Tiny runners
+Everyone is tiny!
