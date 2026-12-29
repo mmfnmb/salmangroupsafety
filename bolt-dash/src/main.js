@@ -1194,7 +1194,7 @@ function beginPlay() {
 // coins picked up in this round (modes can add some too, e.g. a gold jelly)
 G.addRunCoins = (n) => { flow.coins += n; $('hCoins').textContent = flow.coins; };
 function cleanupRound() {
-  closeWheel(); closePhoto();
+  closeWheel(); closePhoto(); net.inHome = false; // (leaving the room's home for anything else: the host stops reopening it)
   if (flow.oldGrav) { world.gravity.y = flow.oldGrav; flow.oldGrav = 0; } G.twist = null;
   if (flow.roul) { flow.roul = null; show('roul', false); document.body.classList.remove('roulOn'); }
   if (flow.cine) { flow.cine = null; $('cine').hidden = true; }
@@ -1369,7 +1369,7 @@ function homeGo(id) {
 function playFromHome(id) {
   cleanupRound(); flow.fromHome = true; flow.homeChoice = id;
   let choice = id; if (id.startsWith('my:')) { editor.type = id.slice(3); choice = 'custom'; }
-  if (choice === 'board') return beginBoard();
+  if (choice === 'board') { const parts = boardPlayers(); let k = flow.local2 ? Math.min(4, flow.nLocal) : 1; for (const g of flow.homeGuests || []) { if (k >= parts.length) break; parts[k++] = { ...g, equip: { ...g.equip } }; } return beginBoard(parts); }
   let cmMap = null; if (choice.startsWith('cm:')) { cmMap = allMaps().find((x) => x.key === choice.slice(3)); if (!cmMap) { toast(t('That map no longer exists')); choice = 'race'; } }
   sfx.unlock(); MODES.pipes?.preload?.().catch(() => {});
   flow.show = newShow(choice); if (cmMap) { const rd = flow.show.rounds[0]; rd.map = cmMap; rd.q = cmMap.type === 'ball' ? null : cmMap.type === 'survival' ? 3 : 5; }
@@ -1488,9 +1488,9 @@ async function startHomeOnline({ seed, roster, who, hm }) {
   const players = roster.map((pe) => pe === net.myPeer ? { name: save.name, equip: { ...save.equip }, isPlayer: true, peer: pe } : { name: cleanName(w(pe, 'n')) || nameOf(pe), equip: { ...(w(pe, 'eq') || equipOf(pe)) }, isPlayer: false, isRemote: true, peer: pe });
   homeMode.netLayout = isHost() ? null : cleanLayout(hm);
   flow.show = { choice: 'home', players, rounds: [{ m: 'home', q: 0 }], coins: 0, online: true, homeOnline: true }; flow.round = 0;
-  net.round = seed; net.inHome = true; net.homeRoster = [...roster].sort().join();
+  net.round = seed;
   const orig = Math.random; Math.random = mulberry(seed); try { startRound(); } finally { Math.random = orig; }
-  homeMode.roomCode = net.code.toUpperCase();
+  homeMode.roomCode = net.code.toUpperCase(); net.inHome = true; net.homeRoster = [...roster].sort().join();
   for (const r of G.runners) if (r.part?.isRemote) { r.isRemote = true; r.peer = r.part.peer; r.body.type = CANNON.Body.KINEMATIC; r.body.mass = 0; r.body.updateMassProperties(); r.netT = performance.now(); }
   show('intro', false); beginPlay(); flow.state = 'play'; $('big').hidden = true; net.sendT = 0; sendMe(G.player, 0);
   setTimeout(() => { if (flow.show?.homeOnline) toast(isHost() ? (roster.length > 1 ? t('Your friends are in your home! Tap Games to pick what you play') : t('Your friends come in with the code {c}', { c: homeMode.roomCode })) : t('You are in your friend\'s home! The room owner picks the game'), 3.5); }, 1400);
