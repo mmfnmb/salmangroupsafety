@@ -4,8 +4,12 @@
   "version": "1.0.0",
   "description": "Bolt Dash for Android (Capacitor wrapper around the web game)",
   "scripts": {
+    "game": "cd .. && npm install && MINIFY=1 npm run build",
     "www": "node make-www.mjs",
     "sync": "node make-www.mjs && npx cap sync android",
+    "art": "cd store/art && node make-art.js && cd ../.. && node android-art.mjs",
+    "apk": "cd android && ./gradlew assembleDebug",
+    "aab": "cd android && ./gradlew bundleRelease",
     "open": "npx cap open android"
   },
   "dependencies": {
@@ -20,5 +24,8 @@
     "@fontsource/lalezar": "^6.0.1",
     "@fontsource/lilita-one": "^6.0.0",
     "@fontsource/nunito": "^6.0.1"
+  },
+  "engines": {
+    "node": ">=24"
   }
 }

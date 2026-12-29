@@ -34,10 +34,12 @@ const sunBg = () => '<div class="sun"></div><div class="rays"></div><div class="
 function size(w, h) { c.style.width = w + 'px'; c.style.height = h + 'px'; }
 if (kind === 'icon') { // the Google Play icon: everything on one square (Play rounds the corners itself)
   size(1024, 1024);
-  c.innerHTML = sunBg() + ZAP(700, 60, 220, 18, '#ffffff', .95) + ZAP(90, 110, 150, -20, '#ffd23f', .95) +
-    '<img class="bolt" src="src/bolt-head.png" style="width:800px;left:118px;bottom:-30px">';
+  // the name on top, small lightning bolts around it, Bolt under it
+  c.innerHTML = sunBg() + '<img class="bolt" src="src/bolt-head.png" style="width:800px;left:112px;top:300px">' +
+    '<div class="logo" style="position:absolute;left:0;right:0;top:74px;text-align:center;font-size:158px;--st:16px;--sh:12px;white-space:nowrap">BOLT <span class="d">DASH</span></div>' +
+    ZAP(52, 92, 62, -16, '#ffd23f') + ZAP(910, 92, 62, 16, '#ffd23f') + ZAP(150, 236, 40, -28, '#ffffff') + ZAP(834, 236, 40, 28, '#ffffff');
 } else if (kind === 'bg') { // the adaptive icon's back layer
-  size(1024, 1024); c.innerHTML = sunBg() + ZAP(660, 150, 210, 18, '#ffffff', .9) + ZAP(180, 200, 140, -20, '#ffd23f', .9);
+  size(1024, 1024); c.innerHTML = sunBg();
 } else if (kind === 'fg') { // the adaptive icon's front layer: Bolt's head, inside the middle 2/3 (the launcher cuts the rest)
   size(1024, 1024); c.innerHTML = '<img class="bolt" src="src/bolt-wave.png" style="width:720px;left:170px;top:150px">';
 } else if (kind === 'mono') { // Android 13 themed icons: one colour shape
@@ -48,7 +50,7 @@ if (kind === 'icon') { // the Google Play icon: everything on one square (Play r
     <div style="position:absolute;inset:0;background:linear-gradient(90deg,rgba(91,45,220,.92) 0%,rgba(123,77,255,.75) 38%,rgba(123,77,255,0) 66%)"></div>
     ${ZAP(395, 40, 70, 16, '#ffd23f')}
     <div class="logo" style="position:absolute;left:58px;top:92px;font-size:132px;--st:14px;--sh:12px">BOLT<br><span class="d">DASH</span></div>
-    <div class="ar" style="position:absolute;left:62px;top:362px;font-size:40px" dir="rtl">${P.get('ar') || 'ألعاب بارتي 3D'}</div>
+    ${P.get('en') ? `<div class="logo" style="position:absolute;left:62px;top:366px;font-size:40px;--st:7px;--sh:5px">3D PARTY GAMES</div>` : `<div class="ar" style="position:absolute;left:62px;top:362px;font-size:40px" dir="rtl">ألعاب بارتي 3D</div>`}
     <img class="bolt" src="src/bolt-jump.png" style="height:430px;right:110px;top:30px;transform:rotate(-6deg)">`;
 } else if (kind === 'splash') { // the first screen while the app opens
   size(2732, 2732);

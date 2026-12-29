@@ -993,6 +993,8 @@ function squadTeams(parts, md) {
 }
 function startMatchmaking(choice) {
   if (choice === 'board') return beginBoard();
+  if (choice === 'world') return enterWorld(); // (these two load their own models first)
+  if (choice === 'home') return enterHome();
   sfx.unlock(); sfx.click();
   let cmMap = null;
   if (choice.startsWith('cm:')) { cmMap = allMaps().find((m) => m.key === choice.slice(3)); if (!cmMap) { toast(t('That map no longer exists')); choice = 'show'; flow.choice = 'show'; } }
