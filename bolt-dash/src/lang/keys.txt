@@ -1490,3 +1490,5 @@ Another one
 No photos yet. Pause a game and press 📷 to take one!
 Photo deleted
 Photo album
+Photo saved!
+Could not save here. Press and hold the photo instead.
