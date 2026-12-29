@@ -19,8 +19,45 @@ const SHOP = [
   { id: 'double', price: 8, name: () => t('Double Dice'), desc: () => t('Roll two dice') },
   { id: 'small', price: 3, name: () => t('Little Dice'), desc: () => t('Rolls only 1, 2 or 3') },
   { id: 'warp', price: 15, name: () => t('Crown Warp'), desc: () => t('Jump right next to the crown') },
+  { id: 'trap', price: 5, name: () => t('Coin Trap'), desc: () => t('Set it on your space: whoever stops there gives you 5 coins') },
+  { id: 'swap', price: 10, name: () => t('Swap Ticket'), desc: () => t('Swap places with whoever is closest to the crown') },
 ];
-const ITEM_ICON = { double: '🎲🎲', small: '🎲', warp: '🌀' };
+const ITEM_ICON = { double: '🎲🎲', small: '🎲', warp: '🌀', trap: '🪤', swap: '🔄' }, BAG = 3;
+// every character has its own die too (you choose: the normal one or yours)
+const DICE = [
+  { id: 'rocket', name: () => t('Rocket die'), faces: [0, 0, 0, 8, 8, 10] },
+  { id: 'steady', name: () => t('Steady die'), faces: [3, 3, 4, 4, 4, 5] },
+  { id: 'coin', name: () => t('Coin die'), faces: [1, 1, 2, 2, 3, 3], coins: 2 },
+  { id: 'risky', name: () => t('Risky die'), faces: [1, 1, 1, 9, 9, 9] },
+  { id: 'even', name: () => t('Even die'), faces: [2, 2, 4, 4, 6, 6] },
+  { id: 'lucky', name: () => t('Lucky die'), faces: [1, 2, 3, 4, 5, 6], lucky: true },
+];
+const dieOf = (part) => { const id = part.equip?.char || part.equip?.skin || 'bolt'; let h = 7; for (const c of id) h = (h * 31 + c.charCodeAt(0)) | 0; return DICE[Math.abs(h) % DICE.length]; };
+const dieDesc = (d) => d.faces.join(' ') + (d.coins ? ' · +' + d.coins + '🪙' : d.lucky ? ' · 6 = +5🪙' : '');
+// keys (3 on the board) and the treasure chest on the bridge: pass it with 2 keys for a crown
+function keyModel() {
+  const g = new THREE.Group(), m = new THREE.MeshStandardMaterial({ color: 0xffc93c, metalness: 0.7, roughness: 0.3, emissive: 0x7a5200, emissiveIntensity: 0.3 });
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.08, 8, 20), m); ring.position.y = 0.42; g.add(ring);
+  const bar = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.7, 0.11), m); bar.position.y = -0.1; g.add(bar);
+  for (const y of [-0.32, -0.16]) { const tth = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.09, 0.1), m); tth.position.set(0.12, y, 0); g.add(tth); }
+  g.traverse((o) => { if (o.isMesh) o.castShadow = true; }); return g;
+}
+function chestModel() {
+  const g = new THREE.Group(), wood = new THREE.MeshStandardMaterial({ color: 0xa8643a, roughness: 0.7 }), gold = new THREE.MeshStandardMaterial({ color: 0xffc93c, metalness: 0.7, roughness: 0.3 });
+  const box = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.8, 1), wood); box.position.y = 0.4; g.add(box);
+  const lid = new THREE.Group(); lid.position.set(0, 0.8, -0.5); g.add(lid); g.userData.lid = lid;
+  const top = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 1.5, 16, 1, false, 0, PI), wood); top.rotation.z = PI / 2; top.position.z = 0.5; lid.add(top);
+  for (const x of [-0.6, 0.6]) { const b = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.82, 1.04), gold); b.position.set(x, 0.4, 0); g.add(b); }
+  const lock = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.3, 0.1), gold); lock.position.set(0, 0.62, 0.52); g.add(lock);
+  g.traverse((o) => { if (o.isMesh) o.castShadow = true; }); return g;
+}
+function trapModel() {
+  const g = new THREE.Group(), m = new THREE.MeshStandardMaterial({ color: 0x8a8fa8, metalness: 0.6, roughness: 0.4 });
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.6, 0.1, 18), new THREE.MeshStandardMaterial({ color: 0xff4a5e, roughness: 0.5 })); g.add(base);
+  for (let i = 0; i < 8; i++) { const a = (i / 8) * PI * 2, sp = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.3, 6), m); sp.position.set(Math.cos(a) * 0.42, 0.18, Math.sin(a) * 0.42); g.add(sp); }
+  const coin = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.06, 16), new THREE.MeshStandardMaterial({ color: 0xffd23f, metalness: 0.5, roughness: 0.3 })); coin.position.y = 0.12; g.add(coin);
+  return g;
+}
 const MINIS = ['fall', 'sumo', 'memory', 'spinbar', 'barrels', 'gifts', 'path', 'chairs', 'bomb', 'tails', 'cannons', 'lava', 'rising'];
 
 // ---------------------------------------------------------------- the board: a loop round the island and a bridge across the middle
@@ -133,16 +170,21 @@ let S = null; // the game state while a board game is going on
 export function startBoard(parts, turns = 6) {
   const nodes = buildGraph();
   S = { nodes, parts, turns, turn: 1, cur: 0, phase: 'intro', pt: 0, t: 0, msg: null, die: null, dice: [], crown: null,
-    pl: parts.map((p, i) => ({ part: p, node: 0, coins: START_COINS, crowns: 0, items: [], wins: 0, earned: 0, lucky: 0, human: !!(p.isPlayer || p.isPlayer2), idx: i })),
+    pl: parts.map((p, i) => ({ part: p, node: 0, coins: START_COINS, crowns: 0, items: [], wins: 0, earned: 0, lucky: 0, keys: 0, die: dieOf(p), human: !!(p.isPlayer || p.isPlayer2), idx: i })), traps: [],
     camP: V(0, 26, 30), camL: V(0, 0, 0), roll: 0, steps: 0, hop: null, miniList: [...MINIS].sort(() => Math.random() - 0.5) };
-  S.crownNode = pickCrownSpot();
+  S.chestNode = nodes.filter((n) => n.bridge)[2].id; S.keys = [];
+  S.crownNode = pickCrownSpot(); for (let k = 0; k < 3; k++) S.keys.push(pickKeySpot());
   board.on = true; enter();
-  say(t('Welcome to Dice Island!'), t('Roll the dice, collect coins and buy crowns. Most crowns wins!'), 3.2);
+  say(t('Welcome to Dice Island!'), t('Roll the dice, collect coins and buy crowns. Pick up 2 keys to open the treasure chest on the bridge. Most crowns wins!'), 3.6);
   S.phase = 'intro'; S.pt = 3.4;
 }
 function pickCrownSpot(not) {
-  const ok = S.nodes.filter((n) => n.type === 'blue' && !n.bridge && n.id !== not && !S.pl.some((p) => p.node === n.id) && Math.abs(n.id - (not ?? -99)) > 6);
+  const ok = S.nodes.filter((n) => n.type === 'blue' && !n.bridge && n.id !== not && !S.keys?.includes(n.id) && !S.pl.some((p) => p.node === n.id) && Math.abs(n.id - (not ?? -99)) > 6);
   return pick(ok.length ? ok : S.nodes.filter((n) => n.type === 'blue')).id;
+}
+function pickKeySpot() {
+  const ok = S.nodes.filter((n) => ['blue', 'red', 'lucky'].includes(n.type) && n.id !== S.crownNode && n.id !== S.chestNode && !S.keys.includes(n.id) && !S.pl.some((p) => p.node === n.id));
+  return pick(ok).id;
 }
 // (re)build the island and the pieces, at the start and after every mini game
 function enter() {
@@ -153,6 +195,9 @@ function enter() {
     const s = spotOf(p); o.position.copy(s); o.rotation.y = faceAt(p.node);
   }
   S.crownObj = crownModel(); G.level.root.add(S.crownObj); S.crownBase = 0;
+  S.keyObj = S.keys.map(() => { const k = keyModel(); G.level.root.add(k); return k; });
+  { const cn = S.nodes[S.chestNode]; S.chestObj = chestModel(); S.chestObj.position.set(cn.x, 0.36, cn.z - 1.7); S.chestObj.rotation.y = 0; G.level.root.add(S.chestObj); }
+  for (const tr of S.traps) { tr.obj = trapModel(); const n = S.nodes[tr.node]; tr.obj.position.set(n.x, 0.42, n.z); G.level.root.add(tr.obj); }
   S.dieObj = [makeDie(), makeDie()]; for (const d of S.dieObj) { d.visible = false; G.level.root.add(d); }
   flowState('board'); ui();
 }
@@ -175,6 +220,8 @@ board.update = (dt) => {
   // the crown floats and spins over its space
   const cn = S.nodes[S.crownNode]; S.crownObj.position.set(cn.x, 2.6 + Math.sin(S.t * 2) * 0.25, cn.z); S.crownObj.rotation.y += dt * 1.4;
   if (Math.random() < dt * 6) fx.burst(V(cn.x + rand(-0.6, 0.6), 2.4, cn.z + rand(-0.6, 0.6)), 0xffd23f, 1, 1.2);
+  S.keys.forEach((id, k) => { const n = S.nodes[id], o = S.keyObj[k]; if (o) { o.position.set(n.x, 1.7 + Math.sin(S.t * 2.5 + k) * 0.18, n.z); o.rotation.y += dt * 2; } });
+  if (S.chestObj) { const l = S.chestObj.userData.lid; l.rotation.x = damp(l.rotation.x, S.chestOpenT > 0 ? -1.9 : 0, 6, dt); S.chestOpenT = Math.max(0, (S.chestOpenT || 0) - dt); }
   step(dt);
   // the camera: behind and above whoever is moving, a little ahead of them
   const p = cur(), o = p.obj.position, f = p.obj.rotation.y, wide = S.phase === 'intro' || S.phase === 'end' || S.phase === 'mini' || S.phase === 'bonus';
@@ -228,12 +275,17 @@ function botStart(p) {
   const d = dist(S.nodes, p.node, S.crownNode);
   const has = (id) => p.items.includes(id);
   if (has('warp') && p.coins >= CROWN_COST && d > 6) return useItem(p, 'warp');
+  if (has('swap')) { const o = closest(p); if (o && d > 8 && dist(S.nodes, o.node, S.crownNode) < 4) return useItem(p, 'swap'); }
+  if (has('trap') && !S.traps.some((x) => x.node === p.node) && S.nodes[p.node].type !== 'start') return useItem(p, 'trap');
   if (has('small') && d <= 3) { useItem(p, 'small'); return roll(); }
   if (has('double') && d > 6) { useItem(p, 'double'); return roll(); }
+  if (Math.random() < 0.35) p.useDie = 'char';
   roll();
 }
+// whoever (not you) is closest to the crown
+const closest = (p) => S.pl.filter((o) => o !== p).sort((a, b) => dist(S.nodes, a.node, S.crownNode) - dist(S.nodes, b.node, S.crownNode))[0];
 function useItem(p, id) {
-  const i = p.items.indexOf(id); if (i < 0) return; p.items.splice(i, 1); p.useDie = id; sfx.pickup();
+  const i = p.items.indexOf(id); if (i < 0) return; p.items.splice(i, 1); if (id !== 'trap' && id !== 'swap') p.useDie = id; sfx.pickup();
   if (id === 'warp') { // fly next to the crown
     const before = S.nodes[S.crownNode].prev[0];
     say(t('Crown Warp!'), t('{x} flies next to the crown', { x: nm(p) }), 1.4);
@@ -241,20 +293,33 @@ function useItem(p, id) {
     fx.burst(V(p.obj.position.x, 1.5, p.obj.position.z), 0x9b5cff, 26, 7);
     S.phase = 'wait'; S.pt = 1.3; if (p.human) ui(); return;
   }
+  if (id === 'trap') { // a coin trap on this space
+    const tr = { node: p.node, owner: p, obj: trapModel() }; const n = S.nodes[p.node]; tr.obj.position.set(n.x, 0.42, n.z); G.level.root.add(tr.obj); S.traps.push(tr);
+    say(t('Coin Trap set!'), p.part.isPlayer ? t('Whoever stops here gives you 5 coins') : t('Whoever stops here gives {x} 5 coins', { x: nm(p) }), 1.4); fx.burst(V(n.x, 1, n.z), 0xff4a5e, 16, 4);
+    S.phase = 'wait'; S.pt = 1.3; ui(); return;
+  }
+  if (id === 'swap') { // change places with whoever is closest to the crown
+    const o = closest(p), a = p.node; p.node = o.node; o.node = a;
+    for (const q of [p, o]) { fx.burst(V(q.obj.position.x, 1.5, q.obj.position.z), 0x3d8bff, 22, 6); q.obj.position.copy(spotOf(q)); q.obj.rotation.y = faceAt(q.node); }
+    sfx.boing(); say(t('Swap Ticket!'), t('{x} and {y} swap places!', { x: nm(p), y: nm(o) }), 1.6);
+    S.phase = 'wait'; S.pt = 1.5; ui(); return;
+  }
   if (p.human) ui();
 }
 function roll() {
-  const p = cur(), two = p.useDie === 'double';
+  const p = cur(), two = p.useDie === 'double', mine = p.useDie === 'char';
   S.dice = (two ? [-0.75, 0.75] : [0]).map((ox, i) => ({ obj: S.dieObj[i], ox, oz: 0 }));
-  for (const d of S.dice) { d.obj.visible = true; d.obj.userData.mats.forEach((m, k) => { m.map = pipTex([1, 6, 2, 5, 3, 4][k]); }); }
+  for (const d of S.dice) { d.obj.visible = true; d.obj.userData.mats.forEach((m, k) => { m.map = pipTex(mine ? p.die.faces[[0, 5, 1, 4, 2, 3][k]] : [1, 6, 2, 5, 3, 4][k]); }); }
+  if (mine) say(p.die.name(), dieDesc(p.die), 1.1);
   S.phase = 'roll'; S.rollT = 0; API.playOn(p.rig, 'Jump_Idle'); sfx.click(); ui();
 }
 function stopRoll() {
-  const p = cur(), small = p.useDie === 'small';
+  const p = cur(), small = p.useDie === 'small', mine = p.useDie === 'char';
   let total = 0;
-  for (const d of S.dice) { const v = small ? 1 + Math.floor(Math.random() * 3) : 1 + Math.floor(Math.random() * 6); total += v; d.obj.userData.mats.forEach((m) => { m.map = pipTex(v); }); d.obj.rotation.set(0.3, 0.6, 0); fx.burst(d.obj.position.clone(), 0xffd23f, 14, 5); }
+  for (const d of S.dice) { const v = mine ? pick(p.die.faces) : small ? 1 + Math.floor(Math.random() * 3) : 1 + Math.floor(Math.random() * 6); total += v; d.obj.userData.mats.forEach((m) => { m.map = pipTex(v); }); d.obj.rotation.set(0.3, 0.6, 0); fx.burst(d.obj.position.clone(), 0xffd23f, 14, 5); }
   p.useDie = null; S.steps = total; S.counter = total; sfx.star(); API.playOn(p.rig, 'Yes');
-  say(String(total), null, 0.9, true);
+  let extra = 0; if (mine && p.die.coins) extra = p.die.coins; if (mine && p.die.lucky && total === 6) extra = 5; if (extra) addCoins(p, extra);
+  say(String(total), extra ? '+' + extra + ' 🪙' : null, 0.9, true);
   S.phase = 'show'; S.pt = 0.9; ui();
 }
 // one hop to the next space (asking at a fork)
@@ -273,15 +338,28 @@ function arrive(p, to) {
   API.playOn(p.rig, 'Idle', 0.1);
   fx.dust?.(V(p.obj.position.x, 0.4, p.obj.position.z), 4, 0xffffff, 2);
   const n = S.nodes[p.node];
+  const go = () => { S.phase = 'move'; S.pt = 0.1; };
+  // a key: take it (another one appears somewhere else)
+  { const k = S.keys.indexOf(p.node); if (k >= 0) { p.keys++; S.keys[k] = pickKeySpot(); sfx.pickup(); fx.burst(V(n.x, 1.7, n.z), 0xffd23f, 18, 5); return msg(t('A key!'), p.part.isPlayer ? t('You have {n} keys', { n: p.keys }) : t('{x} has {n} keys', { x: nm(p), n: p.keys }), () => (p.node === S.crownNode ? askCrown(p, go) : go()), 1); } }
+  // the treasure chest: 2 keys open it for a crown
+  if (p.node === S.chestNode && p.keys >= 2) { p.keys -= 2; p.crowns++; addCoins(p, 5); S.chestOpenT = 2.5; API.playOn(p.rig, 'Cheer'); sfx.win(); fx.confetti(V(n.x, 2.5, n.z - 1.7), 140); return msg(t('Treasure chest!'), p.part.isPlayer ? t('You open it with 2 keys: a crown and 5 coins!') : t('{x} opens it with 2 keys: a crown and 5 coins!', { x: nm(p) }), go, 2); }
   // passing (or landing on) the crown: buy it?
-  if (p.node === S.crownNode) return askCrown(p, () => { S.phase = 'move'; S.pt = 0.1; });
+  if (p.node === S.crownNode) return askCrown(p, go);
   // passing a shop
   if (n.type === 'shop' && S.steps > 0) return askShop(p, () => { S.phase = 'move'; S.pt = 0.1; });
   S.phase = 'move'; S.pt = 0.06;
 }
 
 function land(p) {
-  const n = S.nodes[p.node]; S.counter = null;
+  S.counter = null;
+  // somebody's coin trap
+  const ti = S.traps.findIndex((x) => x.node === p.node && x.owner !== p);
+  if (ti >= 0) { const tr = S.traps[ti]; S.traps.splice(ti, 1); tr.obj?.removeFromParent(); const g = Math.min(5, p.coins); p.coins -= g; tr.owner.coins += g; API.playOn(p.rig, 'HitReact'); sfx.hit(); fx.burst(V(p.obj.position.x, 1.2, p.obj.position.z), 0xff4a5e, 18, 5);
+    return msg(t('Coin Trap!'), p.part.isPlayer ? t('You give {n} coins to {y}', { n: g, y: nm(tr.owner) }) : tr.owner.part.isPlayer ? t('{x} gives you {n} coins', { x: nm(p), n: g }) : t('{x} gives {n} coins to {y}', { x: nm(p), n: g, y: nm(tr.owner) }), () => landSpace(p), 1.7); }
+  landSpace(p);
+}
+function landSpace(p) {
+  const n = S.nodes[p.node];
   const done = () => endTurn();
   if (n.type === 'blue' || n.type === 'start') { addCoins(p, 3); return msg(t('+3 coins'), null, done, 1.1); }
   if (n.type === 'red') { addCoins(p, -3); API.playOn(p.rig, 'No'); return msg(t('-3 coins'), null, done, 1.1); }
@@ -299,7 +377,7 @@ function lucky(p, done) {
   API.playOn(p.rig, 'Cheer');
   const r = Math.random();
   if (r < 0.3) { addCoins(p, 8); return msg(t('Lucky space!'), t('+8 coins'), done); }
-  if (r < 0.55) { if (p.items.length < 2) { const it = pick(SHOP); p.items.push(it.id); return msg(t('Lucky space!'), t('A free {x}!', { x: it.name() }), done); } addCoins(p, 6); return msg(t('Lucky space!'), t('+6 coins'), done); }
+  if (r < 0.55) { if (p.items.length < BAG) { const it = pick(SHOP); p.items.push(it.id); return msg(t('Lucky space!'), t('A free {x}!', { x: it.name() }), done); } addCoins(p, 6); return msg(t('Lucky space!'), t('+6 coins'), done); }
   if (r < 0.8) { for (const o of S.pl) addCoins(o, 3); return msg(t('Lucky space!'), t('Coin rain! Everyone gets 3 coins'), done); }
   S.steps = 3; S.counter = 3; return msg(t('Lucky space!'), t('A rainbow! Hop 3 more spaces'), () => { S.phase = 'move'; S.pt = 0.2; }, 1.5);
 }
@@ -357,13 +435,15 @@ function answerCrown(yes) {
 }
 function askShop(p, then) {
   const cheap = Math.min(...SHOP.map((s) => s.price));
-  if (p.coins < cheap || p.items.length >= 2) { if (S.nodes[p.node].type === 'shop' && S.steps <= 0) return msg(t('The shop'), p.items.length >= 2 ? t('Your bag is full') : t('Not enough coins'), then, 1.1); return then(); }
+  if (p.coins < cheap || p.items.length >= BAG) { if (S.nodes[p.node].type === 'shop' && S.steps <= 0) return msg(t('The shop'), p.items.length >= BAG ? t('Your bag is full') : t('Not enough coins'), then, 1.1); return then(); }
   S.phase = 'ask'; S.ask = { kind: 'shop', then };
   S.botAnswer = () => {
     const d = dist(S.nodes, p.node, S.crownNode);
     let buy = null;
     if (p.coins >= 15 + CROWN_COST && d > 10 && !p.items.includes('warp')) buy = 'warp';
     else if (p.coins >= 8 + 6 && !p.items.includes('double')) buy = 'double';
+    else if (p.coins >= 10 && !p.items.includes('trap') && Math.random() < 0.4) buy = 'trap';
+    else if (p.coins >= 16 && !p.items.includes('swap') && Math.random() < 0.3) buy = 'swap';
     else if (p.coins >= 6 && Math.random() < 0.3) buy = 'small';
     answerShop(buy);
   };
@@ -371,7 +451,7 @@ function askShop(p, then) {
 }
 function answerShop(id) {
   const p = cur(), then = S.ask.then, it = SHOP.find((s) => s.id === id); S.ask = null;
-  if (it && p.coins >= it.price && p.items.length < 2) { p.coins -= it.price; p.items.push(it.id); sfx.pickup(); return msg(t('Bought: {x}', { x: it.name() }), it.desc(), then, 1.3); }
+  if (it && p.coins >= it.price && p.items.length < BAG) { p.coins -= it.price; p.items.push(it.id); sfx.pickup(); return msg(t('Bought: {x}', { x: it.name() }), it.desc(), then, 1.3); }
   ui(); then();
 }
 function msg(a, b, after, sec = 1.6) { say(a, b, sec); S.phase = 'msg'; S.pt = sec; S.after = after; ui(); }
@@ -451,7 +531,7 @@ const CSS = `
 #board .bAct{position:absolute;left:50%;bottom:max(18px,env(safe-area-inset-bottom,0px));transform:translateX(-50%);display:flex;gap:10px;flex-wrap:wrap;justify-content:center;align-items:flex-end;max-width:96vw}
 #board .bAct .btn{font-size:26px;min-width:150px}
 #board .bAct .btn small{display:block;font-size:14px;font-family:var(--body);font-weight:800;opacity:.8}
-#board .bAct .btn.go{font-size:34px;padding:12px 34px 14px;background:var(--mint);box-shadow:0 6px 0 var(--mint-d)}
+#board .bAct .btn.go{font-size:34px;padding:12px 34px 14px;background:var(--mint);box-shadow:0 6px 0 var(--mint-d);position:static;width:auto;display:inline-block;animation:none}
 #board .bCount{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);font-size:64px;color:#fff;-webkit-text-stroke:5px var(--ink);paint-order:stroke;pointer-events:none}
 #board .bRes{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#fff;border-radius:22px;padding:14px 20px;box-shadow:0 8px 0 rgba(33,18,74,.25);min-width:280px;animation:pop .35s ease-out both}
 #board .bRes h3{margin:0 0 8px;font-weight:400;font-size:28px;text-align:center}
@@ -481,10 +561,10 @@ function say(a, b, sec = 1.6, big = false) {
 function ui() {
   ensureRoot(); root.hidden = false;
   const p = cur(), mine = p.human && !['intro', 'mini', 'results', 'bonus', 'end', 'playing'].includes(S.phase);
-  const cards = S.pl.map((o, i) => `<div class="bCard ${i === S.cur && !['results', 'bonus', 'end', 'mini'].includes(S.phase) ? 'on' : ''}"><img alt="" src="${API.portrait(o.part.equip)}"><div><b>${esc(nm(o))}</b><span>🪙 ${o.coins} &nbsp;👑 ${o.crowns}</span>${o.items.length ? `<em> ${o.items.map((x) => ITEM_ICON[x]).join(' ')}</em>` : ''}</div></div>`).join('');
+  const cards = S.pl.map((o, i) => `<div class="bCard ${i === S.cur && !['results', 'bonus', 'end', 'mini'].includes(S.phase) ? 'on' : ''}"><img alt="" src="${API.portrait(o.part.equip)}"><div><b>${esc(nm(o))}</b><span>🪙 ${o.coins} &nbsp;👑 ${o.crowns}</span>${o.items.length || o.keys ? `<em> ${o.keys ? '🔑' + o.keys + ' ' : ''}${o.items.map((x) => ITEM_ICON[x]).join(' ')}</em>` : ''}</div></div>`).join('');
   let act = '';
   if (mine && S.phase === 'wait') {
-    act = `<button class="btn go" data-a="roll" data-key="go">🎲 ${t('Roll!')}</button>` + p.items.map((id, k) => { const it = SHOP.find((s) => s.id === id); return `<button class="btn alt" data-a="item" data-v="${k}">${ITEM_ICON[id]} ${it.name()}<small>${it.desc()}</small></button>`; }).join('');
+    act = `<button class="btn go" data-a="roll" data-key="go">🎲 ${t('Roll!')}</button><button class="btn" data-a="cdie">⭐ ${p.die.name()}<small>${dieDesc(p.die)}</small></button>` + p.items.map((id, k) => { const it = SHOP.find((s) => s.id === id); return `<button class="btn alt" data-a="item" data-v="${k}">${ITEM_ICON[id]} ${it.name()}<small>${it.desc()}</small></button>`; }).join('');
   } else if (mine && S.phase === 'roll') act = `<button class="btn go" data-a="stop" data-key="go">✋ ${t('Stop!')}</button>`;
   else if (mine && S.phase === 'ask' && S.ask?.kind === 'fork') act = S.ask.opts.map(([to, label], k) => `<button class="btn ${k ? '' : 'alt'}" data-a="fork" data-v="${to}" ${k === 0 ? 'data-key="go"' : ''}>${k ? '🌉' : '🏝️'} ${label}</button>`).join('');
   else if (mine && S.phase === 'ask' && S.ask?.kind === 'crown') act = `<button class="btn go" data-a="crown" data-v="1" data-key="go">👑 ${t('Buy the crown ({n} coins)', { n: CROWN_COST })}</button><button class="btn alt" data-a="crown" data-v="0">${t('Not now')}</button>`;
@@ -504,8 +584,9 @@ function act(a, v) {
   if (a === 'again') { const parts = S.parts, turns = S.turns; exitBoard(); API.again(parts, turns); return; }
   if (!p.human) return;
   if (a === 'roll' && S.phase === 'wait') roll();
+  else if (a === 'cdie' && S.phase === 'wait') { if (p.useDie && p.useDie !== 'char') p.items.push(p.useDie); p.useDie = 'char'; roll(); }
   else if (a === 'stop' && S.phase === 'roll' && S.rollT > 0.25) stopRoll();
-  else if (a === 'item' && S.phase === 'wait') { const id = p.items[+v]; if (id === 'warp') useItem(p, id); else if (id) { if (p.useDie) p.items.push(p.useDie); useItem(p, id); } }
+  else if (a === 'item' && S.phase === 'wait') { const id = p.items[+v]; if (id === 'warp' || id === 'trap' || id === 'swap') useItem(p, id); else if (id) { if (p.useDie) p.items.push(p.useDie); useItem(p, id); } }
   else if (a === 'fork' && S.phase === 'ask') answerFork(+v);
   else if (a === 'crown' && S.phase === 'ask') answerCrown(v === '1');
   else if (a === 'shop' && S.phase === 'ask') answerShop(v || null);

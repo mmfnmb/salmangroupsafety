@@ -1575,3 +1575,28 @@ Your shield popped!
 Boomerang
 Throw it: it flies out and comes back, hitting everyone on the way
 Super strong! Knock-offs with it count double
+Coin Trap
+Set it on your space: whoever stops there gives you 5 coins
+Swap Ticket
+Swap places with whoever is closest to the crown
+Rocket die
+Steady die
+Coin die
+Risky die
+Even die
+Lucky die
+Roll the dice, collect coins and buy crowns. Pick up 2 keys to open the treasure chest on the bridge. Most crowns wins!
+Coin Trap set!
+Whoever stops here gives {x} 5 coins
+Swap Ticket!
+A key!
+{x} has {n} keys
+Treasure chest!
+{x} opens it with 2 keys: a crown and 5 coins!
+Coin Trap!
+{x} gives {n} coins to {y}
+Whoever stops here gives you 5 coins
+You have {n} keys
+You open it with 2 keys: a crown and 5 coins!
+You give {n} coins to {y}
+{x} gives you {n} coins
