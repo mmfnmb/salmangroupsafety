@@ -41,9 +41,9 @@ if (kind === 'icon') { // the Google Play icon: everything on one square (Play r
 } else if (kind === 'bg') { // the adaptive icon's back layer
   size(1024, 1024); c.innerHTML = sunBg();
 } else if (kind === 'fg') { // the adaptive icon's front layer: Bolt's head, inside the middle 2/3 (the launcher cuts the rest)
-  size(1024, 1024); c.innerHTML = '<img class="bolt" src="src/bolt-wave.png" style="width:720px;left:170px;top:150px">';
+  size(1024, 1024); c.innerHTML = '<img class="bolt" src="src/bolt-wave.png" style="width:540px;left:242px;top:220px">';
 } else if (kind === 'mono') { // Android 13 themed icons: one colour shape
-  size(1024, 1024); c.innerHTML = '<img src="src/bolt-wave.png" style="position:absolute;width:720px;left:170px;top:150px;filter:brightness(0)">';
+  size(1024, 1024); c.innerHTML = '<img src="src/bolt-wave.png" style="position:absolute;width:540px;left:242px;top:220px;filter:brightness(0)">';
 } else if (kind === 'feature') { // the big picture on top of the store page, 1024x500
   size(1024, 500);
   c.innerHTML = `<img src="${P.get('img')}" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:saturate(1.15) blur(1.5px);transform:scale(1.18)">

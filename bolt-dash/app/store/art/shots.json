@@ -81,7 +81,7 @@
   "out": "screenshots/phone-en/01-clouds.jpg"
  },
  {
-  "img": "src/shots/brawl.jpg",
+  "img": "src/shots/en/brawl.jpg",
   "cap": "Knock them off the arena!",
   "rtl": false,
   "w": 1920,
@@ -90,7 +90,7 @@
   "out": "screenshots/phone-en/02-brawl.jpg"
  },
  {
-  "img": "src/shots/board.jpg",
+  "img": "src/shots/en/board.jpg",
   "cap": "Dice Island: roll and win crowns",
   "rtl": false,
   "w": 1920,
@@ -99,7 +99,7 @@
   "out": "screenshots/phone-en/03-board.jpg"
  },
  {
-  "img": "src/shots/split4.jpg",
+  "img": "src/shots/en/split4.jpg",
   "cap": "4 players on one screen",
   "rtl": false,
   "w": 1920,
@@ -108,7 +108,7 @@
   "out": "screenshots/phone-en/04-split4.jpg"
  },
  {
-  "img": "src/shots/wardrobe.jpg",
+  "img": "src/shots/en/wardrobe.jpg",
   "cap": "Dress up Bolt your way",
   "rtl": false,
   "w": 1920,
@@ -117,7 +117,7 @@
   "out": "screenshots/phone-en/05-wardrobe.jpg"
  },
  {
-  "img": "src/shots/home.jpg",
+  "img": "src/shots/en/home.jpg",
   "cap": "Your own home to party in",
   "rtl": false,
   "w": 1920,
@@ -126,7 +126,7 @@
   "out": "screenshots/phone-en/06-home.jpg"
  },
  {
-  "img": "src/shots/fall.jpg",
+  "img": "src/shots/en/fall.jpg",
   "cap": "The floor falls… run!",
   "rtl": false,
   "w": 1920,
@@ -135,7 +135,7 @@
   "out": "screenshots/phone-en/07-fall.jpg"
  },
  {
-  "img": "src/shots/race.jpg",
+  "img": "src/shots/en/race.jpg",
   "cap": "More than 40 party games",
   "rtl": false,
   "w": 1920,
@@ -225,7 +225,7 @@
   "out": "screenshots/tablet-en/01-clouds.jpg"
  },
  {
-  "img": "src/shots/brawl.jpg",
+  "img": "src/shots/en/brawl.jpg",
   "cap": "Knock them off the arena!",
   "rtl": false,
   "w": 2560,
@@ -234,7 +234,7 @@
   "out": "screenshots/tablet-en/02-brawl.jpg"
  },
  {
-  "img": "src/shots/board.jpg",
+  "img": "src/shots/en/board.jpg",
   "cap": "Dice Island: roll and win crowns",
   "rtl": false,
   "w": 2560,
@@ -243,7 +243,7 @@
   "out": "screenshots/tablet-en/03-board.jpg"
  },
  {
-  "img": "src/shots/split4.jpg",
+  "img": "src/shots/en/split4.jpg",
   "cap": "4 players on one screen",
   "rtl": false,
   "w": 2560,
@@ -252,7 +252,7 @@
   "out": "screenshots/tablet-en/04-split4.jpg"
  },
  {
-  "img": "src/shots/wardrobe.jpg",
+  "img": "src/shots/en/wardrobe.jpg",
   "cap": "Dress up Bolt your way",
   "rtl": false,
   "w": 2560,
@@ -261,7 +261,7 @@
   "out": "screenshots/tablet-en/05-wardrobe.jpg"
  },
  {
-  "img": "src/shots/home.jpg",
+  "img": "src/shots/en/home.jpg",
   "cap": "Your own home to party in",
   "rtl": false,
   "w": 2560,
@@ -270,7 +270,7 @@
   "out": "screenshots/tablet-en/06-home.jpg"
  },
  {
-  "img": "src/shots/fall.jpg",
+  "img": "src/shots/en/fall.jpg",
   "cap": "The floor falls… run!",
   "rtl": false,
   "w": 2560,
@@ -279,7 +279,7 @@
   "out": "screenshots/tablet-en/07-fall.jpg"
  },
  {
-  "img": "src/shots/race.jpg",
+  "img": "src/shots/en/race.jpg",
   "cap": "More than 40 party games",
   "rtl": false,
   "w": 2560,
