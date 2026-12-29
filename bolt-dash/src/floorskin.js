@@ -223,7 +223,12 @@ export function floorSlab(kind, x0, z0, w, d, yTop, h, T) {
     else if (Math.abs(n.getX(i)) > 0.5) uv.setXY(i, z / (T / 2) * Math.sign(n.getX(i)), y / h);
     else uv.setXY(i, x / (T / 2) * -Math.sign(n.getZ(i)), y / h);
   }
-  const { top, side } = floorMats(kind), m = new THREE.Mesh(g, [side, side, top, side, side, side]);
+  // two draw calls per island, not six: the top face first, then all the sides together
+  const idx = g.index.array, gr = g.groups, top0 = gr[2], order = [];
+  for (let k = top0.start; k < top0.start + top0.count; k++) order.push(idx[k]);
+  gr.forEach((q, i) => { if (i !== 2) for (let k = q.start; k < q.start + q.count; k++) order.push(idx[k]); });
+  g.setIndex(order); g.clearGroups(); g.addGroup(0, top0.count, 0); g.addGroup(top0.count, order.length - top0.count, 1);
+  const { top, side } = floorMats(kind), m = new THREE.Mesh(g, [top, side]);
   m.position.set(x0 + w / 2, yTop - h / 2, z0 + d / 2); m.castShadow = true; m.receiveShadow = true;
   return m;
 }
