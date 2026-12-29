@@ -1294,3 +1294,13 @@ Ghost! Nobody can push you
 Balloon! Float down slowly
 Jelly! You are all sticky
 Power boxes in races
+Gift Duos
+Gifts
+Four small teams. Pick up a present in the middle and carry it to your basket. Bump someone and they drop theirs! Gold presents count 3
+Push + Dive + Grab
+You dropped the present!
+A gold present! It counts 3
++3 for your team!
++1 for your team!
+Take it to your basket!
+The 2 best teams qualify

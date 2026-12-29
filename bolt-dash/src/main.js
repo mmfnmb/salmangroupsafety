@@ -16,6 +16,7 @@ import './party3.js';
 import './party4.js';
 import './party5.js';
 import './party6.js';
+import './party7.js';
 import './maze.js';
 import './clouds.js';
 import './slide.js';
@@ -838,7 +839,7 @@ function newShow(choice) {
   let rounds;
   // the Show: 7 rounds, 16 players -> 12 -> 6 (teams) -> 5 -> 4 -> 3 -> 2 -> 1 crown
   if (choice === 'show') { const surv = ['cannons', 'arena', 'lava', 'bomb', 'rising', 'chairs', 'sumo', 'bigslide', 'bigslide', 'memory', 'memory', 'tails', 'tails', 'spinbar', 'barrels', 'barrels'], s1 = pick(surv), s2 = pick(surv.filter((x) => x !== s1)), r2 = pick(['climb', 'sprint', 'golf', 'maze', 'hill', 'seatower', 'seatower', 'path']);
-    rounds = [{ m: pick(['race', 'pipes', 'pipes', 'clouds', 'clouds', 'bigmaze', 'pipenet', 'bounce', 'bounce', 'sprint', 'maze', 'treasure', 'path', 'path']), q: 12 }, { m: pick(['stars', 'ball', 'volley', 'football', 'puck', 'flag']) }, { m: s1, q: 5 }, { m: r2, q: 4 }, { m: s2, q: 3 }, { m: pick(['race', 'climb', 'treasure'].filter((x) => x !== r2)), q: 2 }, { m: pick(['fall', 'fall', 'spinbar']), q: 1 }]; }
+    rounds = [{ m: pick(['race', 'pipes', 'pipes', 'clouds', 'clouds', 'bigmaze', 'pipenet', 'bounce', 'bounce', 'sprint', 'maze', 'treasure', 'path', 'path']), q: 12 }, { m: pick(['stars', 'ball', 'volley', 'football', 'puck', 'flag', 'gifts', 'gifts']) }, { m: s1, q: 5 }, { m: r2, q: 4 }, { m: s2, q: 3 }, { m: pick(['race', 'climb', 'treasure'].filter((x) => x !== r2)), q: 2 }, { m: pick(['fall', 'fall', 'spinbar']), q: 1 }]; }
   else if (choice === 'custom') rounds = [{ m: 'custom', q: 3 }];
   else if (choice === 'slasher') rounds = [{ m: 'slasher', q: 0 }];
   else if (choice.startsWith('cm:')) rounds = [{ m: 'custom', q: 5, cm: choice.slice(3) }];
@@ -918,7 +919,7 @@ function startRound() {
   if (G.player2) setTimeout(() => toast(flow.nLocal > 2 ? t('P1: WASD + Space · P2: arrows + Enter · P3: IJKL + U · P4: numpad 8456 + 0 (or game controllers)') : t('Player 1: WASD + Space · Player 2: arrows + Enter'), 5), 1500);
   if (md.id !== 'world' && G.player) { const b = useBuff(); if (b) { G.player.food = b.kind; setTimeout(() => toast(t('Food power for this match'), 2), 1500); } }
   const q = rd.q ?? (md.team ? null : 1);
-  flow.q = md.team ? null : Math.min(q, G.runners.length - 1); G.roundQ = flow.show.rounds.length > 1 && !md.team ? flow.q : null; // (rounds like Tail Thief size themselves to the places left in the Show)
+  flow.q = md.team ? null : Math.min(q, G.runners.length - 1); G.roundQ = flow.show.rounds.length > 1 && !md.team ? flow.q : null; G.showRounds = flow.show.rounds.length; // (rounds like Tail Thief size themselves to the places left in the Show)
   flow.finishedCount = 0; flow.coins = 0; flow.roundT = 0; flow.endT = 0; flow.done = false;
   ctl.yaw = (G.player?.facing ?? PI) + PI; ctl.pitch = md.camPitch ?? 0.26;
   for (const c of CTLS || []) if (c && c !== ctl) c.pitch = md.camPitch ?? 0.26;
@@ -926,7 +927,7 @@ function startRound() {
   const total = flow.show.rounds.length;
   $('inRound').textContent = total > 1 ? (flow.round === total - 1 ? t('Final round') : t('Round {n} of {m}', { n: flow.round + 1, m: total })) : t('Round');
   $('inName').textContent = md.name; $('inDesc').textContent = md.desc;
-  $('inGoal').textContent = md.team ? t('The winning team qualifies') : md.kind === 'race' ? t('First {n} to finish qualify', { n: flow.q }) : flow.q === 1 ? t('Last one standing wins') : t('Last {n} standing qualify', { n: flow.q });
+  $('inGoal').textContent = md.goalText ? md.goalText() : md.team ? t('The winning team qualifies') : md.kind === 'race' ? t('First {n} to finish qualify', { n: flow.q }) : flow.q === 1 ? t('Last one standing wins') : t('Last {n} standing qualify', { n: flow.q });
   $('inWeap').textContent = md.weapons;
   $('inIcon').innerHTML = icon(md.icon || 'play');
   const roulOn = total > 1 && !flow.show.online;
@@ -1029,7 +1030,7 @@ G.endRound = () => {
   if (G.modeObj.id === 'football') persist2();
   const md = G.modeObj, rd = flow.show.rounds[flow.round];
   let qualified;
-  if (md.team) { const w = md.winners(); qualified = G.runners.filter((r) => r.team === w); flow.winTeam = w; }
+  if (md.team) { const w = md.winners(); qualified = G.runners.filter((r) => (Array.isArray(w) ? w.includes(r.team) : r.team === w)); flow.winTeam = Array.isArray(w) ? w[0] : w; }
   else if (md.kind === 'race') qualified = G.runners.filter((r) => r.finished).sort((a, b) => a.place - b.place).slice(0, flow.q);
   else if (md.survivors) qualified = md.survivors();
   else { const al = G.runners.filter((r) => !r.out); qualified = al.length ? al : []; }
@@ -1269,7 +1270,7 @@ function showResult(won, last, qualified, earned) {
   const crown = won && last && flow.show.rounds.length > 1;
   $('rTitle').textContent = crown ? t('You won the crown!') : won ? (last ? t('You won!') : t('Qualified!')) : flow.show?.online ? SS('You lost', 'خسرت') : t('Out this time');
   $('rTitle').className = won ? 'win' : 'lose';
-  $('rSub').textContent = md.teams ? t('{x} team won with {n} tiles', { x: t({ red: 'Red', blue: 'Blue', green: 'Green', yellow: 'Yellow' }[flow.winTeam]), n: md.hud()[flow.winTeam] }) : md.team ? t('{x} team won {a} - {b}', { x: flow.winTeam === 'red' ? t('Red') : t('Blue'), a: md.hud().red, b: md.hud().blue }) : t('{n} of {m} qualified', { n: qualified.length, m: G.runners.length });
+  $('rSub').textContent = md.resultText ? md.resultText() : md.teams ? t('{x} team won with {n} tiles', { x: t({ red: 'Red', blue: 'Blue', green: 'Green', yellow: 'Yellow' }[flow.winTeam]), n: md.hud()[flow.winTeam] }) : md.team ? t('{x} team won {a} - {b}', { x: flow.winTeam === 'red' ? t('Red') : t('Blue'), a: md.hud().red, b: md.hud().blue }) : t('{n} of {m} qualified', { n: qualified.length, m: G.runners.length });
   $('rList').innerHTML = qualified.slice(0, 10).map((r) => `<span class="${r.isPlayer ? 'me' : ''}"><img alt="" src="${THUMB.portrait(r.part.equip)}">${r.isPlayer ? t('You') : r.name}</span>`).join('');
   if (flow.show?.online) { const w = flow.onlineWinner; $('rSub').textContent = w ? (w.isPlayer ? SS('You won! 🏆', 'إنت كسبت! 🏆') : SS('You lost. ', 'إنت خسرت. ') + w.name + SS(' won!', ' كسب!')) : SS('Nobody won this time', 'محدش كسب المرة دي'); }
   $('rCoins').textContent = earned;
