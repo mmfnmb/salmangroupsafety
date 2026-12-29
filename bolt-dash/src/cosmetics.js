@@ -166,6 +166,12 @@ export function makePet(id) {
 // whole characters you play as (see chars.js)
 export const CHAR_ITEMS = CHARS.map((c) => ({ id: c.id, slot: 'char', name: c.name, price: c.price, tier: c.tier, char: c, ...(c.secret ? { secret: true, rare: t('Owner') } : {}) }));
 export const ITEMS = [...CHAR_ITEMS, ...SKINS, ...SUITS, ...ACCS, ...BATS, ...PETS];
+// how rare a thing is: 1 common, 2 rare, 3 epic, 4 legendary, 5 mythic (free starter things have none)
+export function rarity(it) {
+  if (!it) return 0; if (it.tier) return it.tier; if (it.secret) return 5;
+  const p = it.price || 0; if (it.set || it.special === 'legend') return Math.max(4, p > 8000 ? 5 : 4);
+  return p <= 0 ? 0 : p <= 150 ? 1 : p <= 450 ? 2 : p <= 1500 ? 3 : p <= 8000 ? 4 : 5;
+}
 export { SUITS };
 // the old armours were stuck-on pieces worn in the 'body' place; now they are tops that wrap the body
 for (const id of ['b-vest', 'b-iron', 'b-ninja', 'b-gold']) if (save.equip.body === id) { delete save.equip.body; save.equip.top = id; }

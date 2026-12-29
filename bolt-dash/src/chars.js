@@ -34,7 +34,7 @@ export const CHARS = [
   { id: 'ch-me', file: 'Me', name: t('The Owner'), tier: 4, price: 0, secret: true, hair: true },
 ].filter((c) => c.secret);
 export const CHAR = Object.fromEntries(CHARS.map((c) => [c.id, c]));
-export const TIER = () => [null, t('Common'), t('Rare'), t('Epic'), t('Legendary')];
+export const TIER = () => [null, t('Common'), t('Rare'), t('Epic'), t('Legendary'), t('Mythic')];
 export const charThumb = (id) => (globalThis.__BD_CHARTHUMBS || {})[CHAR[id]?.file] || '';
 
 // the shared animations, named like Bolt's so the same game code plays them

@@ -5,7 +5,7 @@ import { vfxUpdate, vfxClear, feel } from './vfx.js';
 import { ann } from './announcer.js';
 import { makeBody, loadChars, charsReady, kkBoneFix, TIER, CHAR } from './chars.js';
 import { t, LANG, LANGS, setLang, translateDom } from './i18n.js';
-import { ITEMS, ITEM, CATS, SKINS, BATS, THUMB, computeBoneFix, dress, randomEquip, makeThumbs, holdItem, skinFx, updateGold, makePet , SET_ITEMS, owns, wears } from './cosmetics.js';
+import { rarity, ITEMS, ITEM, CATS, SKINS, BATS, THUMB, computeBoneFix, dress, randomEquip, makeThumbs, holdItem, skinFx, updateGold, makePet , SET_ITEMS, owns, wears } from './cosmetics.js';
 import { Runner, think } from './runner.js';
 import { Level, finishLevel } from './level.js';
 import { MODES, MODE_LIST } from './modes.js';
@@ -749,8 +749,8 @@ function renderLocker() {
   $('grid').innerHTML = !list.length ? `<p class="empty">${t('You bought everything! Come back tomorrow for new deals.')}</p>` : list.map((it) => {
     const owned = owns(it), on = wears(it);
     const tag = on ? `<span class="tag on">${t('Wearing')}</span>` : owned ? `<span class="tag own">${t('Owned')}</span>` : `<span class="tag">${icon('coin')}${it.price.toLocaleString('en')}</span>`;
-    const rt = it.rare || (it.tier ? TIER()[it.tier] : '');
-    return `<button class="item${on ? ' on' : ''}${locker.preview === it.id ? ' sel' : ''}${it.tier ? ' t' + it.tier : ''}${it.set ? ' set' : ''}" data-id="${it.id}">${it.set ? `<span class="rtag">${t('{n} pieces', { n: it.set.length })}</span>` : rt ? `<span class="rtag">${rt}</span>` : ''}<img alt="" src="${THUMB[it.id] || ''}"><span>${it.name}</span>${tag}</button>`;
+    const rk = rarity(it), rt = it.secret ? it.rare : rk ? TIER()[rk] : it.rare || '';
+    return `<button class="item${on ? ' on' : ''}${locker.preview === it.id ? ' sel' : ''}${rk ? ' t' + rk : ''}${it.set ? ' set' : ''}" data-id="${it.id}">${it.set ? `<span class="rtag">${t('{n} pieces', { n: it.set.length })}</span>` : rt ? `<span class="rtag">${rt}</span>` : ''}<img alt="" src="${THUMB[it.id] || ''}"><span>${it.name}</span>${tag}</button>`;
   }).join('');
   const focus = ITEM[locker.preview] || (locker.cat === 'bat' && !isShop ? ITEM[save.equip.bat] : null) || (locker.cat === 'char' && !isShop ? ITEM[save.equip.char] : null);
   $('batInfo').hidden = !(focus && (focus.slot === 'bat' || focus.rare));
