@@ -61,7 +61,7 @@ function trapModel() {
   const coin = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.06, 16), new THREE.MeshStandardMaterial({ color: 0xffd23f, metalness: 0.5, roughness: 0.3 })); coin.position.y = 0.12; g.add(coin);
   return g;
 }
-const MINIS = ['fall', 'sumo', 'memory', 'spinbar', 'barrels', 'gifts', 'path', 'chairs', 'bomb', 'tails', 'cannons', 'lava', 'rising'];
+const MINIS = ['fall', 'sumo', 'memory', 'spinbar', 'barrels', 'gifts', 'path', 'chairs', 'bomb', 'tails', 'cannons', 'lava', 'rising', 'sprint', 'arena', 'beat', 'brawl', 'maze', 'treasure', 'hill', 'bigslide', 'paint'];
 
 // ---------------------------------------------------------------- the board: a loop round the island and a bridge across the middle
 function buildGraph(bd = BOARDS[0]) {

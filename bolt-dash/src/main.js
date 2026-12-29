@@ -1036,6 +1036,7 @@ function startRound() {
   cleanupRound();
   lobby.root.visible = false;
   G.modeObj = md; G.playerRole = null; flow.rolePicking = false; md.build(); finishLevel(G.level);
+  if (flow.board && typeof md.time === 'number' && md.time > 70) md.time = 70; // mini games on Dice Island stay short
   if (md.kind === 'race' && !md.noItems && md.id !== 'custom' && save.powers !== false) placePowerBoxes(G.level, md); // power boxes in the races
   let parts = flow.show.players.filter((p) => !p.out);
   if (md.team && flow.show.squad) parts = squadTeams(parts, md);
