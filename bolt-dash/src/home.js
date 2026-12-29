@@ -205,6 +205,7 @@ const home = {
       this.ui?.panel(t('Furniture'), list, (n) => { this.ui.close(); this.hold(n); });
       return;
     }
+    if (id === 'games') { if (this.morph) return; this.drop(); this.ui?.games?.(); return; }
     if (id === 'put') return this.put();
     if (id === 'rotL' || id === 'rotR') { if (this.held) { this.held.r += (id === 'rotL' ? 1 : -1) * PI / 4; sfx.tick?.(); } return; }
     if (id === 'bin') { this.drop(); toast(t('Taken away'), 1.2); return; }
@@ -221,7 +222,7 @@ const home = {
     const B = (id, ic, label, cls = '', kb = '') => `<button data-h="${id}" class="${cls}"${kb ? ` title="${kb}"` : ''}><b>${ic}</b><span>${label}</span></button>`;
     ui().innerHTML = h
       ? B('rotL', '⟲', t('Turn')) + B('put', '✅', t('Put here'), 'hGo', 'E') + B('rotR', '⟳', t('Turn'), '', 'R') + B('bin', '🗑', t('Take away'))
-      : B('furn', '🛋️', t('Furniture'), 'hGo', 'E') + (n ? B('move', '✋', t('Move it'), 'hMv', 'E') : '') + B('wall', '🎨', t('Walls')) + B('floor', '🟫', t('Floor')) + B('party', '🎉', t('Party'));
+      : B('games', '<svg class="i"><use href="#i-play"/></svg>', t('Games'), 'hGame') + B('furn', '🛋️', t('Furniture'), 'hGo', 'E') + (n ? B('move', '✋', t('Move it'), 'hMv', 'E') : '') + B('wall', '🎨', t('Walls')) + B('floor', '🟫', t('Floor')) + B('party', '🎉', t('Party'));
     ui().hidden = false;
   },
   spawn(i) { if (i === 0) return { x: 0, y: 0.5, z: 1.4, facing: PI }; const a = i * 2.2; return { x: Math.cos(a) * 3.5, y: 0.5, z: 1 + Math.sin(a) * 2.5, facing: rand(0, 6) }; },
@@ -235,8 +236,21 @@ const home = {
     if (Math.hypot(ai.spot.x - r.pos.x, ai.spot.z - r.pos.z) < 1) { if (!ai.emoDone && Math.random() < dt * 0.5) { ai.emoDone = true; r.emote(pick(['wave', 'dance', 'yes'])); } return { x: r.pos.x, z: r.pos.z, stop: true }; }
     return { x: ai.spot.x, z: ai.spot.z, near: 0.9, noJump: true, speed: 0.5 };
   },
+  // the house turns into the game: the furniture spins up into the air and shrinks away, then the game starts
+  transform(done) {
+    if (this.morph) return; this.drop(); this.morph = { t: 0, done, fired: false }; if (uiEl) uiEl.hidden = true;
+    sfx.win?.(); fx.confetti(V(0, 3, 0), 200); for (const r of G.runners) setTimeout(() => r.emote?.('cheer'), 100 + Math.random() * 300);
+  },
   update(dt) {
     this.t += dt; const p = G.player;
+    if (this.morph) {
+      const m = this.morph; m.t += dt; const k = Math.min(1, m.t / 1.3), e2 = k * k;
+      this.items.forEach((e, i) => { e.g.position.y = e.it.y + e2 * (4 + (i % 3)); e.g.rotation.y = e.it.r + e2 * (8 + i % 4); e.g.scale.setScalar(Math.max(0.001, 1 - k * 0.95)); });
+      this.disco.forEach((l, i) => { const a = this.t * 5 + i * 2.1; l.intensity = 3 * k; l.position.set(Math.cos(a) * 3, 2.4, Math.sin(a) * 3); });
+      if (Math.random() < dt * 6) fx.confetti(V(rand(-4, 4), 3, rand(-3, 3)), 30);
+      if (m.t > 1.4 && !m.fired) { m.fired = true; m.done?.(); }
+      return;
+    }
     this.pose(dt);
     // the piece you are next to (to move it again) glows a little
     let best = null;
@@ -256,7 +270,7 @@ const home = {
     }
     this.refresh();
   },
-  cleanup() { clearTimeout(this.tip); this.drop(); if (uiEl) uiEl.hidden = true; this.items = []; this.near = null; this.uiKey = ''; },
+  cleanup() { this.morph = null; clearTimeout(this.tip); this.drop(); if (uiEl) uiEl.hidden = true; this.items = []; this.near = null; this.uiKey = ''; },
 };
 MODES.home = home;
 export { home };

@@ -586,7 +586,7 @@ $('mSet').addEventListener('click', () => { sfx.click(); openOv('settings'); });
 $('meCard').addEventListener('click', () => { sfx.click(); openOv('profile'); });
 document.querySelectorAll('[data-open]').forEach((b) => b.addEventListener('click', () => { sfx.click(); openOv(b.dataset.open); }));
 $('ovClose').addEventListener('click', () => { sfx.click(); closeOv(); });
-function closeOv() { show('ov', false); wheel.spinning = false; refreshMenu(); }
+function closeOv() { show('ov', false); wheel.spinning = false; flow.pickFor = null; refreshMenu(); }
 
 // one sheet, many contents
 async function openOv(kind) {
@@ -595,15 +595,16 @@ async function openOv(kind) {
   else if (kind === 'daily') { T.textContent = t('Daily reward'); B.innerHTML = `<div class="mcard daily">${dailyHtml()}</div><p style="margin:0;font-weight:700;color:var(--ink-2)">${t('Come back every day: the reward grows to 500 on day 7.')}</p>`; }
   else if (kind === 'chal') { T.textContent = t('Challenges'); B.innerHTML = ['d', 'w', 'a'].map((k) => `<h3 style="margin:0;font-family:var(--display);font-weight:400">${{ d: t('Today'), w: t('This week'), a: t('Achievements') }[k]}</h3><div class="chal">${chalHtml(k)}</div>`).join(''); }
   else if (kind === 'picker') {
-    T.textContent = t('Choose a mode');
+    const forHome = flow.pickFor === 'home'; T.textContent = forHome ? t('What do we play?') : t('Choose a mode');
     const ev = eventMode();
     // the modes in groups: the show, classic races, the bright fantasy maps, party games, team games, sports, player maps
-    const SPORT = new Set(['golf', 'volley', 'football', 'puck', 'ballClassic']), grp = (m) => (m.id === 'show' || m.id === 'board' ? 'show' : MODES[m.id]?.coop ? 'coop' : m.id.startsWith('cm:') ? 'maps' : MODES[m.id]?.fantasy ? 'fantasy' : SPORT.has(m.id) ? 'sports' : MODES[m.id]?.team ? 'team' : MODES[m.id]?.kind === 'race' ? 'race' : 'party');
-    const GROUPS = [['show', t('The Show')], ['coop', t('Co-op: all together')], ['fantasy', t('Fantasy maps')], ['race', t('Classic races')], ['party', t('Party games')], ['team', t('Team games')], ['sports', t('Sports')], ['maps', t('Player maps')]];
+    const SPORT = new Set(['golf', 'volley', 'football', 'puck', 'ballClassic']), grp = (m) => (m.id.startsWith('my:') ? 'mine' : m.id === 'show' || m.id === 'board' ? 'show' : MODES[m.id]?.coop ? 'coop' : m.id.startsWith('cm:') ? 'maps' : MODES[m.id]?.fantasy ? 'fantasy' : SPORT.has(m.id) ? 'sports' : MODES[m.id]?.team ? 'team' : MODES[m.id]?.kind === 'race' ? 'race' : 'party');
+    const GROUPS = [...(forHome ? [['mine', t('My maps')]] : []), ['show', t('The Show')], ['coop', t('Co-op: all together')], ['fantasy', t('Fantasy maps')], ['race', t('Classic races')], ['party', t('Party games')], ['team', t('Team games')], ['sports', t('Sports')], ['maps', t('Player maps')]];
     const card = (m) => `<button class="pick" data-mode="${m.id}" aria-pressed="${m.id === flow.choice}">${m.id === ev ? '<span class="tagx">×2</span>' : m.special ? '<span class="tagx" style="background:#6a3fd1">★</span>' : ''}${THUMB['mode:' + m.thumb] ? `<img alt="" src="${THUMB['mode:' + m.thumb]}">` : '<div class="ph" data-ph="' + m.thumb + '">' + t('Loading picture…') + '</div>'}<b>${m.name}</b><span>${m.sub}</span>${save.mstars[m.thumb] ? `<em class="mst">${starRow(save.mstars[m.thumb])}</em>` : ''}</button>`;
-    B.innerHTML = GROUPS.map(([g, label]) => { const list = choices().filter((m) => grp(m) === g); return list.length ? `<h3 class="pickH${g === 'fantasy' ? ' fan' : ''}">${label}</h3><div class="picks">${list.map(card).join('')}</div>` : ''; }).join('');
-    B.querySelectorAll('[data-mode]').forEach((b) => b.addEventListener('click', () => { flow.choice = b.dataset.mode; store.set('choice', flow.choice); sfx.click(); closeOv(); }));
-    for (const m of choices()) if (!THUMB['mode:' + m.thumb]) { await new Promise(requestAnimationFrame); const mm = MODES[m.thumb]; if (mm?.ready && !mm.ready()) { try { await mm.preload(); } catch { continue; } } modeThumb(m.thumb); const ph = B.querySelector(`[data-ph="${m.thumb}"]`); if (ph && THUMB['mode:' + m.thumb]) ph.outerHTML = `<img alt="" src="${THUMB['mode:' + m.thumb]}">`; }
+    const all = forHome ? [...MY_MAPS(), ...choices()] : choices();
+    B.innerHTML = GROUPS.map(([g, label]) => { const list = all.filter((m) => grp(m) === g); return list.length ? `<h3 class="pickH${g === 'fantasy' ? ' fan' : ''}">${label}</h3><div class="picks">${list.map(card).join('')}</div>` : ''; }).join('');
+    B.querySelectorAll('[data-mode]').forEach((b) => b.addEventListener('click', () => { if (forHome) { sfx.click(); homeGo(b.dataset.mode); return; } flow.choice = b.dataset.mode; store.set('choice', flow.choice); sfx.click(); closeOv(); }));
+    for (const m of choices()) if (!THUMB['mode:' + m.thumb]) { await new Promise(requestAnimationFrame); const mm = MODES[m.thumb]; if (mm?.ready && !mm.ready()) { try { await mm.preload(); } catch { continue; } } modeThumb(m.thumb); if (THUMB['mode:' + m.thumb]) for (const ph of B.querySelectorAll(`[data-ph="${m.thumb}"]`)) ph.outerHTML = `<img alt="" src="${THUMB['mode:' + m.thumb]}">`; }
     refreshMenu();
   } else if (kind === 'wheel') {
     T.textContent = t('Lucky Wheel');
@@ -682,6 +683,8 @@ async function openOv(kind) {
 // map preview pictures for the mode cards: build the map, snap it from its fly-over start, throw it away
 function modeThumb(id) {
   if (THUMB['mode:' + id]) return;
+  // (the picker can open while you are in your home: that level is put aside for the picture and comes back after)
+  const keep = G.level, keepVis = keep?.root?.visible; if (keep?.root) keep.root.visible = false; G.level = null;
   try {
     const md = id === 'board' ? boardThumb : MODES[id], wasVis = lobby.root.visible; lobby.root.visible = false;
     md.build(); finishLevel(G.level); const f = (md.fly || [[0, 20, 20, 0, 0, 0]])[0];
@@ -695,6 +698,7 @@ function modeThumb(id) {
     ctx.putImageData(img, 0, 0); THUMB['mode:' + id] = cv.toDataURL('image/jpeg', 0.8); rt.dispose();
     G.level.dispose(); G.level = null; lobby.root.visible = wasVis;
   } catch (e) { console.warn('mode thumb', id, e); G.level?.dispose(); G.level = null; }
+  G.level = keep; if (keep?.root) keep.root.visible = keepVis;
 }
 
 // ---------------------------------------------------------------- lucky wheel
@@ -929,7 +933,7 @@ async function playEpisode(i) {
 }
 $('mMovie').addEventListener('click', () => { sfx.click(); openMovies(); });
 $('mWorld').addEventListener('click', () => { sfx.click(); enterWorld(); });
-$('mHome').addEventListener('click', () => { sfx.click(); enterHome(); });
+$('mHome').addEventListener('click', () => { sfx.click(); flow.homeGuests = null; flow.fromHome = false; enterHome(); });
 $('pWorld').addEventListener('click', () => { sfx.click(); G.paused = false; show('pause', false); vortex(() => { cleanupRound(); enterWorld(true); }); });
 $('wAct').addEventListener('click', () => { sfx.click(); if (!worldMode.serve()) worldMode.act(); });
 function playIntro(force) {
@@ -1265,8 +1269,11 @@ G.endRound = () => {
     if (n > best) save.mstars[md.id] = n; flow.stars = { n, best, nb: n > best && best > 0 };
   }
   // rank points (not for online games or Dice Island, which have their own rewards)
-  { const before = save.rp || 0, gain = flow.show.online ? 0 : rankGain({ won, crown, last, round: flow.round, rounds: flow.show.rounds.length, coop: !!md.coop });
-    save.rp = before + gain; flow.rank = { before, gain, up: rankOf(save.rp).k > rankOf(before).k }; }
+  // rank points only come from normal matches: not from a room with friends (they could take turns letting each other win),
+  // and not from maps players made (an easy map would be free points)
+  { const room = !!flow.show.online && !net.auto, made = flow.show.choice === 'custom' || !!rd.cm || md.id === 'community';
+    const before = save.rp || 0, gain = room || made || flow.show.storyOnline ? 0 : rankGain({ won, crown, last, round: flow.round, rounds: flow.show.rounds.length, coop: !!md.coop });
+    save.rp = before + gain; flow.rank = { before, gain, up: rankOf(save.rp).k > rankOf(before).k, why: room ? 'room' : made ? 'made' : null }; }
   flow.show.coins += earned; save.coins += earned; { const pk = ITEM[save.equip.pet]?.perk; save.xp += Math.round((won ? 45 : 15) * (pk === 'xp' ? 1.2 : pk === 'royal' ? 1.1 : 1)); }
   const st = save.stats; st.rounds = (st.rounds || 0) + 1; st.earned = (st.earned || 0) + earned; if (won) st.qual = (st.qual || 0) + 1;
   st.modes = st.modes || []; if (!st.modes.includes(md.id)) { st.modes.push(md.id); track('modes'); }
@@ -1322,7 +1329,7 @@ function boardEnd(md, qualified) {
   }, 2600);
 }
 initBoard({
-  rig, playOn, toMenu, startMini: boardMini, portrait: (e) => THUMB.portrait(e),
+  rig, playOn, toMenu: () => backOut(), startMini: boardMini, portrait: (e) => THUMB.portrait(e),
   setState: (s) => { flow.state = s; }, getState: () => flow.state,
   reward: (n, won) => { reward(n, t('Dice Island')); save.xp += won ? 60 : 25; if (won && !save.diceWin) { save.diceWin = true; setTimeout(() => toast(t('New title: {x}', { x: titleName('dice') }), 3), 2500); } const st = save.stats; st.games = (st.games || 0) + 1; if (won) track('win'); persist2(); },
   again: (parts, turns) => beginBoard(parts, turns),
@@ -1349,13 +1356,39 @@ async function enterWorld(quiet) {
 }
 G.enterWorld = enterWorld;
 // ---------------------------------------------------------------- My Home: your own room to decorate, with friends round
-homeMode.ui = { panel: (title, items, onPick) => worldPanel(title, items, onPick), close: () => show('ov', false) };
+homeMode.ui = { panel: (title, items, onPick) => worldPanel(title, items, onPick), close: () => show('ov', false), games: () => { toast('', 0.01); flow.pickFor = 'home'; openOv('picker'); } };
+// your home is the place to start games from: pick one there, the house turns into it, and when it's over you're home again
+// with the same friends (they play the game with you)
+const MY_MAPS = () => [['race', t('My race map')], ['survival', t('My survival map')], ['ball', t('My ball map')]].map(([ty, name]) => ({ id: 'my:' + ty, name, sub: t('The map you made in Make'), thumb: ty === 'ball' ? 'ballClassic' : ty === 'survival' ? 'fall' : 'race' }));
+function homeGo(id) {
+  closeOv(); const h = G.modeObj; if (h?.id !== 'home' || h.morph) return;
+  const m = [...MY_MAPS(), ...choices()].find((x) => x.id === id); if (!m) return;
+  toast(t('Your home turns into: {x}!', { x: m.name }), 2.4);
+  h.transform(() => vortex(() => playFromHome(id)));
+}
+function playFromHome(id) {
+  cleanupRound(); flow.fromHome = true; flow.homeChoice = id;
+  let choice = id; if (id.startsWith('my:')) { editor.type = id.slice(3); choice = 'custom'; }
+  if (choice === 'board') return beginBoard();
+  let cmMap = null; if (choice.startsWith('cm:')) { cmMap = allMaps().find((x) => x.key === choice.slice(3)); if (!cmMap) { toast(t('That map no longer exists')); choice = 'race'; } }
+  sfx.unlock(); MODES.pipes?.preload?.().catch(() => {});
+  flow.show = newShow(choice); if (cmMap) { const rd = flow.show.rounds[0]; rd.map = cmMap; rd.q = cmMap.type === 'ball' ? null : cmMap.type === 'survival' ? 3 : 5; }
+  // the friends from your home come along
+  let k = flow.local2 ? flow.nLocal : 1; for (const g of flow.homeGuests || []) { if (k >= flow.show.players.length) break; flow.show.players[k++] = { ...g, equip: { ...g.equip } }; }
+  { const used = new Set(flow.show.players.slice(0, k).map((p) => p.name)), free = NAMES.filter((n) => !used.has(n)).sort(() => Math.random() - 0.5); // (no two players with the same name)
+    for (let i = k; i < flow.show.players.length; i++) { const p = flow.show.players[i]; if (p.isPlayer2 || !used.has(p.name)) { used.add(p.name); continue; } if (free.length) { p.name = free.pop(); used.add(p.name); } } }
+  flow.round = 0; for (const id2 of ['menu', 'mm', 'ov', 'result', 'pause']) show(id2, false);
+  startRound();
+}
+// leaving a game: back to your home if it started there, otherwise the menu
+function backOut() { if (flow.fromHome) { toMenu(); enterHome(); } else toMenu(); }
 async function enterHome() {
   loadExtras(); sfx.unlock(); show('ov', false); show('menu', false); show('pause', false); toast(t('Opening your home…'), 30);
   try { await loadPack('furniture-kit'); await need(HOME_MODELS); } catch (e) { toast(t('Your home could not load. Open the game from its published link'), 4); toMenu(); return; }
   const names = [...NAMES].sort(() => Math.random() - 0.5), players = [{ name: save.name, equip: { ...save.equip }, isPlayer: true }];
   if (flow.local2) for (let k = 1; k < flow.nLocal; k++) players.push({ name: t('Player ' + (k + 1)), equip: randomEquip(false), isPlayer: false, isPlayer2: true, localIdx: k });
-  for (let i = 0; i < 3; i++) players.push({ name: names[i], equip: randomEquip(), isPlayer: false, title: botTitle() });
+  flow.homeGuests ||= [0, 1, 2].map((i) => ({ name: names[i], equip: randomEquip(), isPlayer: false, title: botTitle() }));
+  for (const g of flow.homeGuests) players.push({ ...g, equip: { ...g.equip } });
   flow.show = { choice: 'home', players, rounds: [{ m: 'home', q: 0 }], coins: 0 }; flow.round = 0;
   startRound(); show('intro', false); beginPlay(); flow.state = 'play'; $('big').hidden = true;
 }
@@ -1555,20 +1588,22 @@ function showResult(won, last, qualified, earned) {
   if (flow.show?.online) { const w = flow.onlineWinner; $('rSub').textContent = w ? (w.isPlayer ? SS('You won! 🏆', 'إنت كسبت! 🏆') : SS('You lost. ', 'إنت خسرت. ') + w.name + SS(' won!', ' كسب!')) : SS('Nobody won this time', 'محدش كسب المرة دي'); }
   $('rCoins').textContent = earned;
   { const s = flow.stars, el = $('rStars'); el.hidden = !s || !won; if (s && won) el.innerHTML = [0, 1, 2].map((i) => `<i class="${i < s.n ? 'on' : ''}" style="animation-delay:${0.25 + i * 0.22}s">★</i>`).join('') + (s.nb ? `<b>${t('New best!')}</b>` : ''); }
-  { const rk = flow.rank, el = $('rRank'); el.hidden = !rk || !rk.gain; el.classList.remove('up');
+  { const rk = flow.rank, el = $('rRank'); el.hidden = !rk || (!rk.gain && !rk.why); el.classList.remove('up');
+    if (rk && !rk.gain && rk.why) el.innerHTML = `<small>${rk.why === 'room' ? t('Rank points only come from normal matches, not from rooms with friends') : t('Rank points only come from normal matches, not from maps players made')}</small>`;
     if (rk && rk.gain) { const a = rankOf(rk.before), b = rankOf(rk.before + rk.gain);
       el.innerHTML = `${rankBadge(b.rp, true)}<div class="rb" style="--rc:${b.col}"><i style="width:${(rk.up ? 0 : a.frac) * 100}%"></i></div><small>+${rk.gain} ${t('rank points')}${b.next ? ' · ' + t('{n} more for {x}', { n: b.next.at - b.rp, x: b.next.icon + ' ' + b.next.name() }) : ''}</small>`;
       requestAnimationFrame(() => requestAnimationFrame(() => { const i = el.querySelector('i'); if (i) i.style.width = (b.frac * 100) + '%'; }));
       if (rk.up) { el.classList.add('up'); setTimeout(() => { toast(t('New rank: {x}!', { x: b.icon + ' ' + b.name() }), 3); sfx.star(); }, 900); } } }
   $('rNext').textContent = won && !last ? t('Next round') : t('Play again');
   $('rNext').dataset.next = won && !last ? 'next' : 'again';
+  $('rMenu').textContent = flow.fromHome ? t('Back home') : t('Menu');
   show('result', true); show('hud', false); show('xhair', false); sfx.music('menu');
   if (crown || (won && last)) { sfx.win(); fx.confetti(V(G.player.pos.x, G.player.pos.y + 2, G.player.pos.z), 200); }
 }
 $('rNext').addEventListener('click', () => {
   sfx.click();
   if ($('rNext').dataset.next === 'next') { flow.round++; voteNext(() => startRound()); }
-  else { const c = flow.show.choice; cleanupRound(); show('result', false); if (c === 'custom') openBuild(); else startMatchmaking(c); }
+  else { const c = flow.show.choice; cleanupRound(); show('result', false); if (flow.fromHome) playFromHome(flow.homeChoice); else if (c === 'custom') openBuild(); else startMatchmaking(c); }
 });
 // ---------------------------------------------------------------- vote for the next game (between Show rounds)
 // three games from that round's list; you tap one, the others vote too; most votes wins (a tie: one of them)
@@ -1621,7 +1656,7 @@ function updateVote(dt) {
   }
   if (V2.over && V2.t >= V2.endT) { flow.vote = null; show('vote', false); V2.done(); }
 }
-$('rMenu').addEventListener('click', () => { sfx.click(); toMenu(); });
+$('rMenu').addEventListener('click', () => { sfx.click(); backOut(); });
 for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, () => sfx.unlock(), { capture: true }); // sound (and music) can only start after a tap or key
 function toMenu() {
   if (flow.board) { flow.board = false; exitBoard(); }
@@ -1641,7 +1676,7 @@ function openEmotes() { if (!emoteOK()) return; sfx.click(); toggleWheel((id) =>
 $('hEmo').addEventListener('click', openEmotes);
 addEventListener('keydown', (e) => { if (e.code === 'KeyB' && !e.repeat) openEmotes(); });
 $('pResume').addEventListener('click', () => togglePause(false));
-$('pQuit').addEventListener('click', () => { G.paused = false; sfx.click(); toMenu(); });
+$('pQuit').addEventListener('click', () => { G.paused = false; sfx.click(); if (G.modeObj?.id === 'home') { flow.fromHome = false; flow.homeGuests = null; } backOut(); });
 // photo mode: from the pause menu, or P during a round (the game waits while you take the picture)
 const photoTarget = () => (G.player && !G.player.out ? G.player : (G.runners || []).find((r) => !r.out));
 $('pPhoto').addEventListener('click', () => { const r = photoTarget(); if (!r) return; show('pause', false); openPhoto(r, () => { if (flow.state === 'play' && G.paused) show('pause', true); }); });
