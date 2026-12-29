@@ -340,6 +340,28 @@ function mirrorMap(o) {
   o.userData.mir = { mir, at, key };
   return o.userData.mir;
 }
+// a whole-body pattern in one tap (stripes, dots, half and half, top and bottom, all over), in the current colour.
+// It goes by the body's shape standing still (not the pose it happens to be in), so it always comes out straight.
+export function paintPattern(model, data, kind, hex) {
+  const list = [], v = new THREE.Vector3(); let y0 = Infinity, y1 = -Infinity;
+  model.traverse((o) => { if (o.isSkinnedMesh && !Array.isArray(o.material) && model.userData.mats?.[o.material.name] && !o.userData.noPaint) list.push(o); });
+  const P = new Map();
+  for (const o of list) { const pos = o.geometry.attributes.position, a = new Float32Array(pos.count * 3); for (let i = 0; i < pos.count; i++) { v.fromBufferAttribute(pos, i).applyMatrix4(o.bindMatrix); a.set([v.x, v.y, v.z], i * 3); y0 = Math.min(y0, v.y); y1 = Math.max(y1, v.y); } P.set(o, a); }
+  const H = y1 - y0 || 1;
+  for (const o of list) {
+    const a = P.get(o), n = a.length / 3, d = (data[o.name] ||= {});
+    for (let i = 0; i < n; i++) {
+      const x = a[i * 3], y = (a[i * 3 + 1] - y0) / H, z = a[i * 3 + 2]; let on = false;
+      if (kind === 'fill') on = true;
+      else if (kind === 'stripes') on = Math.floor(y * 11) % 2 === 1;
+      else if (kind === 'half') on = x > 0;
+      else if (kind === 'top') on = y > 0.5;
+      else if (kind === 'dots') { const c = H * 0.09, fx_ = x / c - Math.round(x / c), fy = (a[i * 3 + 1] - y0) / c - Math.round((a[i * 3 + 1] - y0) / c), fz = z / c - Math.round(z / c); on = fx_ * fx_ + fy * fy + fz * fz < 0.09; }
+      if (on) { if (hex == null) delete d[i]; else d[i] = hex; }
+    }
+  }
+  for (const k of Object.keys(data)) if (!Object.keys(data[k]).length) delete data[k];
+}
 export function paintStroke(model, data, point, radius, hex, mirror) {
   model.updateMatrixWorld(true); const r2 = radius * radius; let changed = false;
   const set = (o, i) => { const d = (data[o.name] ||= {}); if (hex == null) { if (d[i] != null) { delete d[i]; changed = true; } } else if (d[i] !== hex) { d[i] = hex; changed = true; } };

@@ -5,7 +5,7 @@ import { vfxUpdate, vfxClear, feel } from './vfx.js';
 import { ann } from './announcer.js';
 import { makeBody, loadChars, charsReady, kkBoneFix, TIER, CHAR } from './chars.js';
 import { t, LANG, LANGS, setLang, translateDom } from './i18n.js';
-import { setPaintV, paintStroke, hasPaint } from './cosmetics.js';
+import { setPaintV, paintStroke, paintPattern, hasPaint } from './cosmetics.js';
 import { rarity, ITEMS, ITEM, CATS, SKINS, BATS, THUMB, computeBoneFix, dress, randomEquip, makeThumbs, holdItem, skinFx, updateGold, makePet , SET_ITEMS, owns, wears } from './cosmetics.js';
 import { Runner, think } from './runner.js';
 import { Level, finishLevel } from './level.js';
@@ -123,6 +123,8 @@ const TWISTS = [
   { id: 'speedy', icon: '⚡', name: () => t('Speedy feet'), desc: () => t('Everyone runs faster!') },
   { id: 'bouncy', icon: '🦘', name: () => t('Super jumps'), desc: () => t('Everyone jumps higher!') },
   { id: 'tiny', icon: '🐜', name: () => t('Tiny runners'), desc: () => t('Everyone is tiny!') },
+  { id: 'giant', icon: '🦖', name: () => t('Giants'), desc: () => t('Everyone is huge!') },
+  { id: 'icy', icon: '🧊', name: () => t('Icy floor'), desc: () => t('Everything is slippery like ice!') },
 ];
 const twistOfWeek = () => TWISTS[(parseInt(weekId().split('-')[1]) * 3 + 1) % TWISTS.length];
 
@@ -625,6 +627,7 @@ async function openOv(kind) {
       <b>${t('Frame rate')}</b>${seg('sF', [[30, '30'], [60, '60'], [0, t('No limit')]], save.fpsCap)}
       <b>${t('Sound')}</b>${seg('sS', [['on', t('On')], ['off', t('Off')]], save.muted ? 'off' : 'on')}
       <b>${t('Music')}</b>${seg('sM', [['on', t('On')], ['off', t('Off')]], save.music === false ? 'off' : 'on')}
+      <b>${t('Funny voices')}</b>${seg('sV', [['on', t('On')], ['off', t('Off')]], save.voices === false ? 'off' : 'on')}
       <b>${t('Announcer')}</b>${seg('sA', [['on', t('On')], ['off', t('Off')]], save.announcer !== false ? 'on' : 'off')}
       <div class="annRow"><button class="btn alt" id="sAT">${t('Test the announcer voice')}</button><small id="sAS"></small></div>
       <b>${t('Bots')}</b>${seg('sBot', [['easy', t('Easy')], ['normal', t('Normal')], ['hard', t('Hard')]], save.botLevel || 'normal')}
@@ -638,7 +641,7 @@ async function openOv(kind) {
       <b>${t('Language')}</b><select id="sLang">${LANGS.filter(([c]) => c === 'en' || (globalThis.__BD_LANG?.langs || {})[c]).map(([c, n]) => `<option value="${c}" ${c === LANG ? 'selected' : ''}>${n}</option>`).join('')}</select>
     <button class="btn alt" id="sIntro">${t('Watch the intro film again')}</button>`;
     const bind = (id, fn) => $(id).addEventListener('click', (e) => { const b = e.target.closest('[data-v]'); if (!b) return; fn(b.dataset.v); persist2(); sfx.click(); openOv('settings'); });
-    bind('sQ', (v) => { save.quality = v; applyQuality(); }); bind('sF', (v) => { save.fpsCap = parseInt(v, 10) || 0; nextFrameT = 0; }); bind('sS', (v) => { save.muted = v === 'off'; sfx.musicRefresh(); }); bind('sM', (v) => { save.music = v === 'on'; sfx.musicRefresh(); }); bind('sC', (v) => { save.sens = parseFloat(v); }); bind('sV', (v) => { save.buzz = v === 'on'; if (save.buzz) feel.buzz(60); }); bind('sA', (v) => { ann.set(v === 'on'); if (v === 'on') ann.say('quip', {}, 3); });
+    bind('sQ', (v) => { save.quality = v; applyQuality(); }); bind('sV', (v) => { save.voices = v === 'on'; if (save.voices) sfx.voice('hehe'); }); bind('sF', (v) => { save.fpsCap = parseInt(v, 10) || 0; nextFrameT = 0; }); bind('sS', (v) => { save.muted = v === 'off'; sfx.musicRefresh(); }); bind('sM', (v) => { save.music = v === 'on'; sfx.musicRefresh(); }); bind('sC', (v) => { save.sens = parseFloat(v); }); bind('sV', (v) => { save.buzz = v === 'on'; if (save.buzz) feel.buzz(60); }); bind('sA', (v) => { ann.set(v === 'on'); if (v === 'on') ann.say('quip', {}, 3); });
     bind('sPw', (v) => { save.powers = v === 'on'; }); bind('sWu', (v) => { save.warmup = v === 'on'; }); bind('sVo', (v) => { save.vote = v === 'on'; }); bind('sCb', (v) => { save.cb = v; applyCB(); }); bind('sWc', (v) => { save.weapons = v === 'on'; }); bind('sBot', (v) => { save.botLevel = v; });
     $('sAT').addEventListener('click', () => { if (!ann.on) ann.set(true); ann.test(); setTimeout(showVoice, 2500); });
     const showVoice = () => ann.status().then((st) => { const el = $('sAS'); if (!el) return; el.textContent = { claude: t('Voice: Claude'), recorded: t('Voice: recorded commentators'), live: t('Voice: live AI voice on this device'), device: t('Voice: this device'), 'device-nolang': t('This device has no voice for this language'), off: t('Reading aloud is turned off for this game in its Permissions menu'), none: t('This device can\'t speak: captions only') }[st.kind] + (st.err && st.kind === 'claude' ? ' (' + st.err + ')' : ''); });
@@ -831,6 +834,7 @@ function paintPanel() {
   return `<div class="pzWrap"><p class="pzTip">${t('Tap or drag on Bolt to paint')}</p>
   <div class="pzPal">${PCOL.map((c) => `<button data-pc="${c}" aria-pressed="${pz.col === c}" style="background:${hx6(c)}" aria-label="${hx6(c)}"></button>`).join('')}<button data-pc="erase" aria-pressed="${pz.col == null}" class="pzEr" aria-label="${t('Eraser')}">🧽</button></div>
   <div class="pzRow"><button data-pb="0" aria-pressed="${!pz.big}">● <span>${t('Small')}</span></button><button data-pb="1" aria-pressed="${pz.big}">⬤ <span>${t('Big')}</span></button><button data-pm aria-pressed="${pz.mirror}">🪞 <span>${t('Mirror')}</span></button></div>
+  <div class="pzRow pzPat">${[['fill', '🪣', 'All over'], ['stripes', '〰️', 'Stripes'], ['dots', '⚪', 'Dots'], ['half', '◐', 'Half and half'], ['top', '⬒', 'Top and bottom']].map(([k, ic, n]) => `<button data-pp="${k}">${ic} <span>${t(n)}</span></button>`).join('')}</div>
   <div class="pzRow"><button data-pr="-1">⟲</button><button data-pr="1">⟳</button><button data-pu ${pz.undo.length ? '' : 'disabled'}>↩ <span>${t('Undo')}</span></button><button data-pclr ${hasPaint(save.paintV) ? '' : 'disabled'}>🗑 <span>${t('Clear')}</span></button></div>
   <div class="pzRow"><button data-poff aria-pressed="${!save.paintOff}">${save.paintOff ? '🙈' : '👀'} <span>${save.paintOff ? t('Paint hidden') : t('Paint on in games')}</span></button></div></div>`;
 }
@@ -849,7 +853,8 @@ function paintAt(e, start) {
   return true;
 }
 $('grid').addEventListener('click', (e) => {
-  const b = e.target.closest('[data-pc],[data-pb],[data-pm],[data-pr],[data-pu],[data-pclr],[data-poff]'); if (!b) return; sfx.click();
+  const b = e.target.closest('[data-pc],[data-pb],[data-pm],[data-pr],[data-pu],[data-pclr],[data-poff],[data-pp]'); if (!b) return; sfx.click();
+  if (b.dataset.pp && lobby.hero) { pz.undo.push(JSON.stringify(save.paintV || {})); if (pz.undo.length > 25) pz.undo.shift(); save.paintV ||= {}; save.paintOff = false; paintPattern(lobby.hero, save.paintV, b.dataset.pp, pz.col); paintRefresh(); persist(); sfx.pickup?.(); renderLocker(); return; }
   if (b.dataset.pc) pz.col = b.dataset.pc === 'erase' ? null : +b.dataset.pc;
   else if (b.dataset.pb != null) pz.big = b.dataset.pb === '1';
   else if (b.hasAttribute('data-pm')) pz.mirror = !pz.mirror;
@@ -1045,7 +1050,7 @@ function startRound() {
   // this week's twist, in the event mode (not online: everyone must play the same rules)
   G.twist = md.id === eventMode() && !flow.show.online && !flow.board ? twistOfWeek().id : null;
   if (G.twist === 'moon') { flow.oldGrav = world.gravity.y; world.gravity.y = -17; }
-  for (const r of G.runners) { if (G.twist === 'tiny') r.base *= 0.72; if (G.twist === 'bighead') { const h = r.model.getObjectByName('Head'); if (h) h.scale.multiplyScalar(1.65); } }
+  for (const r of G.runners) { if (G.twist === 'tiny') r.base *= 0.72; if (G.twist === 'giant') r.base *= 1.3; if (G.twist === 'bighead') { const h = r.model.getObjectByName('Head'); if (h) h.scale.multiplyScalar(1.65); } }
   if (G.twist) { const tw = twistOfWeek(); setTimeout(() => { if (G.twist) toast(`${tw.icon} ${t('This week')}: ${tw.name()}! ${tw.desc()}`, 3); }, 1200); }
   G.player2 = flow.local2 ? G.runners.find((r) => r.isPlayer2 && r.localIdx === 1) || null : null;
   G.player3 = flow.local2 ? G.runners.find((r) => r.isPlayer2 && r.localIdx === 2) || null : null; G.player4 = flow.local2 ? G.runners.find((r) => r.isPlayer2 && r.localIdx === 3) || null : null;
@@ -1193,7 +1198,7 @@ G.finish = (r) => {
   setTimeout(() => { if (!r.out && G.runners.includes(r)) { if (r.isPlayer) r.emote(victoryMove()); else if (Math.random() < 0.5) r.emote(pick(EMOTES).id); } }, 450);
   if (r.weapon) dropWeapon(r);
   fx.confetti(V(r.pos.x, r.pos.y + 1, r.pos.z), r.isPlayer ? 140 : 30);
-  if (r.isPlayer) { banner(r.place <= flow.q ? t('Qualified!') : t('A bit too late'), r.place <= flow.q); sfx.win(); }
+  if (r.isPlayer) { banner(r.place <= flow.q ? t('Qualified!') : t('A bit too late'), r.place <= flow.q); sfx.win(); if (r.place <= flow.q) setTimeout(() => sfx.voice('yay'), 350); }
   ann.say(r.place === 1 ? 'first' : 'finish', { p: r.name, n: r.place }, r.place === 1 || r.isPlayer ? 3 : 1);
   // a race with several places: say it out loud when only a few places are left and you are still running
   if (flow.q >= 4 && G.player && !G.player.finished && !G.player.out) { const left = flow.q - flow.finishedCount; if (left === 2 || left === 1) { toast(left === 1 ? t('Last place left! Hurry!') : t('Only 2 places left!'), 1.8); sfx.beep(); } }

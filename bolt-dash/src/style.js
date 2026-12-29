@@ -15,6 +15,14 @@ export const EMOTES = [
   { id: 'hop', icon: '🐰', name: () => t('Happy hops'), clip: 'Jump_Idle', dur: 1.8 },
   { id: 'flip', icon: '🤸', name: () => t('Back flip'), clip: 'Jump_Idle', dur: 1.1 },
   { id: 'laugh', icon: '😂', name: () => t('Laugh'), clip: 'Taunt', alt: 'Yes', dur: 1.8 },
+  { id: 'cheer', icon: '🎉', name: () => t('Cheer'), clip: 'Cheer', alt: 'Yes', dur: 1.6 },
+  { id: 'kick', icon: '🦵', name: () => t('Karate kick'), clip: 'Kick', alt: 'Punch', dur: 1.1 },
+  { id: 'robot', icon: '🤖', name: () => t('Robot'), clip: 'Idle', dur: 2.6 },
+  { id: 'chicken', icon: '🐔', name: () => t('Chicken dance'), clip: 'Idle', dur: 2.6 },
+  { id: 'tornado', icon: '🌪️', name: () => t('Tornado'), clip: 'Spin', alt: 'Jump_Idle', dur: 1.3 },
+  { id: 'bow', icon: '🙇', name: () => t('Bow'), clip: 'Idle', dur: 1.5 },
+  { id: 'pushups', icon: '💪', name: () => t('Push-ups'), clip: 'PushUps', alt: 'Duck', dur: 3 },
+  { id: 'sit', icon: '🧘', name: () => t('Chill'), clip: 'Sit', alt: 'Duck', dur: 3 },
 ];
 export const EMOTE = Object.fromEntries(EMOTES.map((e) => [e.id, e]));
 // the extra body move for an emote at time k (seconds): offsets for height and turn
@@ -27,6 +35,12 @@ export function emotePose(id, k, dur) {
   else if (id === 'laugh') { o.rx = -0.25 + Math.sin(k * 18) * 0.08; o.dy = Math.abs(Math.sin(k * 18)) * 0.05; }
   else if (id === 'no') o.ry = Math.sin(k * 10) * 0.25 * (1 - f);
   else if (id === 'yes') o.dy = Math.abs(Math.sin(k * 6)) * 0.12;
+  else if (id === 'cheer') o.dy = Math.abs(Math.sin(k * 7)) * 0.3;
+  else if (id === 'robot') { const st = Math.floor(k * 4); o.ry = [0, 0.5, 0, -0.5][st % 4]; o.rz = [0, 0.12, 0, -0.12][(st + 1) % 4]; o.dy = (st % 2) * 0.06; }
+  else if (id === 'chicken') { o.rz = Math.sin(k * 14) * 0.16; o.dy = Math.abs(Math.sin(k * 7)) * 0.22; o.ry = Math.sin(k * 3.5) * 0.45; o.rx = 0.18 + Math.sin(k * 7) * 0.1; }
+  else if (id === 'tornado') { o.ry = (1 - (1 - f) ** 2) * PI * 6; o.dy = Math.sin(f * PI) * 0.7; }
+  else if (id === 'bow') o.rx = Math.sin(f * PI) * 0.7;
+  else if (id === 'kick') o.dy = Math.sin(f * PI) * 0.15;
   return o;
 }
 // the emoji bubble over someone's head
@@ -51,8 +65,9 @@ export function toggleWheel(onPick) {
   if (!wheel) {
     const st = document.createElement('style');
     st.textContent = `#emoWheel{position:fixed;inset:0;z-index:40;display:grid;place-items:center;background:rgba(33,18,74,.25)}
-#emoWheel .ring{position:relative;width:min(330px,80vw);aspect-ratio:1;border-radius:50%;background:rgba(255,255,255,.9);box-shadow:0 8px 0 rgba(33,18,74,.25)}
-#emoWheel button{position:absolute;left:50%;top:50%;width:74px;height:74px;margin:-37px;border-radius:50%;background:#fff;box-shadow:0 4px 0 rgba(33,18,74,.25);display:grid;place-items:center;font-size:34px;line-height:1}
+#emoWheel .ring{position:relative;width:min(440px,94vw);aspect-ratio:1;border-radius:50%;background:rgba(255,255,255,.9);box-shadow:0 8px 0 rgba(33,18,74,.25)}
+#emoWheel button{position:absolute;left:50%;top:50%;width:70px;height:70px;margin:-35px;border-radius:50%;background:#fff;box-shadow:0 4px 0 rgba(33,18,74,.25);display:grid;place-items:center;font-size:34px;line-height:1}
+#emoWheel button.in{width:60px;height:60px;margin:-30px;font-size:28px}@media (max-width:420px){#emoWheel button{width:58px;height:58px;margin:-29px;font-size:28px}#emoWheel button.in{width:50px;height:50px;margin:-25px;font-size:23px}#emoWheel button small{font-size:9px}}
 #emoWheel button small{display:block;font-size:11px;font-family:var(--body);font-weight:800;margin-top:-6px;color:var(--ink-2)}
 #emoWheel button:hover,#emoWheel button:focus-visible{background:var(--sun)}
 #emoWheel .mid{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-family:var(--display);font-size:18px;color:var(--ink);text-align:center;pointer-events:none}`;
@@ -64,8 +79,8 @@ export function toggleWheel(onPick) {
   wheel.innerHTML = `<div class="ring"><div class="mid">${t('Emotes')}</div>${EMOTES.map((e, i) => { const a = (i / EMOTES.length) * PI * 2 - PI / 2; return `<button data-emo="${e.id}" style="transform:translate(${Math.cos(a) * R * 3.3}px,${Math.sin(a) * R * 3.3}px)" aria-label="${e.name()}">${e.icon}<small>${e.name()}</small></button>`; }).join('')}</div>`;
   // place the buttons on the ring by its real size
   const ring = wheel.querySelector('.ring'); wheel.hidden = false;
-  const rr = ring.getBoundingClientRect().width * 0.37;
-  wheel.querySelectorAll('[data-emo]').forEach((b, i) => { const a = (i / EMOTES.length) * PI * 2 - PI / 2; b.style.transform = `translate(${Math.cos(a) * rr}px,${Math.sin(a) * rr}px)`; b.addEventListener('click', () => { wheel.hidden = true; onPick(b.dataset.emo); }); });
+  const w = ring.getBoundingClientRect().width, OUT = Math.min(10, EMOTES.length), IN = EMOTES.length - OUT;
+  wheel.querySelectorAll('[data-emo]').forEach((b, i) => { const inner = i >= OUT, k = inner ? i - OUT : i, n = inner ? IN : OUT, a = (k / n) * PI * 2 - PI / 2 + (inner ? PI / n : 0), rr = w * (inner ? 0.2 : 0.4); if (inner) b.classList.add('in'); b.style.transform = `translate(${Math.cos(a) * rr}px,${Math.sin(a) * rr}px)`; b.addEventListener('click', () => { wheel.hidden = true; onPick(b.dataset.emo); }); });
 }
 export const wheelOpen = () => !!wheel && !wheel.hidden;
 export function closeWheel() { if (wheel) wheel.hidden = true; }

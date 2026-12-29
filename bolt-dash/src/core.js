@@ -34,11 +34,11 @@ export const save = {
   owned: store.get('owned', ['skin-blue', 'bat-golf']), equip: store.get('equip', { skin: 'skin-blue', bat: 'bat-golf' }),
   xp: store.get('xp', 0), gift: store.get('gift', false), daily: store.get('daily', null), maps: store.get('maps', null),
   name: store.get('name', 'Bolt'), buzz: store.get('buzz', true), comboTip: store.get('comboTip', 0), paintV: store.get('paintV', {}), home: store.get('home', null), paintOff: store.get('paintOff', false), powers: store.get('powers', true), botLevel: store.get('botLevel', 'normal'), warmup: store.get('warmup', true), weapons: store.get('weapons', true), title: store.get('title', 'rookie'), squad: store.get('squad', 1), rp: store.get('rp', 0), vote: store.get('vote', true), cb: store.get('cb', 'off'), mstars: store.get('mstars', {}), brawl: store.get('brawl', null), victory: store.get('victory', 'dance'), diceWin: store.get('diceWin', false), liftHints: store.get('liftHints', 0), stats: store.get('stats', { games: 0, rounds: 0, qual: 0, crowns: 0, earned: 0 }),
-  season: store.get('season', []), dailyRew: store.get('dailyRew', { day: '', streak: 0 }), sens: store.get('sens', 1), card: store.get('card', { pac: 50, sho: 50, pas: 50, ctl: 50 }), shadows: store.get('shadows', true), quality: store.get('quality', null), fpsCap: store.get('fpsCap', 0), music: store.get('music', true), tod: store.get('tod', 'day'),
+  season: store.get('season', []), dailyRew: store.get('dailyRew', { day: '', streak: 0 }), sens: store.get('sens', 1), card: store.get('card', { pac: 50, sho: 50, pas: 50, ctl: 50 }), shadows: store.get('shadows', true), quality: store.get('quality', null), fpsCap: store.get('fpsCap', 0), music: store.get('music', true), voices: store.get('voices', true), voices: store.get('voices', true), tod: store.get('tod', 'day'),
 };
 if (!save.owned.includes('bat-golf')) save.owned.push('bat-golf');
 if (!save.equip.bat) save.equip.bat = 'bat-golf';
-export const persist = () => { for (const k of ['home', 'paintV', 'paintOff', 'comboTip', 'coins', 'wins', 'owned', 'equip', 'xp', 'gift', 'daily', 'maps', 'muted', 'name', 'stats', 'season', 'dailyRew', 'sens', 'shadows', 'quality', 'fpsCap', 'tod', 'music', 'card', 'buzz', 'powers', 'liftHints', 'botLevel', 'warmup', 'weapons', 'title', 'victory', 'diceWin', 'squad', 'rp', 'vote', 'cb', 'mstars', 'brawl']) store.set(k, save[k]); };
+export const persist = () => { for (const k of ['voices', 'home', 'paintV', 'paintOff', 'comboTip', 'coins', 'wins', 'owned', 'equip', 'xp', 'gift', 'daily', 'maps', 'muted', 'name', 'stats', 'season', 'dailyRew', 'sens', 'shadows', 'quality', 'fpsCap', 'tod', 'music', 'card', 'buzz', 'powers', 'liftHints', 'botLevel', 'warmup', 'weapons', 'title', 'victory', 'diceWin', 'squad', 'rp', 'vote', 'cb', 'mstars', 'brawl']) store.set(k, save[k]); };
 // colour-blind help: a colour filter over the game picture (the filters are in index.html)
 export const cbFilter = () => (save.cb && save.cb !== 'off' ? `url(#cb-${save.cb})` : '');
 export function applyCB() { canvas.style.filter = cbFilter(); }
@@ -104,6 +104,20 @@ export const sfx = (() => {
     synth: (semi, dur = 0.2, type = 'triangle', vol = 0.08, d = 0) => tone(hz(semi), hz(semi), dur, type, vol, d),
     step: () => noise(0.035, 0.06, 1100),
     jump: () => tone(320, 640, 0.14, 'square', 0.12),
+    // a cartoon voice for your runner: a buzzy tone shaped into a vowel ('hup', 'whoa', 'oof', 'yay', 'hehe'), all made here, no recordings
+    voice: (kind, pitch = 1) => {
+      if (save.muted || save.voices === false || !ensure()) return;
+      const V = { hup: { f: [330, 470], d: 0.13, v: [320, 900], vol: 0.2 }, oof: { f: [260, 150], d: 0.18, v: [380, 820], vol: 0.24 }, whoa: { f: [520, 190], d: 0.7, v: [560, 900], vol: 0.2, vib: 9 }, yay: { f: [360, 640], d: 0.42, v: [780, 1250], vol: 0.2, vib: 6 }, hehe: { f: [480, 520], d: 0.09, v: [300, 2300], vol: 0.16, n: 4 } }[kind];
+      if (!V) return;
+      for (let k = 0; k < (V.n || 1); k++) {
+        const t0 = ctx.currentTime + k * 0.13, o = ctx.createOscillator(), g = ctx.createGain(), mix = ctx.createGain(); mix.gain.value = 1;
+        o.type = 'sawtooth'; o.frequency.setValueAtTime(V.f[0] * pitch, t0); o.frequency.exponentialRampToValueAtTime(V.f[1] * pitch, t0 + V.d);
+        if (V.vib) { const l = ctx.createOscillator(), lg = ctx.createGain(); l.frequency.value = V.vib; lg.gain.value = V.f[0] * pitch * 0.05; l.connect(lg); lg.connect(o.frequency); l.start(t0); l.stop(t0 + V.d + 0.05); }
+        g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(V.vol, t0 + 0.02); g.gain.setValueAtTime(V.vol, t0 + V.d * 0.6); g.gain.exponentialRampToValueAtTime(0.0008, t0 + V.d);
+        for (const [fq, q, a] of [[V.v[0], 7, 1], [V.v[1], 9, 0.55]]) { const f = ctx.createBiquadFilter(), fg = ctx.createGain(); f.type = 'bandpass'; f.frequency.value = fq; f.Q.value = q; fg.gain.value = a * 2.6; o.connect(f); f.connect(fg); fg.connect(g); }
+        g.connect(master); o.start(t0); o.stop(t0 + V.d + 0.05);
+      }
+    },
     land: () => noise(0.08, 0.25, 500),
     boing: () => { tone(180, 900, 0.35, 'sine', 0.35); tone(360, 1400, 0.25, 'triangle', 0.12, 0.03); },
     coin: () => { tone(988, 988, 0.08, 'triangle', 0.2); tone(1319, 1319, 0.22, 'triangle', 0.2, 0.08); },
@@ -326,7 +340,7 @@ export function applyQuality() {
   resize();
 }
 // shared with the extra files that load later (world/gfx.js, world/life.js): they get three.js and the scene from here
-export const BD = (window.__BD = { THREE, hooks: [] });
+export const BD = (window.__BD = { THREE, hooks: [], sfx });
 // split screen: the same scene drawn twice (left | right on a computer, top / bottom on a phone), without the post effects
 export const camera2 = new THREE.PerspectiveCamera(62, 1, 0.1, 900), camera3 = new THREE.PerspectiveCamera(62, 1, 0.1, 900), camera4 = new THREE.PerspectiveCamera(62, 1, 0.1, 900);
 // where each player's picture goes (GL origin is bottom-left): 2 players: side by side / stacked; 3: two on top, one wide below; 4: a grid

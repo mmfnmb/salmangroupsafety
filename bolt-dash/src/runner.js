@@ -91,6 +91,7 @@ export class Runner {
   // an emote: its clip (if this character has it), a body move from style.js and an emoji bubble
   emote(id) {
     const e = EMOTE[id]; if (!e || this.out || this.state !== 'run' || this.lifting || this.lifter || this.hang) return;
+    if (id === 'laugh') this.say('hehe'); else if (id === 'cheer' || id === 'hop') this.say('yay');
     this.endEmote(); this.emo = { id, k: 0, dur: e.dur }; this.emoN = (this.emoN || 0) + 1; // the count tells online players it's a new one
     if (EMOTE_FACE[id]) this.face(EMOTE_FACE[id], e.dur + 0.3);
     if (this.actions[e.clip]) this.play(e.clip, 0.12); else if (e.alt && this.actions[e.alt]) this.play(e.alt, 0.12);
@@ -161,7 +162,7 @@ export class Runner {
     this.stars.visible = true;
     fx.burst(V(this.pos.x, this.pos.y + 1.2, this.pos.z), 0xffd23f, 12, 6);
     G.modeObj?.onHit?.(this);
-    if (feel.mine(this)) { if (this.isPlayer) sfx.hit(); feel.hit(V(this.pos.x, this.pos.y + 1.1, this.pos.z), 0.75, true, false); G.shake = Math.max(G.shake, 0.45); }
+    if (feel.mine(this)) { if (this.isPlayer) { sfx.hit(); this.say('oof'); } feel.hit(V(this.pos.x, this.pos.y + 1.1, this.pos.z), 0.75, true, false); G.shake = Math.max(G.shake, 0.45); }
   }
   recover() {
     this.state = 'run'; this.stateT = 0; this.hitCool = 0.6;
@@ -189,6 +190,7 @@ export class Runner {
     if (this.hands) this.hands.l = this.hands.r = null; this.climb = null;
     if (this.storm > 0) { vec = { x: vec.x * 0.3, y: vec.y * 0.3, z: vec.z * 0.3 }; doTumble = false; } else if (!doTumble) this.gain(0.08);
     if (this.perk === 'heavy') { vec = { x: vec.x * 0.7, y: vec.y * 0.8, z: vec.z * 0.7 }; if (Math.random() < 0.35) doTumble = false; } if (doTumble) this.tumble(vec); else { const v = this.body.velocity; v.x += vec.x; v.y = Math.max(v.y, vec.y); v.z += vec.z; this.grounded = false; } }
+  say(kind) { if (!(this.isPlayer || this.isPlayer2) || G.t - (this.sayT ?? -9) < 0.7) return; this.sayT = G.t; sfx.voice(kind, this.isPlayer2 ? 1.25 : 1); }
   eliminate() {
     if (this.out) return;
     if (this.lifting) this.dropLift(false); if (this.lifter?.lifting === this) this.lifter.lifting = null; this.lifter = null; this.hang = null;
@@ -211,6 +213,8 @@ export class Runner {
     if (this.frozenT > 0) { this.frozenT -= dt; if (this.frozenT <= 0) { this.frozenT = 0; paint(this.model); } }
     if (!this.confuseT && !this.stunT && this.state !== 'tumble') this.stars.visible = false;
     this.checkGround();
+    if (!this.grounded && b.velocity.y < -9 && b.position.y < (L?.killY ?? -15) + 9 && !this.saidWhoa) { this.saidWhoa = true; this.say('whoa'); }
+    if (this.grounded) this.saidWhoa = false;
     if (b.position.y < (L?.killY ?? -15)) { G.modeObj?.onFall?.(this); if (!this.out) { this.face('sad', 1.6); this.falls = (this.falls || 0) + 1; } return; }
 
     let gvx = 0, gvz = 0;
@@ -248,7 +252,7 @@ export class Runner {
         if (G.t - (this.tugT ?? -9) < 0.1) { const tl = Math.hypot(this.tugX, this.tugZ), k = tl > 8 ? 8 / tl : 1; tx += this.tugX * k; tz += this.tugZ * k; } this.tugX = this.tugZ = 0;
         if (this.grounded && this.equip?.trail) trailTick(this, dt, Math.hypot(v.x, v.z));
         if (this.boostT > 0) { tx += this.boostDir.x * 8; tz += this.boostDir.z * 8; if (Math.random() < dt * 25) puffs.emit({ pos: V(b.position.x, b.position.y + 0.3, b.position.z), vel: V(rand(-1, 1), rand(0.5, 1.5), rand(-1, 1)), life: 0.35, size: 0.14, drag: 2, color: 0xffd23f }); }
-        const acc = (this.grounded ? (this.slipT > 0 ? 9 : GROUND_ACC) : AIR_ACC * (this.launchT > 0 ? 0.15 : 1)) * dt;
+        const acc = (this.grounded ? (this.slipT > 0 || G.twist === 'icy' ? 9 : GROUND_ACC) : AIR_ACC * (this.launchT > 0 ? 0.15 : 1)) * dt;
         if (this.launchT > 0) { /* thrown by a spring or a launcher: fly the arc it was aimed on, no steering (or braking) till it runs out */ }
         else { const dx = tx - v.x, dz = tz - v.z, dl = Math.hypot(dx, dz); if (dl > 0) { const k = Math.min(1, acc / dl); v.x += dx * k; v.z += dz * k; } }
         if (il > 0.1) this.facing = Math.atan2(ix, iz);
@@ -269,7 +273,7 @@ export class Runner {
         if (this.springJumps > 0) { this.springJumps--; fx.burst(V(b.position.x, b.position.y + 0.2, b.position.z), 0x4be37a, 12, 5); if (this.isPlayer) sfx.boing(); } this.jumpBuf = 0; this.grounded = false; this.squash = 1.25;
         this.play('Jump', 0.05);
         fx.dust(V(b.position.x, b.position.y + 0.1, b.position.z), 5);
-        if (this.isPlayer) sfx.jump();
+        if (this.isPlayer) { sfx.jump(); if (Math.random() < 0.3) this.say('hup'); }
       }
       if (inp.dive && G.modeObj?.onDive?.(this)) inp.dive = false;
       if (inp.dive && !dive && !this.dived) {
