@@ -362,7 +362,19 @@ export class Runner {
       }
     }
     this.wasGrounded = this.grounded;
-    if (this.frozenT <= 0) { this.mixer.update(dt); this.armPose(); }
+    if (this.frozenT <= 0) { this.mixer.update(dt); this.armPose(); this.flail(); }
+  }
+  // flying through the air after a big hit (or falling a long way): the arms flap about in a panic
+  flail() {
+    const v = this.body.velocity, falling = this.state === 'tumble' || (this.state === 'run' && !this.grounded && v.y < -9 && !this.hang && !this.climb && !this.ride && !(this.floatT > 0));
+    if (!falling || this.lifting || this.lifter || this.model.userData.invisible) return;
+    const b = bones(this), right = V(Math.cos(this.facing), 0, -Math.sin(this.facing)), fw = V(Math.sin(this.facing), 0, Math.cos(this.facing));
+    for (const sd of ['l', 'r']) {
+      const S = sd.toUpperCase(), s_ = sd === 'l' ? -1 : 1, w = Math.sin(G.t * 21 + (s_ > 0 ? 0 : 2.4));
+      const d = V(0, 1, 0).addScaledVector(right, s_ * (0.85 + w * 0.4)).addScaledVector(fw, w * 0.35).normalize();
+      const up = b['upperarm' + sd] || b['UpperArm' + S], lo = b['lowerarm' + sd] || b['LowerArm' + S], wr = b['wrist' + sd] || b['Fist' + S];
+      if (up && lo) aim(up, lo, d, 0.8); if (lo && wr) aim(lo, wr, d, 0.8);
+    }
   }
   // pets that help in the fight: the puppy and kitty bite, the cactus sings to confuse everyone near you
   petAct(dt) {
@@ -637,6 +649,12 @@ export class Runner {
       const lean = this.lifter ? -0.35 : this.state === 'dive' ? 1.25 : this.state === 'getup' ? 1.2 : 0;
       this.leanX = damp(this.leanX ?? 0, lean, 14, dt); this.model.rotation.x = this.state === 'roll' ? this.rollAng : this.leanX; // kept apart so an emote's turn doesn't pile up
       if (this.headT > 0) { this.headT -= dt; this.model.rotation.x += Math.sin((1 - this.headT / 0.32) * PI) * 0.75; }
+      // jelly body: a quick stop makes the body wobble forward and back like jelly, a quick start leans it back
+      if (this.state === 'run' && !this.emo && !this.lifter && !this.slidePose && dt > 0) {
+        const vv = this.body.velocity, fv = vv.x * Math.sin(this.facing) + vv.z * Math.cos(this.facing), acc = clamp((fv - (this.fvPrev ?? fv)) / dt, -70, 70); this.fvPrev = fv;
+        this.wobV = (this.wobV || 0) + (-(this.wobX || 0) * 140 - (this.wobV || 0) * 7 - (this.grounded ? acc * 0.42 : 0)) * dt; this.wobX = clamp((this.wobX || 0) + this.wobV * dt, -0.3, 0.3);
+        this.model.rotation.x += this.wobX;
+      } else { this.wobX = this.wobV = 0; this.fvPrev = undefined; }
       this.model.position.y = this.lifter ? 0 : this.state === 'roll' ? 0.5 : this.state === 'dive' || this.state === 'getup' ? 0.35 : 0;
       // lying on a water slide: the slide sets the whole body's turn (see fantasy.js)
       if (this.slidePose) { this.model.quaternion.copy(this.slidePose.q); this.model.position.copy(this.slidePose.off); }
@@ -647,7 +665,10 @@ export class Runner {
         if (em.k > em.dur || this.state !== 'run' || moving || this.out) this.endEmote();
         else { const o = emotePose(em.id, em.k, em.dur); this.model.position.y += o.dy; this.model.rotation.x += o.rx; this.model.rotation.z = o.rz; if (o.ry) this.root.rotation.y = o.ry; if (em.bub) em.bub.position.y = 2.5 + o.dy * 0.5; }
       } else if (this.dizzyT > 0 && this.stunT > 0) { this.dizzyT -= dt; this.model.rotation.z = Math.sin(G.t * 6.5) * 0.2; this.model.position.y += Math.abs(Math.sin(G.t * 6.5)) * 0.04; }
-      else if (this.model.rotation.z) this.model.rotation.z = damp(this.model.rotation.z, 0, 12, dt);
+      else { // a wobbly waddle while running
+        const vv = this.body.velocity, sp = Math.hypot(vv.x, vv.z), tz = this.grounded && this.state === 'run' && sp > 1.5 ? Math.sin(G.t * 12.5 + (this.wobPh ??= rand(0, 6))) * 0.075 * Math.min(1, sp / RUN) : 0;
+        if (tz || this.model.rotation.z) this.model.rotation.z = damp(this.model.rotation.z, tz, 12, dt);
+      }
     }
     if (this.stars.visible) {
       this.stars.rotation.y += dt * 8; this.stars.position.set(0, 1.85, 0);

@@ -2,7 +2,7 @@
 //  - King Bonk (boss): a giant cartoon robot in the middle of a round island. He slams the ground (jump the
 //    wave), throws jelly blobs and spins a long candy bar. Star batteries appear on the island: carry one to a
 //    cannon and it shoots him. Hit him 8 times to win. Falling off costs one of the team's hearts.
-import { THREE, CANNON, G, V, PI, rand, pick, clamp, fx, sfx, toast, world, matGround, G_STATIC, G_RUNNER, G_BALL, G_PROJ, M } from './core.js';
+import { THREE, CANNON, G, V, PI, rand, pick, clamp, fx, sfx, toast, world, matGround, G_STATIC, G_RUNNER, G_BALL, G_PROJ, M, puffs } from './core.js';
 import { t } from './i18n.js';
 import { Level } from './level.js';
 import { MODES, MODE_LIST } from './modes.js';
@@ -572,6 +572,16 @@ function toyMesh(kind) {
   g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
   return g;
 }
+// a swirly portal disc (drawn here)
+const swirlTex = {};
+function swirl(col) {
+  if (swirlTex[col]) return swirlTex[col];
+  const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'), g = x.createRadialGradient(64, 64, 4, 64, 64, 64);
+  g.addColorStop(0, '#ffffff'); g.addColorStop(0.35, col); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128);
+  x.strokeStyle = 'rgba(255,255,255,.75)'; x.lineWidth = 5; for (let k = 0; k < 3; k++) { x.beginPath(); for (let a = 0; a < 7; a += 0.1) { const r = 6 + a * 7.5, q = a + k * 2.09; x.lineTo(64 + Math.cos(q) * r, 64 + Math.sin(q) * r); } x.stroke(); }
+  const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; return (swirlTex[col] = tx);
+}
+const FLAME = [0xff5a1f, 0xff9a1f, 0xffd23f].map((c) => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.9, depthWrite: false }));
 let ordEl = null;
 function orderPanel(list, on = true) {
   if (!on) { ordEl?.remove(); ordEl = null; return; }
@@ -594,7 +604,7 @@ function orderPanel(list, on = true) {
 const factory = {
   starsFor() { return this.stars || 0; },
   id: 'factory', name: t('Toy Factory'), short: t('Co-op'), kind: 'survival', coop: true, icon: 'star', camDist: 7, camPitch: 0.55, noItems: true, noLift: true, noAbilities: true, noPush: true,
-  desc: t('Work together! Stand on a machine button to make a toy, then carry it to the truck to fill the orders before their timers run out. Get stars!'),
+  desc: t('Work together! Stand on a machine button to make a toy, then carry it to the truck to fill the orders before their timers run out. The factory changes as you play: the truck moves, fires break out and portals zoom you across. Get stars!'),
   weapons: t('Co-op · Carry toys'),
   build() {
     const L = new Level({ killY: -10 }); G.level = L;
@@ -628,10 +638,18 @@ const factory = {
     const open = new THREE.Mesh(new THREE.BoxGeometry(3.6, 1.6, 0.1), std(0x3a3355)); open.position.set(1.0, 1.6, -1.21); tr.add(open);
     const stripe = new THREE.Mesh(new THREE.BoxGeometry(4.45, 0.35, 2.45), std(0x36e0a8)); stripe.position.set(1.0, 2.6, 0); tr.add(stripe);
     for (const [x, z] of [[-2.6, 1], [-2.6, -1], [2.2, 1], [2.2, -1], [0, 1], [0, -1]]) { const w = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 0.4, 16), std(0x22223a)); w.rotation.x = PI / 2; w.position.set(x, 0.5, z * 1.15); tr.add(w); }
-    L.box(TRUCK.x + 0.8, 1.4, -D + 1.6, 3.6, 1.4, 1.2);
+    this.truck = tr; this.truckBody = L.box(TRUCK.x + 0.8, 1.4, -D + 1.6, 3.6, 1.4, 1.2); this.truckX = TRUCK.x; this.truckMove = null; this.moves = 0;
     this.dropAt = { x: TRUCK.x - 1, z: -D + 4.2 };
     this.drop = new THREE.Mesh(new THREE.RingGeometry(1.7, 2.1, 36), glow(0x36e0a8, 0.8)); this.drop.rotation.x = -PI / 2; this.drop.position.set(this.dropAt.x, 0.08, this.dropAt.z); L.root.add(this.drop);
     const arrow = L.model('k/indicator-special-arrow', this.dropAt.x, 2.6, this.dropAt.z, 1.4); this.arrow = arrow;
+    // two portals: step in one, come out of the other (toy and all)
+    this.portals = [[-7.5, 8.0, '#3d8bff', 0x3d8bff], [11.2, -6.8, '#ff9a3d', 0xff9a3d]].map(([x, z, css, c]) => {
+      const g = new THREE.Group(); g.position.set(x, 0, z); L.root.add(g);
+      const disc = new THREE.Mesh(new THREE.CircleGeometry(1.0, 32), new THREE.MeshBasicMaterial({ map: swirl(css), transparent: true, depthWrite: false })); disc.rotation.x = -PI / 2; disc.position.y = 0.06; g.add(disc);
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(1.05, 0.14, 8, 32), std(c, { emissive: c, emissiveIntensity: 0.9 })); ring.rotation.x = -PI / 2; ring.position.y = 0.1; g.add(ring);
+      return { x, z, g, disc, c };
+    });
+    this.fires = []; this.fireT = 22;
     // crates to run around
     for (const [x, z] of [[-5, 4.5], [5, 4.5], [-6, -6.5], [6, -6.5]]) { L.model('k/crate', x, 0, z, 1.5, rand(0, 3)); L.box(x, 0.75, z, 0.75, 0.75, 0.75); }
     L.scenery(50, -50, 34, { towers: [[-40, -16, 3], [40, 14, 3]] });
@@ -675,9 +693,62 @@ const factory = {
     r.toy = null; r.carrying = false; s.obj.removeFromParent(); this.toys.splice(this.toys.indexOf(s), 1);
     if (!ok) { if (r.isPlayer) toast(t('Nobody ordered that toy!'), 1.1); } else { fx.burst(V(this.dropAt.x, 1.4, this.dropAt.z), TOYS[s.k].col, 12, 4); if (r.isPlayer) sfx.coin(); }
   },
+  // the truck drives to a new spot now and then: bring the toys over there
+  moveTruck(x) {
+    this.truckMove = { x0: this.truckX, x1: x, t: 0 }; this.moves++;
+    toast(t('The truck is moving! Bring the toys to its new spot'), 2.2); sfx.beep?.();
+  },
+  stepTruck(dt) {
+    const m = this.truckMove; if (!m) return;
+    m.t = Math.min(1, m.t + dt / 2.6); const e = m.t * m.t * (3 - 2 * m.t), x = m.x0 + (m.x1 - m.x0) * e;
+    this.truckX = x; this.truck.position.x = x; this.truck.position.y = Math.abs(Math.sin(m.t * PI * 6)) * 0.06;
+    this.truckBody.position.x = x + 0.8; this.dropAt.x = x - 1; this.drop.position.x = this.dropAt.x; if (this.arrow) this.arrow.position.x = this.dropAt.x;
+    if (Math.random() < dt * 20) puffs.emit({ pos: V(x + 3.6, 0.5, -this.D + 1.6), vel: V(rand(0.5, 1.5), rand(0.5, 1), rand(-0.5, 0.5)), life: 0.6, size: 0.3, drag: 1, color: 0xdddddd });
+    // anyone standing where the truck is going gets nudged out of the way
+    for (const r of live()) { const dx = r.pos.x - (x + 0.8), dz = r.pos.z - (-this.D + 1.6); if (Math.abs(dx) < 3.9 && Math.abs(dz) < 1.6) { r.body.velocity.z = Math.max(r.body.velocity.z, 6); } }
+    if (m.t >= 1) this.truckMove = null;
+  },
+  // a fire starts somewhere on the floor (smoke first, so you can see it coming) and burns for a while
+  startFire() {
+    let x = 0, z = 0;
+    for (let k = 0; k < 12; k++) { x = rand(-this.W + 3, this.W - 3); z = rand(-this.D + 4, this.D - 2); const ok = this.mach.every((m) => Math.hypot(m.x - x, m.z - z) > 2.6) && Math.hypot(x - this.dropAt.x, z - this.dropAt.z) > 3.2 && this.portals.every((p) => Math.hypot(p.x - x, p.z - z) > 2.4) && Math.abs(z) > 1.8; if (ok) break; }
+    const g = new THREE.Group(); g.position.set(x, 0, z); G.level.root.add(g);
+    const warn = new THREE.Mesh(new THREE.RingGeometry(1.0, 1.25, 28), glow(0xff5a1f, 0.6)); warn.rotation.x = -PI / 2; warn.position.y = 0.07; g.add(warn);
+    const fl = []; for (let k = 0; k < 6; k++) { const m = new THREE.Mesh(new THREE.ConeGeometry(k % 2 ? 0.36 : 0.48, 1, 7), FLAME[k % 3]); const a = k * 1.05; m.position.set(Math.cos(a) * 0.45 * (k % 2 ? 1 : 0.4), 0.5, Math.sin(a) * 0.45 * (k % 2 ? 1 : 0.4)); m.visible = false; g.add(m); fl.push(m); }
+    this.fires.push({ x, z, g, warn, fl, t: 0, life: 8 });
+  },
+  stepFires(dt) {
+    for (let i = this.fires.length - 1; i >= 0; i--) {
+      const f = this.fires[i]; f.t += dt; const lit = f.t > 1.4 && f.t < f.life;
+      f.warn.material.opacity = f.t < 1.4 ? 0.3 + Math.abs(Math.sin(f.t * 9)) * 0.5 : 0.25;
+      if (f.t < 1.4 && Math.random() < dt * 14) puffs.emit({ pos: V(f.x + rand(-0.5, 0.5), 0.3, f.z + rand(-0.5, 0.5)), vel: V(0, 1.2, 0), life: 0.8, size: 0.28, drag: 1, color: 0x8a8a9a });
+      f.fl.forEach((m, k) => { m.visible = lit; if (lit) { const h = (k % 2 ? 0.9 : 1.4) + Math.abs(Math.sin(G.t * (9 + k) + k)) * 0.9; m.scale.set(1, h, 1); m.position.y = h * 0.5; } });
+      if (lit && Math.random() < dt * 16) puffs.emit({ pos: V(f.x + rand(-0.4, 0.4), 1.2, f.z + rand(-0.4, 0.4)), vel: V(rand(-0.3, 0.3), rand(1.5, 2.6), rand(-0.3, 0.3)), life: 0.5, size: 0.12, drag: 1, color: pick([0xff9a1f, 0xffd23f]) });
+      if (lit) for (const r of live()) { const dx = r.pos.x - f.x, dz = r.pos.z - f.z, d = Math.hypot(dx, dz); if (d < 1.15 && r.pos.y < 1.2 && r.state !== 'tumble' && !(r.hitCool > 0)) { r.tumble(V(dx / (d || 1) * 8, 8, dz / (d || 1) * 8)); if (r.isPlayer) toast(t('Hot hot hot! Keep away from the fire'), 1.3); } }
+      if (f.t > f.life) { f.g.removeFromParent(); this.fires.splice(i, 1); }
+    }
+  },
+  stepPortals(dt) {
+    for (const p of this.portals) { p.disc.rotation.z -= dt * 3; p.g.children[1].material.emissiveIntensity = 0.8 + Math.sin(G.t * 5) * 0.3; }
+    for (const r of live()) {
+      if ((r.portT = (r.portT || 0) - dt) > 0 || r.state === 'tumble' || r.pos.y > 1.2) continue;
+      for (let i = 0; i < 2; i++) { const a = this.portals[i], b = this.portals[1 - i]; if (Math.hypot(r.pos.x - a.x, r.pos.z - a.z) > 0.8) continue;
+        const v = r.body.velocity, sp = Math.max(4, Math.hypot(v.x, v.z)), dir = Math.atan2(-b.x, -b.z); // come out heading to the middle
+        r.body.position.set(b.x + Math.sin(dir) * 1.3, 0.6, b.z + Math.cos(dir) * 1.3); r.body.velocity.set(Math.sin(dir) * sp * 0.6, 3, Math.cos(dir) * sp * 0.6); r.facing = dir; r.portT = 1.2;
+        fx.burst(V(a.x, 1, a.z), a.c, 16, 5); fx.burst(V(b.x, 1, b.z), b.c, 16, 5); if (r.isPlayer || r.isPlayer2) sfx.rocket?.();
+        if (r.isPlayer && !this.saidPortal) { this.saidPortal = true; toast(t('Zoom! Portals take you across the factory'), 1.6); }
+        break; }
+    }
+  },
   update(dt) {
     this.t += dt;
     if (!this.ended) this.time -= dt;
+    if (!this.ended) {
+      // the factory changes as you play: the truck moves, fires break out
+      if (this.moves === 0 && this.t > 40) this.moveTruck(-7.5); else if (this.moves === 1 && this.t > 80) this.moveTruck(7.5);
+      this.fireT -= dt; if (this.fireT <= 0) { this.fireT = rand(10, 15); this.startFire(); }
+    }
+    this.stepTruck(dt); this.stepFires(dt); this.stepPortals(dt);
     if (this.time <= 0 && !this.ended) {
       this.ended = true; this.endT = 2.2; this.stars = this.goal.filter((g) => this.score >= g).length;
       toast(this.stars ? t('{n} stars! Great teamwork', { n: this.stars }) + ' ' + '⭐'.repeat(this.stars) : t('No stars this time. Try again!'), 3); if (this.stars) { sfx.win(); fx.confetti(V(0, 4, 0), 200); }
@@ -730,8 +801,15 @@ const factory = {
   resultText() { return `${'⭐'.repeat(this.stars || 0)}${'☆'.repeat(3 - (this.stars || 0))} · ` + t('{n} orders done', { n: this.done }); },
   target(r, dt) {
     const p = r.pos, ai = r.ai;
+    const via = (x, z) => { // a portal shortcut, if it saves a good bit of walking
+      const d0 = Math.hypot(x - p.x, z - p.z);
+      for (let i = 0; i < 2; i++) { const a = this.portals[i], b = this.portals[1 - i], d1 = Math.hypot(a.x - p.x, a.z - p.z) + Math.hypot(x - b.x, z - b.z) + 1.5; if (d1 < d0 - 6) return { x: a.x, z: a.z }; }
+      return { x, z };
+    };
+    const fire = this.fires.find((f) => f.t > 0.8 && Math.hypot(f.x - p.x, f.z - p.z) < 2.3);
+    if (fire) { const dx = p.x - fire.x, dz = p.z - fire.z, d = Math.hypot(dx, dz) || 1; return { x: p.x + dx / d * 3 - dz / d * 2, z: p.z + dz / d * 3 + dx / d * 2, near: 0.3, noDodge: true }; }
     if (r.toy) { // to the truck (if someone needs it), else put it down by the truck anyway
-      return { x: this.dropAt.x, z: this.dropAt.z, near: 0.3, noDodge: true };
+      const w = via(this.dropAt.x, this.dropAt.z); return { x: w.x, z: w.z, near: w.x === this.dropAt.x ? 0.3 : 0.05, noDodge: true };
     }
     // what's still needed, minus what teammates already carry or are fetching
     const need = this.needed();
@@ -747,6 +825,6 @@ const factory = {
     const m = this.mach.find((q) => q.k === k), busy = G.runners.some((o) => o !== r && Math.hypot(o.pos.x - m.x, o.pos.z - m.z) < 1.2);
     return { x: m.x + (busy ? 1.6 : 0), z: m.z + (busy ? 1.2 : 0), near: 0.15, noDodge: true };
   },
-  cleanup() { orderPanel([], false); for (const r of G.runners || []) { r.toy = null; r.carrying = false; if (r.ai) r.ai.want = null; } },
+  cleanup() { orderPanel([], false); for (const r of G.runners || []) { r.toy = null; r.carrying = false; r.portT = 0; if (r.ai) r.ai.want = null; } this.fires = []; },
 };
 MODES.factory = factory; MODE_LIST.push(factory);
