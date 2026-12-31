@@ -461,29 +461,8 @@ Vier Teams. Jede Platte, die du betrittst, bekommt deine Farbe. Das Team mit den
 Grün
 Gelb
 Team {x} hat mit {n} Platten gewonnen
-Wahnsinniger Häftling
 Erfolg
-Hockeymaske
-Kürbiskopf
-Hackbeil
-Kettensäge
-Das Hackbeil des Wahnsinnigen Häftlings
-Die Kettensäge des Wahnsinnigen Häftlings
-Er ist durchgedreht! Fass die Kettensäge nicht an!
-Nacht des Schlächters
-Schlächter
-Eine lange Nacht voller Monster und Kopien des Wahnsinnigen Häftlings. Besiege ihn am Ende, um sein Aussehen freizuschalten. Stirbst du einmal, bist du raus
 Dein Schläger
-Der Wald
-Die leeren Straßen
-Das alte Haus
-Der Gefängnishof
-Der Wahnsinnige Häftling!
-Er ruft seine Kopien!
-BRÜLL!
-Der Boden reißt auf!
-Licht aus...
-Erfolg: Du hast den Wahnsinnigen Häftling freigeschaltet!
 Ritterhelm
 Bärenmütze
 Zauberhut

@@ -24,7 +24,6 @@ import './slide.js';
 import './pipenet.js';
 import './tower.js';
 import './bounce.js';
-import './slasher.js';
 import { net, openOnline, nameOf, equipOf, stateOf, sendMe, mulberry, backToRoom, seekMatch, joinMatch, leaveRoom, cleanName, isHost, emitStart, startHome, ONLINE_MODES } from './net.js';
 import { story, loadStoryPacks, loadKK, storyState, storyHas, STORY_CHAPTERS, S as SS } from './story.js';
 window.__BD.loadKK = loadKK;
@@ -949,8 +948,8 @@ function playIntro(force) {
 const flow = { nLocal: 1, state: 'loading', choice: store.get('choice', 'show'), show: null, round: 0, t: 0, count: 0, flyT: 0, endT: 0, finishedCount: 0, coins: 0, bannerT: 0 };
 const camPos = V(0, 6, 16), camLook = V(), camRay = new CANNON.RaycastResult();
 function newShow(choice) {
-  if (flow.local2 && (choice === 'show' || choice.startsWith('cm:') || ['slasher', 'world', 'training', 'custom'].includes(choice))) choice = pick(['race', 'sprint', 'maze', 'treasure', 'fall', 'chairs', 'arena', 'flag', 'stars', 'lava']); // split screen plays one round of a normal mode
-  const n = choice === 'show' ? 16 : choice === 'football' ? 14 : choice === 'training' ? 2 : choice === 'slasher' ? 4 : choice === 'paint' ? 12 : choice === 'hide' ? 10 : 8;
+  if (flow.local2 && (choice === 'show' || choice.startsWith('cm:') || ['world', 'training', 'custom'].includes(choice))) choice = pick(['race', 'sprint', 'maze', 'treasure', 'fall', 'chairs', 'arena', 'flag', 'stars', 'lava']); // split screen plays one round of a normal mode
+  const n = choice === 'show' ? 16 : choice === 'football' ? 14 : choice === 'training' ? 2 : choice === 'paint' ? 12 : choice === 'hide' ? 10 : 8;
   const players = [{ name: save.name, equip: { ...save.equip }, isPlayer: true }];
   const names = [...NAMES].sort(() => Math.random() - 0.5);
   for (let i = 1; i < n; i++) { const e = randomEquip(); const tr = botTrail(); if (tr) e.trail = tr; players.push({ name: names[i % names.length], equip: e, isPlayer: false, title: botTitle() }); }
@@ -963,7 +962,6 @@ function newShow(choice) {
     const pools = [null, ['stars', 'ball', 'volley', 'football', 'puck', 'flag', 'gifts'], surv, ['climb', 'sprint', 'golf', 'maze', 'hill', 'seatower', 'path'], surv, ['race', 'climb', 'treasure', 'sprint'], ['fall', 'spinbar']];
     rounds.forEach((rd, i) => { if (pools[i]) rd.pool = [...new Set(pools[i])]; }); }
   else if (choice === 'custom') rounds = [{ m: 'custom', q: 3 }];
-  else if (choice === 'slasher') rounds = [{ m: 'slasher', q: 0 }];
   else if (choice.startsWith('cm:')) rounds = [{ m: 'custom', q: 5, cm: choice.slice(3) }];
   else { const md = MODES[choice]; rounds = [{ m: choice, q: md.kind === 'race' ? (choice === 'climb' ? 4 : 6) : md.kind === 'survival' ? 1 : null }]; }
   // squads: you and the next 1 or 3 players are one squad (split screen keeps playing single rounds)
@@ -1150,7 +1148,7 @@ function pickRole(role) {
 // ---- warm-up: before a round you try the moves on a little practice pad (far from the map, so nothing in the
 // round can be spoiled) while the rules stay on screen. One bot stands there so you can push, grab and throw it.
 const warm = { on: false, L: null, t: 0, T: 8, moved: [] }, PAD = { x: 0, y: 0, z: 1600, h: 7 };
-function warmOK(md) { return save.warmup !== false && !flow.show.online && !flow.local2 && G.player && !G.autoPlayer && !md.positions && !['world', 'story', 'training', 'slasher', 'custom', 'community', 'home'].includes(md.id); }
+function warmOK(md) { return save.warmup !== false && !flow.show.online && !flow.local2 && G.player && !G.autoPlayer && !md.positions && !['world', 'story', 'training', 'custom', 'community', 'home'].includes(md.id); }
 function startWarm(md) {
   const { x, y, z, h } = PAD, cur = G.level, L = new Level({ killY: -30 }); G.level = cur; warm.L = L;
   L.floor(x - h, x + h, z + h, z - h, y); L.fence(x - h, z - h, x + h, z - h, y); L.fence(x - h, z + h, x + h, z + h, y); L.fence(x - h, z - h, x - h, z + h, y); L.fence(x + h, z - h, x + h, z + h, y);
@@ -1761,7 +1759,7 @@ function buildHud() {
 $('bStorm').addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); ctl.storm = true; });
 // Storm Bolt button: the ring fills as you get angry; it glows when you can transform
 function updateStorm() {
-  const p = G.player, b = $('bStorm'), on = flow.state === 'play' && !!p && !p.out && !spec.on && G.modeObj && !['training', 'slasher', 'world', 'home'].includes(G.modeObj.id) && !(G.modeObj.id === 'story' && !G.modeObj.zeroOK) && !(G.modeObj.noAbilities && G.modeObj.id !== 'story');
+  const p = G.player, b = $('bStorm'), on = flow.state === 'play' && !!p && !p.out && !spec.on && G.modeObj && !['training', 'world', 'home'].includes(G.modeObj.id) && !(G.modeObj.id === 'story' && !G.modeObj.zeroOK) && !(G.modeObj.noAbilities && G.modeObj.id !== 'story');
   b.hidden = !on; if (!on) return;
   b.style.setProperty('--p', p.anger.toFixed(3));
   const ready = p.anger >= 1 && p.storm <= 0, ok = ready && p.canStorm();
@@ -1908,7 +1906,7 @@ function updateAim(aiming, dist) {
 // Between Show rounds a slot-machine reel spins through the games and slows down onto the next one
 const ROUL_H = 84;
 function startRoul(md, total) {
-  const pool = Object.values(MODES).filter((m) => m?.name && m.id && m.id !== md.id && !['world', 'story', 'training', 'slasher', 'custom', 'community', 'home'].includes(m.id));
+  const pool = Object.values(MODES).filter((m) => m?.name && m.id && m.id !== md.id && !['world', 'story', 'training', 'custom', 'community', 'home'].includes(m.id));
   const n = 18, cards = []; for (let i = 0; i < n; i++) cards.push(pick(pool)); cards.push(md, pick(pool));
   $('roulStrip').innerHTML = cards.map((m, i) => `<div class="rc" ${i === n ? 'id="roulWinner"' : ''}><span class="ic">${icon(m.icon || 'play')}</span><b>${m.short || m.name}</b></div>`).join('');
   const last = flow.round === total - 1;

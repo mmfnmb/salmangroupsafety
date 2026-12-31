@@ -461,29 +461,8 @@ Quattro squadre. Ogni piastrella che calpesti prende il tuo colore. Vince la squ
 Verde
 Giallo
 La squadra {x} ha vinto con {n} piastrelle
-Prigioniero pazzo
 Obiettivo
-Maschera da hockey
-Testa di zucca
-Mannaia
-Motosega
-La mannaia del Prigioniero pazzo
-La motosega del Prigioniero pazzo
-È impazzito! Non toccare la motosega!
-Notte del killer
-Killer
-Una lunga notte di mostri e copie del Prigioniero pazzo. Sconfiggilo alla fine per sbloccare il suo aspetto. Muori una volta e sei fuori
 La tua mazza
-La foresta
-Le strade vuote
-La vecchia casa
-Il cortile della prigione
-Il Prigioniero pazzo!
-Chiama le sue copie!
-ROAR!
-Il pavimento si crepa!
-Luci spente...
-Obiettivo: hai sbloccato il Prigioniero pazzo!
 Elmo da cavaliere
 Cappello da orso
 Cappello da mago

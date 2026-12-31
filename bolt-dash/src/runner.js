@@ -614,7 +614,7 @@ export class Runner {
   get formMulStorm() { return this.storm > 0 ? (this.anger > 0.3 ? 1.06 : 1.03) : 1; }
   canStorm() {
     if (this.out || this.finished || this.storm > 0 || this.anger < 1 || this.state === 'tumble') return false;
-    const md = G.modeObj; if (!md || (md.noAbilities && md.id !== 'story') || ['training', 'slasher', 'world'].includes(md.id)) return false; // (the story has its own rule below)
+    const md = G.modeObj; if (!md || (md.noAbilities && md.id !== 'story') || ['training', 'world'].includes(md.id)) return false; // (the story has its own rule below)
     if (md.id === 'story' && !md.zeroOK) return false; // in the story you can only transform after the forest
     if (md.kind === 'race' && md.progress) { // never from first place: you must be 2nd or lower
       const order = G.runners.filter((o) => !o.out).sort((a, b) => (a.finished && b.finished ? a.place - b.place : a.finished ? -1 : b.finished ? 1 : md.progress(b) - md.progress(a)));

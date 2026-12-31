@@ -461,29 +461,8 @@ Dört takım. Bastığın her karo senin rengini alır. Süre bitince en çok ka
 Yeşil
 Sarı
 {x} takımı {n} karoyla kazandı
-Deli Mahkum
 Başarım
-Hokey maskesi
-Balkabağı kafa
-Satır
-Motorlu testere
-Deli Mahkum'un satırı
-Deli Mahkum'un motorlu testeresi
-Delirdi! Motorlu testereye dokunma!
-Katil Gecesi
-Katil
-Canavarlar ve Deli Mahkum'un kopyalarıyla dolu uzun bir gece. Görünümünü açmak için sonunda onu yen. Bir kez ölürsen oyundan çıkarsın
 Sopan
-Orman
-Boş sokaklar
-Eski ev
-Hapishane avlusu
-Deli Mahkum!
-Kopyalarını çağırıyor!
-ROAR!
-Zemin çatlıyor!
-Işıklar söndü...
-Başarım: Deli Mahkum'u açtın!
 Şövalye miğferi
 Ayı şapkası
 Büyücü şapkası

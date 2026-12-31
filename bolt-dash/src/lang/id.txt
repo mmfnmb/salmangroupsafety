@@ -461,29 +461,8 @@ Empat tim. Setiap ubin yang kamu injak berubah jadi warnamu. Tim dengan ubin ter
 Hijau
 Kuning
 Tim {x} menang dengan {n} ubin
-Tahanan Gila
 Pencapaian
-Topeng hoki
-Kepala labu
-Golok
-Gergaji mesin
-Golok Tahanan Gila
-Gergaji mesin Tahanan Gila
-Dia jadi gila! Jangan sentuh gergaji mesinnya!
-Malam Pembantai
-Pembantai
-Malam panjang penuh monster dan tiruan Tahanan Gila. Kalahkan dia di akhir untuk membuka penampilannya. Mati sekali dan kamu keluar
 Pemukulmu
-Hutan
-Jalanan sepi
-Rumah tua
-Halaman penjara
-Tahanan Gila!
-Dia memanggil tiruannya!
-ROAR!
-Lantainya retak!
-Lampu padam...
-Pencapaian: kamu membuka Tahanan Gila!
 Helm ksatria
 Topi beruang
 Topi penyihir

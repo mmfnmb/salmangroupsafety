@@ -68,12 +68,7 @@ export const SKINS = [
   { id: 'film-silver', name: 'Silver', price: 0, hidden: true, colors: { Main: 0xa9adb8, Main2: 0xe6e8ee } },
   { id: 'film-slate', name: 'Slate', price: 0, hidden: true, colors: { Main: 0x4a4f5c, Main2: 0x8a90a0 } },
   { id: 'film-olive', name: 'Olive', price: 0, hidden: true, colors: { Main: 0x7b7d3a, Main2: 0xd6d7a8 } },
-  { id: 'skin-mad', name: t('Mad Prisoner'), price: 0, rare: t('Achievement'), secret: true, colors: { Main: 0x121216, Main2: 0x2a2a30, Main_Light: 0x9a0c16, EyeColor: 0xff2a2a },
-    mat: { EyeColor: { emi: 0xff0000, ei: 2.5 }, Main_Light: { rough: 0.5 } } },
-  { id: 'mon-zombie', name: 'Zombie', price: 0, hidden: true, colors: { Main: 0x5f9a3c, Main2: 0x3d6a2a, Main_Light: 0x9ab86a, EyeColor: 0xff2020 }, mat: { EyeColor: { emi: 0xff0000, ei: 2.2 }, Main: { rough: 0.9 } } },
   { id: 'mon-skel', name: 'Skeleton', price: 0, hidden: true, colors: { Main: 0xe9e3d2, Main2: 0xbdb59f, Main_Light: 0xf6f1e3, EyeColor: 0x15101a }, mat: { Main: { rough: 0.7 } } },
-  { id: 'mon-ghost', name: 'Ghost', price: 0, hidden: true, colors: { Main: 0xe4ecff, Main2: 0xc4d2ff, Main_Light: 0xffffff, EyeColor: 0x1a1a40 }, mat: { Main: { emi: 0x8aa0ff, ei: 0.35, op: 0.6 }, Main2: { op: 0.6 }, Main_Light: { op: 0.6 } } },
-  { id: 'mon-vamp', name: 'Vampire', price: 0, hidden: true, colors: { Main: 0x2b1733, Main2: 0x8a1020, Main_Light: 0xd9cdd2, EyeColor: 0xff1a1a }, mat: { EyeColor: { emi: 0xff0000, ei: 2.5 } } },
   { id: 'skin-cosmos', name: t('Cosmos'), price: 25000, rare: t('Legendary'), fx: 'cosmos', colors: { Main: 0x120a2a, Main2: 0x1a1040, Main_Light: 0x2a1a5a, EyeColor: 0xffffff },
     mat: { EyeColor: { emi: 0xffffff, ei: 3 } } },
   { id: 'skin-ghost', name: t('Invisible'), price: 0, rare: t('Owner'), secret: true, invisible: true, colors: { Main: 0xffffff } },
@@ -86,8 +81,6 @@ export const SKINS = [
 
 // offsets are in the character's own units, measured from the Head / Torso bones
 export const ACCS = [
-  { id: 'f-hockey', slot: 'face', name: t('Hockey Mask'), price: 0, rare: t('Achievement'), secret: true, model: 'k/x-hm-b', bone: 'Head', s: [1.68, 1.25, 1.4], p: [0, 0.2, 0.85] },
-  { id: 'h-pumpkin', slot: 'head', name: t('Pumpkin Head'), price: 0, rare: t('Achievement'), secret: true, noEars: true, model: 'k/x-pumpkin', bone: 'Head', s: 7, p: [0, -0.32, 0.1] },
   { id: 'h-crown', slot: 'head', name: t('Gold Crown'), price: 150, model: 'acc/Crown', bone: 'Head', s: 1.35, p: [0, 1.3, 0] },
   { id: 'h-queen', slot: 'head', name: t('Queen\'s Crown'), price: 200, model: 'acc/Crown2', bone: 'Head', s: 1.35, p: [0, 1.3, 0] },
   { id: 'h-cone', slot: 'head', name: t('Party Hat'), price: 80, model: 'acc/ice-cream', bone: 'Head', s: 3.0, p: [0, 2.6, 0], r: [PI, 0, 0] },
@@ -114,8 +107,6 @@ ACCS.push(...SKIN_ACCS, ...GEAR); // hats, glasses, wings... that sit on Bolt's 
 
 // bats: power / speed / reach are 1..5. axis = long axis of the model, grip = which end the hand holds (+1 max end, -1 min end)
 export const BATS = [
-  { id: 'bat-cleaver', name: t('Cleaver'), price: 0, rare: t('Achievement'), secret: true, model: 'k/x-cleaver', axis: 'x', grip: 1, len: 3.4, power: 5, speed: 3, reach: 3, special: 'balanced', desc: t('The Mad Prisoner\'s cleaver') },
-  { id: 'bat-saw', name: t('Chainsaw'), price: 0, rare: t('Achievement'), secret: true, model: 'k/x-chainsaw', axis: 'z', grip: 1, len: 5.2, power: 5, speed: 2, reach: 5, special: 'balanced', desc: t('The Mad Prisoner\'s chainsaw') },
   { id: 'bat-golf', name: t('Golf Club'), price: 0, model: 'k/club-red', axis: 'y', grip: 1, len: 2.4, power: 3, speed: 3, reach: 3, special: 'balanced', desc: t('Balanced at everything') },
   { id: 'bat-bread', name: t('Baguette'), price: 80, model: 'k/loaf-baguette', axis: 'x', grip: 1, len: 2.2, power: 2, speed: 5, reach: 3, special: 'fast', desc: t('Fastest swing') },
   { id: 'bat-spatula', name: t('Spatula'), price: 90, model: 'k/cooking-spatula', axis: 'x', grip: 1, len: 2.2, power: 2, speed: 4, reach: 2, special: 'lob', desc: t('Lobs the ball up high') },
@@ -183,6 +174,12 @@ for (const id of ['b-vest', 'b-iron', 'b-ninja', 'b-gold']) if (save.equip.body 
 // the old plain gold skin was replaced by the radiant one: refund anyone who bought it
 if (save.owned.includes('skin-gold')) { save.owned = save.owned.filter((i) => i !== 'skin-gold'); save.coins += 400; if (save.equip.skin === 'skin-gold') save.equip.skin = 'skin-blue'; }
 export const ITEM = Object.fromEntries(ITEMS.map((i) => [i.id, i]));
+// things that were taken out of the game: an old save forgets them (and wears the default instead)
+{
+  const GONE = ['skin-mad', 'f-hockey', 'h-pumpkin', 'bat-cleaver', 'bat-saw'];
+  save.owned = save.owned.filter((id) => !GONE.includes(id));
+  for (const [sl, id] of Object.entries(save.equip)) if (GONE.includes(id)) { if (sl === 'skin') save.equip.skin = 'skin-blue'; else if (sl === 'bat') save.equip.bat = 'bat-golf'; else delete save.equip[sl]; }
+}
 // whole outfits sold together: 20% off the pieces you don't have yet. The pieces are still sold one by one too.
 export const setPrice = (s) => Math.round(s.set.filter((id) => !save.owned.includes(id)).reduce((a, id) => a + ITEM[id].price, 0) * 0.8 / 10) * 10;
 export const SET_ITEMS = SETS.map((ids) => ids.filter((id) => ITEM[id])).filter((ids) => ids.length > 1 && SET_NAMES[ids[0]])

@@ -461,29 +461,8 @@ Quatro equipes. Cada bloco que você pisa fica da sua cor. A equipe com mais blo
 Verde
 Amarelo
 Equipe {x} venceu com {n} blocos
-Prisioneiro louco
 Conquista
-Máscara de hóquei
-Cabeça de abóbora
-Cutelo
-Motosserra
-O cutelo do Prisioneiro louco
-A motosserra do Prisioneiro louco
-Ele enlouqueceu! Não toque na motosserra!
-Noite do assassino
-Assassino
-Uma longa noite de monstros e cópias do Prisioneiro louco. Derrote-o no fim para desbloquear o visual dele. Morreu uma vez, está fora
 Seu taco
-A floresta
-As ruas vazias
-A casa velha
-O pátio da prisão
-O Prisioneiro louco!
-Ele chama suas cópias!
-RUGIDO!
-O chão está rachando!
-Luzes apagadas...
-Conquista: você desbloqueou o Prisioneiro louco!
 Elmo de cavaleiro
 Chapéu de urso
 Chapéu de mago
