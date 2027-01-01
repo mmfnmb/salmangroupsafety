@@ -1,0 +1,290 @@
+[
+ {
+  "img": "src/shots/clouds.jpg",
+  "cap": "سباقات فوق السحاب!",
+  "rtl": true,
+  "w": 1920,
+  "h": 1080,
+  "bolt": "wave",
+  "out": "screenshots/phone-ar/01-clouds.jpg"
+ },
+ {
+  "img": "src/shots/brawl.jpg",
+  "cap": "اوقعهم برا الحلبة!",
+  "rtl": true,
+  "w": 1920,
+  "h": 1080,
+  "bolt": "",
+  "out": "screenshots/phone-ar/02-brawl.jpg"
+ },
+ {
+  "img": "src/shots/board.jpg",
+  "cap": "جزيرة النرد: ارمي واكسب تيجان",
+  "rtl": true,
+  "w": 1920,
+  "h": 1080,
+  "bolt": "",
+  "out": "screenshots/phone-ar/03-board.jpg"
+ },
+ {
+  "img": "src/shots/split4.jpg",
+  "cap": "4 لاعبين على شاشة واحدة",
+  "rtl": true,
+  "w": 1920,
+  "h": 1080,
+  "bolt": "",
+  "out": "screenshots/phone-ar/04-split4.jpg"
+ },
+ {
+  "img": "src/shots/wardrobe.jpg",
+  "cap": "لبّس بولت زي ما تحب",
+  "rtl": true,
+  "w": 1920,
+  "h": 1080,
+  "bolt": "",
+  "out": "screenshots/phone-ar/05-wardrobe.jpg"
+ },
+ {
+  "img": "src/shots/home.jpg",
+  "cap": "بيتك… واحتفل فيه مع أصحابك",
+  "rtl": true,
+  "w": 1920,
+  "h": 1080,
+  "bolt": "",
+  "out": "screenshots/phone-ar/06-home.jpg"
+ },
+ {
+  "img": "src/shots/fall.jpg",
+  "cap": "الأرض بتقع… اجري!",
+  "rtl": true,
+  "w": 1920,
+  "h": 1080,
+  "bolt": "",
+  "out": "screenshots/phone-ar/07-fall.jpg"
+ },
+ {
+  "img": "src/shots/race.jpg",
+  "cap": "أكتر من 40 لعبة بارتي",
+  "rtl": true,
+  "w": 1920,
+  "h": 1080,
+  "bolt": "jump",
+  "out": "screenshots/phone-ar/08-race.jpg"
+ },
+ {
+  "img": "src/shots/clouds.jpg",
+  "cap": "Race above the clouds!",
+  "rtl": false,
+  "w": 1920,
+  "h": 1080,
+  "bolt": "wave",
+  "out": "screenshots/phone-en/01-clouds.jpg"
+ },
+ {
+  "img": "src/shots/en/brawl.jpg",
+  "cap": "Knock them off the arena!",
+  "rtl": false,
+  "w": 1920,
+  "h": 1080,
+  "bolt": "",
+  "out": "screenshots/phone-en/02-brawl.jpg"
+ },
+ {
+  "img": "src/shots/en/board.jpg",
+  "cap": "Dice Island: roll and win crowns",
+  "rtl": false,
+  "w": 1920,
+  "h": 1080,
+  "bolt": "",
+  "out": "screenshots/phone-en/03-board.jpg"
+ },
+ {
+  "img": "src/shots/en/split4.jpg",
+  "cap": "4 players on one screen",
+  "rtl": false,
+  "w": 1920,
+  "h": 1080,
+  "bolt": "",
+  "out": "screenshots/phone-en/04-split4.jpg"
+ },
+ {
+  "img": "src/shots/en/wardrobe.jpg",
+  "cap": "Dress up Bolt your way",
+  "rtl": false,
+  "w": 1920,
+  "h": 1080,
+  "bolt": "",
+  "out": "screenshots/phone-en/05-wardrobe.jpg"
+ },
+ {
+  "img": "src/shots/en/home.jpg",
+  "cap": "Your own home to party in",
+  "rtl": false,
+  "w": 1920,
+  "h": 1080,
+  "bolt": "",
+  "out": "screenshots/phone-en/06-home.jpg"
+ },
+ {
+  "img": "src/shots/en/fall.jpg",
+  "cap": "The floor falls… run!",
+  "rtl": false,
+  "w": 1920,
+  "h": 1080,
+  "bolt": "",
+  "out": "screenshots/phone-en/07-fall.jpg"
+ },
+ {
+  "img": "src/shots/en/race.jpg",
+  "cap": "More than 40 party games",
+  "rtl": false,
+  "w": 1920,
+  "h": 1080,
+  "bolt": "jump",
+  "out": "screenshots/phone-en/08-race.jpg"
+ },
+ {
+  "img": "src/shots/clouds.jpg",
+  "cap": "سباقات فوق السحاب!",
+  "rtl": true,
+  "w": 2560,
+  "h": 1600,
+  "bolt": "wave",
+  "out": "screenshots/tablet-ar/01-clouds.jpg"
+ },
+ {
+  "img": "src/shots/brawl.jpg",
+  "cap": "اوقعهم برا الحلبة!",
+  "rtl": true,
+  "w": 2560,
+  "h": 1600,
+  "bolt": "",
+  "out": "screenshots/tablet-ar/02-brawl.jpg"
+ },
+ {
+  "img": "src/shots/board.jpg",
+  "cap": "جزيرة النرد: ارمي واكسب تيجان",
+  "rtl": true,
+  "w": 2560,
+  "h": 1600,
+  "bolt": "",
+  "out": "screenshots/tablet-ar/03-board.jpg"
+ },
+ {
+  "img": "src/shots/split4.jpg",
+  "cap": "4 لاعبين على شاشة واحدة",
+  "rtl": true,
+  "w": 2560,
+  "h": 1600,
+  "bolt": "",
+  "out": "screenshots/tablet-ar/04-split4.jpg"
+ },
+ {
+  "img": "src/shots/wardrobe.jpg",
+  "cap": "لبّس بولت زي ما تحب",
+  "rtl": true,
+  "w": 2560,
+  "h": 1600,
+  "bolt": "",
+  "out": "screenshots/tablet-ar/05-wardrobe.jpg"
+ },
+ {
+  "img": "src/shots/home.jpg",
+  "cap": "بيتك… واحتفل فيه مع أصحابك",
+  "rtl": true,
+  "w": 2560,
+  "h": 1600,
+  "bolt": "",
+  "out": "screenshots/tablet-ar/06-home.jpg"
+ },
+ {
+  "img": "src/shots/fall.jpg",
+  "cap": "الأرض بتقع… اجري!",
+  "rtl": true,
+  "w": 2560,
+  "h": 1600,
+  "bolt": "",
+  "out": "screenshots/tablet-ar/07-fall.jpg"
+ },
+ {
+  "img": "src/shots/race.jpg",
+  "cap": "أكتر من 40 لعبة بارتي",
+  "rtl": true,
+  "w": 2560,
+  "h": 1600,
+  "bolt": "jump",
+  "out": "screenshots/tablet-ar/08-race.jpg"
+ },
+ {
+  "img": "src/shots/clouds.jpg",
+  "cap": "Race above the clouds!",
+  "rtl": false,
+  "w": 2560,
+  "h": 1600,
+  "bolt": "wave",
+  "out": "screenshots/tablet-en/01-clouds.jpg"
+ },
+ {
+  "img": "src/shots/en/brawl.jpg",
+  "cap": "Knock them off the arena!",
+  "rtl": false,
+  "w": 2560,
+  "h": 1600,
+  "bolt": "",
+  "out": "screenshots/tablet-en/02-brawl.jpg"
+ },
+ {
+  "img": "src/shots/en/board.jpg",
+  "cap": "Dice Island: roll and win crowns",
+  "rtl": false,
+  "w": 2560,
+  "h": 1600,
+  "bolt": "",
+  "out": "screenshots/tablet-en/03-board.jpg"
+ },
+ {
+  "img": "src/shots/en/split4.jpg",
+  "cap": "4 players on one screen",
+  "rtl": false,
+  "w": 2560,
+  "h": 1600,
+  "bolt": "",
+  "out": "screenshots/tablet-en/04-split4.jpg"
+ },
+ {
+  "img": "src/shots/en/wardrobe.jpg",
+  "cap": "Dress up Bolt your way",
+  "rtl": false,
+  "w": 2560,
+  "h": 1600,
+  "bolt": "",
+  "out": "screenshots/tablet-en/05-wardrobe.jpg"
+ },
+ {
+  "img": "src/shots/en/home.jpg",
+  "cap": "Your own home to party in",
+  "rtl": false,
+  "w": 2560,
+  "h": 1600,
+  "bolt": "",
+  "out": "screenshots/tablet-en/06-home.jpg"
+ },
+ {
+  "img": "src/shots/en/fall.jpg",
+  "cap": "The floor falls… run!",
+  "rtl": false,
+  "w": 2560,
+  "h": 1600,
+  "bolt": "",
+  "out": "screenshots/tablet-en/07-fall.jpg"
+ },
+ {
+  "img": "src/shots/en/race.jpg",
+  "cap": "More than 40 party games",
+  "rtl": false,
+  "w": 2560,
+  "h": 1600,
+  "bolt": "jump",
+  "out": "screenshots/tablet-en/08-race.jpg"
+ }
+]

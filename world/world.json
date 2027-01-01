@@ -1,0 +1,717 @@
+{
+ "countries": [
+  {
+   "id": 1,
+   "name": "مملكة زهران",
+   "continent": "الرمال",
+   "flag": "flags/001.png",
+   "status": "active",
+   "ally_of": "إمبراطورية النيزك"
+  },
+  {
+   "id": 2,
+   "name": "جمهورية نوريان",
+   "continent": "الرمال",
+   "flag": "flags/002.png",
+   "status": "active"
+  },
+  {
+   "id": 3,
+   "name": "سلطنة رمالة",
+   "continent": "الرمال",
+   "flag": "flags/003.png",
+   "status": "active"
+  },
+  {
+   "id": 4,
+   "name": "إمارة سنابل",
+   "continent": "الرمال",
+   "flag": "flags/004.png",
+   "status": "active"
+  },
+  {
+   "id": 5,
+   "name": "اتحاد البرق",
+   "continent": "الرمال",
+   "flag": "flags/005.png",
+   "status": "active"
+  },
+  {
+   "id": 6,
+   "name": "إمبراطورية تاجور",
+   "continent": "الرمال",
+   "flag": "flags/006.png",
+   "status": "active"
+  },
+  {
+   "id": 7,
+   "name": "جزر اللؤلؤ",
+   "continent": "الرمال",
+   "flag": "flags/007.png",
+   "status": "active"
+  },
+  {
+   "id": 8,
+   "name": "دوقية فيروزة",
+   "continent": "الرمال",
+   "flag": "flags/008.png",
+   "status": "active"
+  },
+  {
+   "id": 9,
+   "name": "سلطنة نخيلة",
+   "continent": "الرمال",
+   "flag": "flags/009.png",
+   "status": "active",
+   "ally_of": "إمبراطورية النيزك"
+  },
+  {
+   "id": 10,
+   "name": "إمارة الشفق",
+   "continent": "الرمال",
+   "flag": "flags/010.png",
+   "status": "active"
+  },
+  {
+   "id": 11,
+   "name": "سلطنة الكثبان",
+   "continent": "الرمال",
+   "flag": "flags/011.png",
+   "status": "active",
+   "ally_of": "إمبراطورية النيزك"
+  },
+  {
+   "id": 12,
+   "name": "سلطنة الزعفران",
+   "continent": "الرمال",
+   "flag": "flags/012.png",
+   "status": "active"
+  },
+  {
+   "id": 13,
+   "name": "سلطنة الواحة",
+   "continent": "الرمال",
+   "flag": "flags/013.png",
+   "status": "active",
+   "ally_of": "إمبراطورية النيزك"
+  },
+  {
+   "id": 14,
+   "name": "سلطنة القوافل",
+   "continent": "الرمال",
+   "flag": "flags/014.png",
+   "status": "active"
+  },
+  {
+   "id": 15,
+   "name": "سلطنة البخور",
+   "continent": "الرمال",
+   "flag": "flags/015.png",
+   "status": "active",
+   "ally_of": "إمبراطورية النيزك"
+  },
+  {
+   "id": 16,
+   "name": "سلطنة الرياح الحارة",
+   "continent": "الرمال",
+   "flag": "flags/016.png",
+   "status": "active"
+  },
+  {
+   "id": 17,
+   "name": "سلطنة الحجر الأحمر",
+   "continent": "الرمال",
+   "flag": "flags/017.png",
+   "status": "active"
+  },
+  {
+   "id": 18,
+   "name": "إمارة الكرز",
+   "continent": "الرمال",
+   "flag": "flags/018.png",
+   "status": "active"
+  },
+  {
+   "id": 19,
+   "name": "سلطنة العسل",
+   "continent": "الرمال",
+   "flag": "flags/019.png",
+   "status": "active"
+  },
+  {
+   "id": 20,
+   "name": "إمبراطورية الذهب",
+   "continent": "الرمال",
+   "flag": "flags/020.png",
+   "status": "active",
+   "ally_of": "إمبراطورية النيزك"
+  },
+  {
+   "id": 21,
+   "name": "مملكة الصقيع",
+   "continent": "الجليد",
+   "flag": "flags/021.png",
+   "status": "active"
+  },
+  {
+   "id": 22,
+   "name": "مملكة الذئاب البيضا",
+   "continent": "الجليد",
+   "flag": "flags/022.png",
+   "status": "active"
+  },
+  {
+   "id": 23,
+   "name": "جمهورية الثلج الأزرق",
+   "continent": "الجليد",
+   "flag": "flags/023.png",
+   "status": "active"
+  },
+  {
+   "id": 24,
+   "name": "مملكة الجليد الأبدي",
+   "continent": "الجليد",
+   "flag": "flags/024.png",
+   "status": "active"
+  },
+  {
+   "id": 25,
+   "name": "مملكة الماموث",
+   "continent": "الجليد",
+   "flag": "flags/025.png",
+   "status": "active"
+  },
+  {
+   "id": 26,
+   "name": "اتحاد الجزر الشمالية",
+   "continent": "الجليد",
+   "flag": "flags/026.png",
+   "status": "active"
+  },
+  {
+   "id": 27,
+   "name": "دوقية البلور",
+   "continent": "الجليد",
+   "flag": "flags/027.png",
+   "status": "active"
+  },
+  {
+   "id": 28,
+   "name": "جزر الحيتان",
+   "continent": "الجليد",
+   "flag": "flags/028.png",
+   "status": "active"
+  },
+  {
+   "id": 29,
+   "name": "دوقية الفضة",
+   "continent": "الجليد",
+   "flag": "flags/029.png",
+   "status": "active"
+  },
+  {
+   "id": 30,
+   "name": "دوقية القمر الفضي",
+   "continent": "الجليد",
+   "flag": "flags/030.png",
+   "status": "active",
+   "ally_of": "إمبراطورية النيزك"
+  },
+  {
+   "id": 31,
+   "name": "مملكة البوم",
+   "continent": "الجليد",
+   "flag": "flags/031.png",
+   "status": "active"
+  },
+  {
+   "id": 32,
+   "name": "جمهورية الصدى",
+   "continent": "الجليد",
+   "flag": "flags/032.png",
+   "status": "active"
+  },
+  {
+   "id": 33,
+   "name": "مملكة الهضاب",
+   "continent": "الجليد",
+   "flag": "flags/033.png",
+   "status": "active"
+  },
+  {
+   "id": 34,
+   "name": "اتحاد العواصف",
+   "continent": "الجليد",
+   "flag": "flags/034.png",
+   "status": "active",
+   "ally_of": "إمبراطورية النيزك"
+  },
+  {
+   "id": 35,
+   "name": "جزر الضباب",
+   "continent": "الجليد",
+   "flag": "flags/035.png",
+   "status": "active"
+  },
+  {
+   "id": 36,
+   "name": "دوقية الضباب",
+   "continent": "الجليد",
+   "flag": "flags/036.png",
+   "status": "active"
+  },
+  {
+   "id": 37,
+   "name": "جمهورية السحاب",
+   "continent": "الجليد",
+   "flag": "flags/037.png",
+   "status": "destroyed",
+   "destroyed_by": "إمبراطورية النيزك"
+  },
+  {
+   "id": 38,
+   "name": "جمهورية الغيم",
+   "continent": "الجليد",
+   "flag": "flags/038.png",
+   "status": "active"
+  },
+  {
+   "id": 39,
+   "name": "مملكة الرعد",
+   "continent": "الجليد",
+   "flag": "flags/039.png",
+   "status": "active"
+  },
+  {
+   "id": 40,
+   "name": "إمبراطورية الليل",
+   "continent": "الجليد",
+   "flag": "flags/040.png",
+   "status": "active"
+  },
+  {
+   "id": 41,
+   "name": "مملكة الغابة الخضرا",
+   "continent": "الغابات",
+   "flag": "flags/041.png",
+   "status": "active"
+  },
+  {
+   "id": 42,
+   "name": "جمهورية الصنوبر",
+   "continent": "الغابات",
+   "flag": "flags/042.png",
+   "status": "active"
+  },
+  {
+   "id": 43,
+   "name": "مملكة الصفصاف",
+   "continent": "الغابات",
+   "flag": "flags/043.png",
+   "status": "active",
+   "threatened_by": "إمبراطورية النيزك"
+  },
+  {
+   "id": 44,
+   "name": "إمارة الريحان",
+   "continent": "الغابات",
+   "flag": "flags/044.png",
+   "status": "active"
+  },
+  {
+   "id": 45,
+   "name": "إمارة النعناع",
+   "continent": "الغابات",
+   "flag": "flags/045.png",
+   "status": "active"
+  },
+  {
+   "id": 46,
+   "name": "إمارة البنفسج",
+   "continent": "الغابات",
+   "flag": "flags/046.png",
+   "status": "active"
+  },
+  {
+   "id": 47,
+   "name": "إمارة السوسن",
+   "continent": "الغابات",
+   "flag": "flags/047.png",
+   "status": "active"
+  },
+  {
+   "id": 48,
+   "name": "إمارة الياسمين",
+   "continent": "الغابات",
+   "flag": "flags/048.png",
+   "status": "active"
+  },
+  {
+   "id": 49,
+   "name": "جمهورية القرنفل",
+   "continent": "الغابات",
+   "flag": "flags/049.png",
+   "status": "active"
+  },
+  {
+   "id": 50,
+   "name": "دوقية الكرمة",
+   "continent": "الغابات",
+   "flag": "flags/050.png",
+   "status": "active"
+  },
+  {
+   "id": 51,
+   "name": "دوقية الندى",
+   "continent": "الغابات",
+   "flag": "flags/051.png",
+   "status": "active"
+  },
+  {
+   "id": 52,
+   "name": "إمارة الغزلان",
+   "continent": "الغابات",
+   "flag": "flags/052.png",
+   "status": "active"
+  },
+  {
+   "id": 53,
+   "name": "سلطنة الطاووس",
+   "continent": "الغابات",
+   "flag": "flags/053.png",
+   "status": "active"
+  },
+  {
+   "id": 54,
+   "name": "مملكة الشلالات",
+   "continent": "الغابات",
+   "flag": "flags/054.png",
+   "status": "active"
+  },
+  {
+   "id": 55,
+   "name": "جمهورية الأنهار",
+   "continent": "الغابات",
+   "flag": "flags/055.png",
+   "status": "active"
+  },
+  {
+   "id": 56,
+   "name": "مملكة الورد الأسود",
+   "continent": "الغابات",
+   "flag": "flags/056.png",
+   "status": "active"
+  },
+  {
+   "id": 57,
+   "name": "جمهورية الزمرد",
+   "continent": "الغابات",
+   "flag": "flags/057.png",
+   "status": "active"
+  },
+  {
+   "id": 58,
+   "name": "مملكة الضواري",
+   "continent": "الغابات",
+   "flag": "flags/058.png",
+   "status": "active"
+  },
+  {
+   "id": 59,
+   "name": "اتحاد السهول",
+   "continent": "الغابات",
+   "flag": "flags/059.png",
+   "status": "active"
+  },
+  {
+   "id": 60,
+   "name": "دوقية التلال",
+   "continent": "الغابات",
+   "flag": "flags/060.png",
+   "status": "active"
+  },
+  {
+   "id": 61,
+   "name": "مملكة جبالون",
+   "continent": "الجبال",
+   "flag": "flags/061.png",
+   "status": "active"
+  },
+  {
+   "id": 62,
+   "name": "اتحاد الكهوف",
+   "continent": "الجبال",
+   "flag": "flags/062.png",
+   "status": "active"
+  },
+  {
+   "id": 63,
+   "name": "مملكة الصخر",
+   "continent": "الجبال",
+   "flag": "flags/063.png",
+   "status": "active"
+  },
+  {
+   "id": 64,
+   "name": "اتحاد الحديد",
+   "continent": "الجبال",
+   "flag": "flags/064.png",
+   "status": "active"
+  },
+  {
+   "id": 65,
+   "name": "اتحاد المناجم",
+   "continent": "الجبال",
+   "flag": "flags/065.png",
+   "status": "active"
+  },
+  {
+   "id": 66,
+   "name": "جمهورية النحاس",
+   "continent": "الجبال",
+   "flag": "flags/066.png",
+   "status": "active"
+  },
+  {
+   "id": 67,
+   "name": "مملكة الحصون",
+   "continent": "الجبال",
+   "flag": "flags/067.png",
+   "status": "active"
+  },
+  {
+   "id": 68,
+   "name": "مملكة الأبراج",
+   "continent": "الجبال",
+   "flag": "flags/068.png",
+   "status": "active"
+  },
+  {
+   "id": 69,
+   "name": "مملكة الدروع",
+   "continent": "الجبال",
+   "flag": "flags/069.png",
+   "status": "active"
+  },
+  {
+   "id": 70,
+   "name": "مملكة السيوف",
+   "continent": "الجبال",
+   "flag": "flags/070.png",
+   "status": "active"
+  },
+  {
+   "id": 71,
+   "name": "مملكة الفرسان",
+   "continent": "الجبال",
+   "flag": "flags/071.png",
+   "status": "active"
+  },
+  {
+   "id": 72,
+   "name": "مملكة النسور",
+   "continent": "الجبال",
+   "flag": "flags/072.png",
+   "status": "active"
+  },
+  {
+   "id": 73,
+   "name": "مملكة الوادي العميق",
+   "continent": "الجبال",
+   "flag": "flags/073.png",
+   "status": "active"
+  },
+  {
+   "id": 74,
+   "name": "جمهورية البركان",
+   "continent": "الجبال",
+   "flag": "flags/074.png",
+   "status": "active"
+  },
+  {
+   "id": 75,
+   "name": "سلطنة النار الزرقا",
+   "continent": "الجبال",
+   "flag": "flags/075.png",
+   "status": "active"
+  },
+  {
+   "id": 76,
+   "name": "إمبراطورية الشمس الحمرا",
+   "continent": "الجبال",
+   "flag": "flags/076.png",
+   "status": "active"
+  },
+  {
+   "id": 77,
+   "name": "إمبراطورية التنين",
+   "continent": "الجبال",
+   "flag": "flags/077.png",
+   "status": "active"
+  },
+  {
+   "id": 78,
+   "name": "سلطنة الياقوت",
+   "continent": "الجبال",
+   "flag": "flags/078.png",
+   "status": "active"
+  },
+  {
+   "id": 79,
+   "name": "مملكة العنبر",
+   "continent": "الجبال",
+   "flag": "flags/079.png",
+   "status": "active"
+  },
+  {
+   "id": 80,
+   "name": "سلطنة المرايا",
+   "continent": "الجبال",
+   "flag": "flags/080.png",
+   "status": "active"
+  },
+  {
+   "id": 81,
+   "name": "جزر المرجان",
+   "continent": "البحار",
+   "flag": "flags/081.png",
+   "status": "active"
+  },
+  {
+   "id": 82,
+   "name": "جزر النوارس",
+   "continent": "البحار",
+   "flag": "flags/082.png",
+   "status": "active"
+  },
+  {
+   "id": 83,
+   "name": "جزر الأصداف",
+   "continent": "البحار",
+   "flag": "flags/083.png",
+   "status": "active"
+  },
+  {
+   "id": 84,
+   "name": "جزر الشعاب",
+   "continent": "البحار",
+   "flag": "flags/084.png",
+   "status": "active"
+  },
+  {
+   "id": 85,
+   "name": "جزر الضوء",
+   "continent": "البحار",
+   "flag": "flags/085.png",
+   "status": "active"
+  },
+  {
+   "id": 86,
+   "name": "جزر البركان الصغير",
+   "continent": "البحار",
+   "flag": "flags/086.png",
+   "status": "active"
+  },
+  {
+   "id": 87,
+   "name": "جزر الأمواج العالية",
+   "continent": "البحار",
+   "flag": "flags/087.png",
+   "status": "active",
+   "ally_of": "إمبراطورية النيزك"
+  },
+  {
+   "id": 88,
+   "name": "إمارة الموج",
+   "continent": "البحار",
+   "flag": "flags/088.png",
+   "status": "active"
+  },
+  {
+   "id": 89,
+   "name": "جمهورية المرافئ",
+   "continent": "البحار",
+   "flag": "flags/089.png",
+   "status": "active"
+  },
+  {
+   "id": 90,
+   "name": "سلطنة الفنار",
+   "continent": "البحار",
+   "flag": "flags/090.png",
+   "status": "active"
+  },
+  {
+   "id": 91,
+   "name": "جمهورية الطواحين",
+   "continent": "البحار",
+   "flag": "flags/091.png",
+   "status": "active"
+  },
+  {
+   "id": 92,
+   "name": "جمهورية الريح",
+   "continent": "البحار",
+   "flag": "flags/092.png",
+   "status": "active"
+  },
+  {
+   "id": 93,
+   "name": "جمهورية الأفق",
+   "continent": "البحار",
+   "flag": "flags/093.png",
+   "status": "active"
+  },
+  {
+   "id": 94,
+   "name": "إمارة الفجر",
+   "continent": "البحار",
+   "flag": "flags/094.png",
+   "status": "active"
+  },
+  {
+   "id": 95,
+   "name": "إمارة النجمة",
+   "continent": "البحار",
+   "flag": "flags/095.png",
+   "status": "active"
+  },
+  {
+   "id": 96,
+   "name": "إمارة الشهاب",
+   "continent": "البحار",
+   "flag": "flags/096.png",
+   "status": "active"
+  },
+  {
+   "id": 97,
+   "name": "إمارة القمرين",
+   "continent": "البحار",
+   "flag": "flags/097.png",
+   "status": "active"
+  },
+  {
+   "id": 98,
+   "name": "اتحاد الأقمار",
+   "continent": "البحار",
+   "flag": "flags/098.png",
+   "status": "active"
+  },
+  {
+   "id": 99,
+   "name": "مملكة الظلال",
+   "continent": "البحار",
+   "flag": "flags/099.png",
+   "status": "active"
+  },
+  {
+   "id": 100,
+   "name": "إمبراطورية النيزك",
+   "continent": "الجليد",
+   "flag": "flags/100.png",
+   "status": "active",
+   "note": "قامت مكان جمهورية السحاب"
+  }
+ ],
+ "active_count": 99
+}

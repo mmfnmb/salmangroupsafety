@@ -1,0 +1,1825 @@
+Floor
+Raised block
+Fence
+Speed arrows
+Conveyor
+Spring
+Bouncer
+Saw
+Spinning arm
+Spike block
+Spike trap
+Breakable crate
+Steel crate
+Cannon
+Coin
+Weapon crate
+Start
+Finish
+Your map
+The map you built
+Freeze + Push
+Back to the start
+Player
+Classic Blue
+Strawberry
+Mint
+Lemon
+Grape
+Orange
+Melon
+Snow
+Midnight
+Lava
+Crystal
+Rare
+Rainbow
+Molten Lava
+Legendary
+Galaxy
+Radiant Gold
+Black Hole
+Mythic
+Referee
+Original Bolt
+Exclusive
+Gold Crown
+Queen's Crown
+Party Hat
+Cupcake
+Donut
+Gift Box
+Glasses
+Sunglasses
+Leather Vest
+Iron Armor
+Ninja Armor
+Gold Armor
+Hero Star
+Backpack
+Side Bag
+Wooden Shield
+Knight Shield
+Golf Club
+Balanced at everything
+Baguette
+Fastest swing
+Spatula
+Lobs the ball up high
+Rolling Pin
+Keeps the ball on the ground
+Corn Dog
+Whoever you hit gets stuck for a second
+Bone
+Makes the ball bounce high
+Fish
+Whoever you hit slips
+Banana
+Whoever you hit slips and spins
+Candy Cane
+Curves the ball
+Paddle
+Longest reach
+Frying Pan
+BONG! Whoever you hit gets dizzy
+Hammer
+Smashes everyone around you away
+Club
+Strongest hit
+Golden Hammer
+The legendary one
+Colors
+Head
+Face
+Body
+Back
+Bats
+Round {n} of {m}
+Collect 30 coins in rounds
+Qualify in 3 rounds
+Dive 15 times
+Win the crown in a Show
+Qualify in 20 rounds
+Collect 300 coins in rounds
+First qualification
+First win
+First crown
+Play 10 Shows
+Play every mode
+Dive 100 times
+Get a rare character
+Qualify 50 times
+5 crowns
+coins
+Challenge complete
+Achievement
+Season level {n}
+Season: unlocked {x}
+Season
+Daily reward (day {n})
+The Show
+4 rounds in a row. Win the last one to take the crown
+Teams
+Featured player map
+Done
+Season 1
+Level {n}
+Season complete!
+Daily reward
+Ready
+Tomorrow
+Claim {n}
+Claimed today
+Event of the week
+Double coins all week
+Today's shop deals
+You own everything
+Come back every day: the reward grows to 500 on day 7.
+Challenges
+Today
+This week
+Achievements
+Choose a mode
+Loading picture…
+Coming soon
+Online with friends
+Play with your friends using a room code
+Lucky Wheel
+Free spin today!
+Extra spin for 500 coins
+Spin free
+Spin for 500
+Redeem code
+Type a code to get your prize. Some codes give a rare character if you are lucky.
+Redeem
+Settings
+Graphics
+Light
+Medium
+Fantasy
+Sound
+On
+Off
+Camera speed
+Slow
+Normal
+Fast
+Language
+Watch the intro film again
+Your profile
+Your name
+Save
+Shows played
+Rounds
+Qualified
+Crowns
+Level
+Coins earned
+Saved
+Accessory
+Rare!
+Jackpot
+You already have {x}, so you got {n} coins instead
+Congrats! You won {x} ({r})
+You need 500 coins
+You won {x}
+You have everything! Take 300 coins
+You won {n} coins
+That code is not valid
+You already used this code
+{x}: your exclusive character!
+Shop
+Wardrobe
+Today's deals, new every day
+Change your colour, dress up and pick your bat
+You bought everything! Come back tomorrow for new deals.
+Wearing
+Owned
+Power
+Speed
+Reach
+The ground turns gold behind you as you run
+A black hole swirls around you
+Fire sparks fly off you
+Stars twinkle around you
+Shiny and clear like a diamond
+Your colour never stops changing
+Gold and black hole together: the exclusive character
+Code only
+Buy for {n}
+Need {n} more
+You bought {x}
+That map no longer exists
+Finding players
+Tip: dive under spinning arms
+Tip: yellow speed arrows launch you forward
+Tip: in Hex Drop, never stand still for 3 seconds
+Tip: the frying pan makes people dizzy
+Tip: wooden crates break, steel ones don't
+Found them!
+A map made by {x}
+Final round
+Round
+The winning team qualifies
+First {n} to finish qualify
+Last one standing wins
+Last {n} standing qualify
+Qualified!
+A bit too late
+Eliminated!
+You finished your map! You can publish it now
+You won the crown!
+You won!
+Out this time
+{x} team won {a} - {b}
+Red
+Blue
+{n} of {m} qualified
+You
+Next round
+Play again
+Starter gift: 500 coins for the shop
+Place · lap {n}/{m}
+Place · top {n} qualify
+Left · {n}s
+Left
+GO!
+Publishing works when you play from the published link
+Loading maps…
+You need contributor access to publish
+Add a start and a finish first
+You must finish your own map first (test it and reach the finish)
+You reached the limit ({n} maps). Delete one first
+You need {n} coins
+Ready to publish
+Maps won't load right now, try again in a bit
+Player maps show up when you open the game from the published link
+No maps yet. Build and publish the first one!
+Featured
+By {x}
+Played {n} times
+Delete
+Like
+Remove from main modes
+Promote to main modes
+Play
+People played your maps ({n} times)
+That didn't work, try again
+Removed from main modes
+The map is now one of the main modes!
+Deleted
+Sure?
+Type a name for the map
+Map published! You get 5 coins every time someone plays it
+Limit reached
+Publishing failed, try again
+Forward
+Right
+Clear all
+Original map restored
+Place the start piece first
+Place the finish piece first
+The models failed to load
+Obstacle Dash (Classic)
+Race
+Run to the flag past doors, saws and cannons
+Checkpoint
+Obstacle Dash
+A winding two-lap circuit: seesaws, bouncy pillows, hammers, wrecking balls, fans and launch pads
+Lap {n} of {m}
+Hex Drop
+Tiles crack the first time you step on them and drop the second time. Stand still for 3 seconds and they drop too
+RPG + Grenade + Freeze + Fly (rare)
+Star Grab
+Stars
+Two teams. Small star 1, big star 3, gem 5, crystal 10. Get hit and you drop your stars
+Pull + Freeze
+You dropped {n} stars!
+Bat Ball
+Ball
+Two teams with bats: knock the ball into the other team's goal. Every bat has its own power
+PERFECT!
+Goal for Red!
+Goal for Blue!
+Two teams with bats: knock the ball into the other team's pit. Hold to charge your swing and let go in the green for a perfect hit
+Cannon Dodge
+Cannons
+Stay on the platform until time runs out. The cannons fire faster and faster
+Fly Blaster
+The Summit
+Climb the platforms to the crown at the very top
+Confuse Blaster
+Arena
+Everyone against everyone, and the edges keep falling away. Last one standing wins
+Rapid Blaster + Homing Rocket + Sticky Bomb
+The arena is shrinking!
+Push Blaster
+Rapid Blaster
+Freeze Blaster
+Pull Blaster
+RPG
+Homing Rocket
+Grenade
+Sticky Bomb
+Knocks whoever it hits backwards
+Lots of shots that push a little each
+Freezes whoever it hits
+Pulls whoever it hits towards you
+Shoot someone to launch them, or shoot the ground to fly yourself
+Reverses the controls of whoever it hits
+Breaks floors and crates
+Flies by itself to the nearest player
+Throw it and it blows up after 1.5 seconds
+Leaves a sticky puddle that slows players
+Getting the arena ready…
+Build
+Dance
+Wave
+Yes
+No
+Punch
+Mode
+Change
+Buy
+Build mode
+Build your own map from pieces and test it against 3 bots. Finish it yourself and you can publish it for everyone.
+Start building
+Map name
+Publish · 1500
+Player maps
+Play other people's maps. The creator gets 5 coins every time someone plays.
+Cancel
+Round 1
+Tap the screen to start right away
+Place
+Pause
+Dive
+Jump
+Hit
+WASD: run · Space: jump · Shift: dive · F or click: hit (hold to charge) · Drag: turn the camera · Q: push · G (hold): grab
+Close
+Skip
+Paused
+Resume
+Menu
+Pick a piece and tap a square. Drag to move around, mouse wheel to zoom.
+Direction:
+Erase piece
+Original map
+Test map
+Red pit
+Blue pit
+Ball spot
+Reach the finish line first
+Survival
+Stay on the map until time runs out
+Two teams knock a ball into the other pit
+Place the red pit
+Place the blue pit
+Place the ball spot
+You must win your own map first (test it)
+Edit
+Publish
+Create
+Build your own Race, Survival or Ball map and publish it
+Play maps made by other players
+Pick a map type to build. Finish your map yourself, then publish it for 1500 coins. You get 5 coins every time someone plays it.
+All
+Goalkeeper
+Defender
+Midfielder
+Pick your position
+You play as {x}
+{x} wants {y} too! Spinning…
+You got {x}!
+{x} got it. You play {y}
+Bolt Golf
+Golf
+Hit your own ball to the hole. Water sends it back with a 1-stroke penalty. Hold to charge your swing, let go to hit
+Golf club
+Splash! +1 stroke
+In the hole! {n} strokes
+Volley Bash
+Volley
+Two teams and a net. Hit the ball over and don't let it land on your side. Hold to charge, let go in the green for a perfect spike
+Out!
+Point for Red!
+Point for Blue!
+Bolt Football
+Football
+Real football: the ball sticks to your feet. Dive to pass, hold Hit to shoot, and dive into the player with the ball to tackle
+Your feet
+Tackle!
+Puck Rush
+Puck
+Slap the metal puck into any of the other team's small goals. Side goals are worth 1, the guarded middle goal is worth 3
+Attacker
+Episode 1: The Beginning
+Episode 2
+Bolt Dash: the series
+Season 1: the Party Games League
+Season {n}
+Next episode: coming soon
+Movie
+Lava Tiles
+Lava
+Tiles glow and drop into the lava. Every 20 seconds a new danger joins in. Last one standing wins
+Push + Grab
+Watch out: the spinning arm!
+Cannons!
+Saws!
+More cannons!
+Hot Bomb
+Bomb
+Someone carries a ticking bomb. Touch another player to pass it on. When it explodes, whoever holds it is out
+You have the bomb! Pass it on!
+Run: W A S D
+Run: drag the stick on the left
+Jump the gap: Space
+Jump the gap: yellow button
+Dive under the arm: Shift
+Dive under the arm: green button
+Run into the doors to break the weak ones
+Push the dummy: Q. Hold G to grab him
+Push the dummy: orange button. Hold the purple button to grab him
+Speed arrows throw you forward. Reach the flag!
+Training
+Learn every move step by step. The tips show your keys or your phone buttons
+Lava Rising
+The lava keeps rising. Jump up the rocks as fast as you can. Last ones standing win
+Player card
+Pace
+Shooting
+Passing
+Control
+Bronze
+Silver
+Gold
+Paint Rush
+Paint
+Four teams. Every tile you step on takes your colour. The team with the most tiles when time runs out wins
+Green
+Yellow
+{x} team won with {n} tiles
+Achievement
+Your bat
+Knight Helmet
+Bear Hat
+Wizard Hat
+Brown Cape
+Red Cape
+Pink Cape
+Green Cape
+Run faster
+Fall slowly from high places and steer to land
+Jump again in the air
+Jump higher
+Boss
+Zone {n}/{m}
+Kill all the monsters to open the gate
+The gate is open!
+Pets
+Puppy
++15% coins from every round
+Kitty
+Get back up faster after a hit
+Chick
+Run a little faster
+Birb
+Dive further
+Pigeon
+Jump a little higher
+Cactoro
+Sticky goo and slow-downs barely touch you
+Mushnub
++20% season XP
+Pink Blob
+Harder to push and knock over
+Green Blob
+Freezes and dizziness wear off twice as fast
+Fishy
+Slip much less on ice and bananas
+Glub
+Fall a bit slower
+Armabee
+Push and grab recharge faster
+Alpaking
++10% coins and +10% XP
+The first trailer
+Trailer
+7 rounds in a row. Win the last one to take the crown
+Drag your character to turn it around
++15% coins from every round. Bites enemies near you
+Get back up faster after a hit. Scratches enemies near you
+Sticky goo and slow-downs barely touch you. Sings to confuse everyone around you
+Glitch
+Owner
+Cosmos
+Invisible
+Too heavy! You need to be healthy and strong (eat power food)
+Too heavy to lift: you drag it (eat power food to lift it)
+Hits harder in your next match
+Jumps higher in your next match
+Runs faster in your next match
+Slips less in your next match
+Gets up faster in your next match
+Everything spins for a while
+The World
+World
+Live in the city: eat, work, buy a home, travel
+Police station
+a car
+Go outside
+Take it
+Decorate
+Get out of the car
+Drive
+Restaurant
+Drinks shop
+Clothes shop
+Furniture shop
+Homes for sale
+Stadium
+Jobs
+Airport
+Business
+Go home
+The door is open...
+Climb in through the window
+Revenge! +1500 coins
+Driving! Press the action button to get out
+Too much heavy food! You will be a bit slower next match
+Delivered to your home: place it with Decorate
+Furnished house
+Empty house
+Sofa, TV, bed and kitchen included
+Buy furniture and place it yourself
+You bought a home! You will wake up here
+An alarm goes off!
+Nobody saw you... for now
+Buy furniture at the furniture shop first
+Placed where you stand
+Someone saw you! Wanted level up
+The police found the evidence. They are coming for you!
+Arrested! You paid a {n} coin fine
+Turn yourself in
+Pay a smaller fine and clear your wanted level
+Your record is clean
+You died. A new life begins... and a revenge file is open
+Delivery
+Take the parcel to the address before time runs out
+Taxi driver
+Get in a car, pick up the passenger, drive them home
+Shop worker
+Serve the customers at the till
+Police officer
+Catch the thief running through the city
+Pro player
+Play a Show match for a salary
+Deliver the parcel
+Pick up the passenger
+Serve 5 customers
+Catch the thief
+Get in a car first
+Passenger on board! Drive to the star
+Serve!
+Too late! Job failed
+Serve {n} more customers
+Job done! +{n} coins
+Play {x}
+The famous game of {x}
+Plane: safe and fast
+Ship: cheap, but storms happen
+A storm! You washed up on the shore and lost {n} coins
+Your {x} (earning)
+Building your {x}...
+Land for sale
+Collect your earnings
+Buy the land, then build an arena, cinema or restaurant
+Cinema
+Construction started! Come back in 10 minutes
+You collected {n} coins
+Your {x} is open!
+Food power for this match
+Loading the city…
+The city could not load. Open the game from its published link
+Welcome to the city! Gift: 200 coins
+Burger
+Burger Cheese
+Burger Double
+Burger Cheese Double
+Sandwich
+Sub
+Hot Dog
+Corn Dog
+Taco
+Pizza
+Fries
+Chinese
+Dim Sum
+Maki Salmon
+Maki Roe
+Maki Vegetable
+Sushi Salmon
+Sushi Egg
+Rice Ball
+Skewer
+Skewer Vegetables
+Meat Cooked
+Meat Ribs
+Meat Sausage
+Sausage
+Frikandel Speciaal
+Turkey
+Whole Ham
+Fish
+Mussel Open
+Egg Cooked
+Pancakes
+Waffle
+Croissant
+Loaf
+Loaf Round
+Loaf Baguette
+Bread
+Bowl Soup
+Bowl Broth
+Bowl Cereal
+Salad
+Pan Stew
+Pot Stew
+Tajine
+Pie
+Mincemeat Pie
+Cake
+Cake Birthday
+Cupcake
+Muffin
+Donut
+Donut Chocolate
+Donut Sprinkles
+Cookie
+Cookie Chocolate
+Ginger Bread
+Chocolate
+Candy Bar
+Lollypop
+Pudding
+Sundae
+Ice Cream
+Ice Cream Cup
+Ice Cream Scoop Chocolate
+Ice Cream Scoop Mint
+Popsicle
+Popsicle Chocolate
+Whipped Cream
+Honey
+Peanut Butter
+Cheese
+Apple
+Banana
+Orange
+Pear
+Grapes
+Cherries
+Strawberry
+Watermelon
+Pineapple
+Coconut
+Lemon
+Avocado
+Tomato
+Carrot
+Corn
+Broccoli
+Cauliflower
+Mushroom
+Eggplant
+Paprika
+Onion
+Pumpkin
+Radish
+Cabbage
+Beet
+Leek
+Celery Stick
+Bacon
+Cola
+Diet Cola
+Lemon Soda
+Orange Fizz
+Grape Fizz
+Cherry Pop
+Ginger Ale
+Root Beer
+Cream Soda
+Sparkling Water
+Orange Juice
+Apple Juice
+Mango Juice
+Guava Juice
+Strawberry Juice
+Lemonade
+Mint Lemonade
+Watermelon Juice
+Sugarcane Juice
+Sobia
+Tamarind
+Licorice
+Hibiscus
+Dates Milk
+Milk
+Chocolate Milk
+Strawberry Milk
+Banana Milk
+Yogurt Drink
+Smoothie
+Milkshake
+Frappe
+Iced Coffee
+Coffee
+Espresso
+Turkish Coffee
+Latte
+Cappuccino
+Hot Chocolate
+Tea
+Mint Tea
+Green Tea
+Anise
+Sahlab
+Iced Tea
+Energy Bolt
+Energy Bolt Zero
+Sports Drink
+Coconut Water
+Dizzy Drink
+Lounge Sofa
+Lounge Sofa Corner
+Lounge Chair
+Table Coffee
+Television Modern
+Cabinet Television
+Bed Double
+Bed Single
+Kitchen Fridge
+Kitchen Stove
+Kitchen Sink
+Kitchen Cabinet
+Table
+Chair
+Bookcase Open
+Lamp Round Floor
+Rug Rectangle
+Potted Plant
+Plant Small1
+Desk
+Chair Desk
+Computer Screen
+Speaker
+Radio
+Bathtub
+Toilet
+Washer
+Side Table
+Coat Rack Standing
+Bear
+Gym
+Hospital
+Car dealer
+Street race
+Steal the car
+Hidden coin! +100 ({n} found)
+Train
+Get stronger: at 5 you can lift heavy things
+You are as strong as can be!
+Strength {n}/10
+Get healed
+Back to full health
+You are healthy!
+All better!
+Yours: bring it here
+Buy your own car
+Your new car is outside!
+Street race: drive through the stars
+Street race! Drive through 8 stars before time runs out
+Too heavy to lift: you drag it (eat power food or train at the gym)
+a car crash
+Race Future
+Hatchback Sports
+Suv Luxury
+Sedan Sports
+Sedan
+Announcer
+Throws a cream pie: whoever it hits slips and falls
+Drops something slippery behind you
+A big kick that sends people flying
+A quick dash forward
+Pulls the nearest player to you
+Nothing can knock you over for 3 seconds
+A shout that stuns everyone close by
+Throws a laughing clown bomb that knocks people back a little
+Thunder Storm
+Calls down lightning on himself, then on everyone close by
+Juggling Surprise
+Juggles balls that turn into clubs in the air, drops them all, catches one, squeezes it and it explodes
+Balloon Dog & Hammer
+Ties a balloon dog to someone so they float away, then spins with a giant hammer
+Overcharge
+Plugs into his charging station, fills up with lightning and blasts it out in a shockwave
+Axe Cyclone
+Pulls out a giant axe and spins like a tornado
+Laser Landing
+Flies up, sweeps a laser across the arena and lands with a shockwave
+Saw Magnet
+Charges a giant battery, then a spinning saw magnet drags everyone in and flings them
+Shadow Blades
+Draws the katana, throws shurikens, and blades spin around the ninja
+Jetpack Strike
+Blasts up on a jetpack with a glowing blade and dives down
+Meteor Roar
+A roar so loud that meteors fall from the sky
+Rock Concert
+Plays a guitar solo so loud the sound waves blow everyone away
+Dynamite Kick
+Lights a cartoon dynamite and kicks it into the crowd
+Cauldron Curse
+Stirs her cauldron and everyone close is locked in ice for 3 seconds
+Golden Judgment
+Reads from the holy book, the golden statue rises, and a giant hammer comes down
+Pit Stop
+Red, red, green: a race car zooms out and runs everyone over
+Rockslide
+Pitches a tent, has a drink, and rocks roll down onto the others
+Club Quake
+Lights a campfire, raises the club and slams the ground so hard the rocks fly
+Toy Train
+A toy train circles around her and runs over everyone in its way
+Candy Workshop
+Hammers away at the workbench, then candy canes whirl around and knock everyone over
+Kickflip Wave
+Lands a huge kickflip and the shockwave pushes everyone away
+Golden Kick
+Kicks a flaming football that bounces from player to player
+Hydrant Blast
+Opens a fire hydrant and the water blasts everyone in front away
+Clown
+Robot
+Battle Mech
+Superhero
+Robot Mk2
+Ninja
+Space Ranger
+Dino Kid
+Teddy
+Action Hero
+Witch
+Paladin
+Driver
+Hiker
+Caveman
+Elf
+Elf Boy
+Skater Girl
+Cap Kid
+Veteran
+Common
+Epic
+Knockout
+Characters
+Test the announcer voice
+Voice: Claude
+Voice: this device
+This device has no voice for this language
+Reading aloud is turned off for this game in its Permissions menu
+This device can't speak: captions only
+Voice: recorded commentators
+Voice: live AI voice on this device
+Form
+Ears
+Horns
+Level {n}
+Reach level {n} to unlock this form
+Horns + Ears
+Frame rate
+No limit
+Ice
+Shadow
+Forest
+Candy
+Chrome
+Desert
+Ocean
+Your body is painted in big rainbow bands
+Snowflakes drift down around you
+Dark wisps follow you and your eyes glow
+Leaves fall around you
+Sweet sparkles in every colour
+A shiny mirror body
+A little desert dust follows your steps
+Bubbles rise around you
+Flying Chairs
+Chairs
+Run while the music plays. When it stops, jump on a chair! Then the floor drops and everyone without a chair falls
+The music stopped! Find a chair!
+Music! Keep moving
+Left · music is playing
+Left · find a chair!
+Treasure Island
+Treasure
+Chests pop up all over the island. Open 5 chests before the others! Watch out for the spinning arm
+Chest {n} of {m}!
+Moving Maze
+Maze
+Walls slide left and right. Wait for a gap, slip through, and race to the finish line
+Capture the Flag
+Flags
+Steal the other team's flag and bring it home. Get hit and you drop it. Most captures in 100 seconds wins
+You dropped the flag!
+You have the flag! Run home!
+They took your flag!
+You captured the flag!
+{x} team scored!
+Storm Bolt needs you to be 2nd place or lower
+STORM BOLT!
+Storm Bolt is on!
+Press T or tap: Storm Bolt!
+Get hit to fill the storm
+Music
+Player 1
+Player 2
+Out
+In
+Player 1: WASD + Space · Player 2: arrows + Enter
+Player 2 qualified!
+Player 2 is out
+2 Players
+2 players on one screen: Player 1 WASD, Player 2 arrows
+One player
+Red flag
+Blue flag
+at base
+stolen by {x}
+dropped!
+Player 3
+Player 4
+1 Player
+{n} Players
+{n} players on one screen: P3 uses IJKL, P4 the number pad (or game controllers)
+P1: WASD + Space · P2: arrows + Enter · P3: IJKL + U · P4: numpad 8456 + 0 (or game controllers)
+Crown Hill
+Crown
+Stand in the golden circle to fill your crown. The circle moves! Push the others out. The first to fill the crown wins
+The crown moved!
+Crown {n}%
+Hide & Seek
+Hide
+Hiders: stand still to turn into a bush, a rock or a crate! Seekers: bonk props with the hammer (push button) to find them. A real prop makes you dizzy
+Cartoon hammer
+a bush
+a rock
+a plant
+a crate
+You are a SEEKER! Wait, then bonk props with the hammer (push button)
+You are {p}! Run and hide, then stand still to turn into it
+Counting…
+Found you!
+Found one!
+{p} was found!
+Ready or not, here we come!
+Oops! That was a real one
+Hide! Seekers come out in
+Hiders left · time
+Sumo Ring
+Sumo
+Push everyone off the round island! Its edge falls away every few seconds, so the ring gets smaller and smaller
+Super push + Grab
+The edge is falling!
+Left · stay on the island!
+Free every monster here to bring the colours back!
+Monsters left here: 
+Tops
+Bottoms
+Red T-Shirt
+Sailor Shirt
+Bee Sweater
+Polka Dots
+Star Pajamas
+Hero Suit
+Chef Jacket
+Cozy Hoodie
+Dino Hoodie
+Tiger Hoodie
+Cow Hoodie
+Camo Jacket
+Flame Shirt
+Heart Sweater
+Zigzag Sweater
+Plaid Shirt
+Space Suit
+Robot Body
+Lightning Tee
+Track Jacket
+Candy Stripes
+Sunset Fade
+Web Suit
+Toxic Spider
+Royal Spider
+Penguin Hoodie
+Panda Hoodie
+Shark Hoodie
+Frog Hoodie
+Leopard Jacket
+Zebra Hoodie
+Ladybug Shirt
+Firefighter Jacket
+Astronaut Suit
+Tuxedo
+Pirate Shirt
+Skeleton Suit
+Rainbow Sweater
+Lava Armor
+Ice Armor
+Ocean Waves
+Galaxy Hoodie
+Blue Jeans
+Red Shorts
+Sailor Pants
+Bee Shorts
+Star Pajama Pants
+Hero Pants
+Chef Pants
+Dino Legs
+Tiger Pants
+Cow Pants
+Camo Pants
+Flame Pants
+Iron Legs
+Gold Legs
+Space Pants
+Robot Legs
+Track Pants
+Plaid Shorts
+Candy Pants
+Ninja Pants
+Zigzag Pants
+Web Pants
+Toxic Spider Pants
+Royal Spider Pants
+Penguin Feet
+Panda Legs
+Shark Tail Pants
+Frog Legs
+Leopard Pants
+Zebra Pants
+Firefighter Pants
+Astronaut Pants
+Tuxedo Pants
+Pirate Pants
+Skeleton Pants
+Rainbow Pants
+Lava Legs
+Ice Legs
+Ocean Shorts
+Galaxy Pants
+Ladybug Shorts
+Top Hat
+Cowboy Hat
+Baseball Cap
+Propeller Cap
+Chef Hat
+Halo
+Viking Helmet
+Unicorn Horn
+Flower Crown
+Headphones
+Antenna Boppers
+Pirate Hat
+Graduation Cap
+Beret
+Big Bow
+Little Horns
+Winter Hat
+Mushroom Hat
+Round Glasses
+Heart Glasses
+Star Glasses
+Ski Goggles
+Monocle
+Mustache
+Clown Nose
+Viking Beard
+Angel Wings
+Butterfly Wings
+Fairy Wings
+Bat Wings
+Jetpack
+Fox Tail
+Dino Spikes
+Turtle Shell
+Balloon
+Viking Shield
+Hero Sword
+Striped Beanie
+Cozy Beanie
+Sport Headband
+Racing Helmet
+Hero Mask
+Red Mask
+Cat Whiskers
+Rosy Cheeks
+Face Stripes
+Star Paint
+Freckles
+Heart Paint
+Viking Tunic
+Viking Trousers
+Santa Coat
+Santa Pants
+Santa Set
+Viking Set
+Bee Set
+Hero Set
+Ninja Set
+Knight Set
+Golden King Set
+Astronaut Set
+Space Set
+Robot Set
+Pirate Set
+Fancy Set
+Chef Set
+Firefighter Set
+Dino Set
+Cowboy Set
+Sport Set
+Explorer Set
+Fire Set
+Lava Set
+Ice Set
+Ocean Set
+Galaxy Set
+Unicorn Set
+Candy Set
+Pajama Set
+Sailor Set
+Web Set
+Toxic Spider Set
+Royal Spider Set
+Ladybug Set
+Frog Set
+Penguin Set
+Panda Set
+Shark Set
+Tiger Set
+Zebra Set
+Leopard Set
+Cow Set
+Skeleton Set
+Zigzag Set
+Casual Set
+Chill Set
+Sets
+Set
+Wear the whole set
+{n} pieces
+Buy the set for {n}
+Wizard Beard
+White Beard
+Knight Armor
+Knight Legs
+Knight Helm
+Vibration
+Hiders: tap a bush, a rock or a crate to turn into it (or just stand still)! Seekers: bonk props with the hammer (push button) to find them. A real prop makes you dizzy
+Tap any bush, rock, plant or crate to turn into it! Or stand still to become {p}
+Get closer to it!
+You are {p}! Moving slowly keeps you hidden
+Go next to a bush, a rock or a crate, then tap it
+Pipe Peaks
+Ramps, pillars over the sea, a high wooden bridge and big pipes you ride through
+Fantasy maps
+Classic races
+Party games
+Team games
+Sports
+The Big Maze
+Find the way out first! Dead ends hide pipes and magic symbols that take you somewhere else
+Cloud Islands
+Islands in the sky! Bounce on the clouds, dodge the windmill, take the big springs and reach the castle
+The Big Slide
+Slide
+Things roll down the giant slide at you! Dodge the balls, jump over the logs and stay on the floor
+Push
+Tangled Pipes
+Lots of tangled pipes and only one goes on. Follow them with your eyes and pick the right one!
+Wrong pipe! Try another one
+Right pipe!
+Sea Tower
+The sea is rising! Climb the giant lighthouse to the lamp at the top before the water catches you
+The sea is rising! Climb!
+Freeze
+No powers in this round
+Bounce Arena
+Floating islands in the sky, and only the big springs take you from one to the next! Bounce off the bumpers, hop up the mushrooms and fly to the finish
+Walls slide left and right and pop up from the floor. Wait for a gap, slip through, and climb to the finish line
+Watching
+Previous player
+Next player
+Qualified so far
+{n} players left
+Last place left! Hurry!
+Only 2 places left!
+Remember It!
+Memory
+Pictures show on the tiles. Remember them! Then a picture is called: stand on a tile with that picture before the other tiles fall
+Remember the pictures!
+Stand on {x}!
+the star
+the heart
+the moon
+the lightning
+the flower
+the diamond
+Still in
+Secret Path
+Path
+Only some tiles are real. The fake ones fall when you step on them! Find the secret path to the flag. Footprints show the real tiles
+Back to the start! Follow the footprints
+Tail Thief
+Tails
+Some players have a fluffy tail. Grab them to steal it! When the time is up, only players with a tail go through
+Grab to steal
+You have a tail! Run, keep it safe!
+Grab someone with a tail to steal it!
+Got it! Now keep it!
+Your tail got stolen! Take one back!
+You have a tail! Keep it!
+Steal a tail!
+Spinner Jump
+Spinner
+Jump over the low spinning bar, but stay down when the high one comes! They get faster and the island breaks apart
+A piece is falling!
+Left · jump the low bar!
+Barrel Ride
+Barrels
+Stay on top of the rolling barrels! Walls with a gap and bumpers roll over the top towards you. Fall off and you are out
+Left · stay on top!
+Let go of grab to throw!
+You got picked up! Tap jump fast to get free!
+Rocket!
+Spring shoes! 3 super jumps
+Jelly bomb!
+Ghost! Nobody can push you
+Balloon! Float down slowly
+Jelly! You are all sticky
+Power boxes in races
+Gift Duos
+Gifts
+Four small teams. Pick up a present in the middle and carry it to your basket. Bump someone and they drop theirs! Gold presents count 3
+Push + Dive + Grab
+You dropped the present!
+A gold present! It counts 3
++3 for your team!
++1 for your team!
+Take it to your basket!
+The 2 best teams qualify
++3 coins
++6 coins
++8 coins
+-3 coins
+A big wind blows {x} back 3 spaces
+A crown costs {n} coins. Not enough yet!
+A free {x}!
+A rainbow! Hop 3 more spaces
+Around the island
+Bonus crowns!
+Bought: {x}
+Buy the crown ({n} coins)
+Coin collector
+Coin rain! Everyone gets 3 coins
+Crown Warp
+Crown Warp!
+Double Dice
+Everything can still change
+Final results
+Jump right next to the crown
+Last turn!
+Leave the shop
+Little Dice
+Lucky one
+Lucky space!
+Mini game results
+Mini game star
+Mini game time!
+Not enough coins
+Not now
+Over the bridge
+Roll the dice, collect coins and buy crowns. Most crowns wins!
+Roll two dice
+Roll!
+Rolls only 1, 2 or 3
+Stop!
+The crown flies to a new space
+The crown!
+The shop
+Trick space!
+Turn {n} of {m}
+Welcome to Dice Island!
+Whoosh! {x} is teleported
+You earned {n} coins
+You win Dice Island!
+Your bag is full
+Your turn!
+{x} and {y} swap places!
+{x} flies next to the crown
+{x} gives 2 coins to everyone
+{x} got a crown!
+{x} wins Dice Island!
+{x}'s turn!
+Dice Island
+A board game with dice, coins and crowns. A mini game after every turn
+Mini game
+{x} won the mini game!
+Bots
+Easy
+Hard
+Warm-up! Try the moves
+I'm ready!
+Warm-up before rounds
+Weapon crates
+Yes!
+No way
+Spin
+Happy hops
+Back flip
+Laugh
+Emotes
+Rookie
+Runner
+Play 10 rounds
+Super Jumper
+Play 30 rounds
+Always Through
+Qualify 25 times
+Explorer
+Play 15 different games
+Crown Hunter
+Win a crown
+Champion
+Win 5 crowns
+Coin Collector
+Earn 5000 coins
+Dice Master
+Win Dice Island
+Party Star
+Reach level 10
+None
+Sparkles
+Pink puffs
+Mint bubbles
+Hot steps
+Galaxy dust
+Title (under your name)
+Victory move
+Trail behind your feet
+Colour
+New title: {x}
+King Bonk
+Everyone together against a giant robot! Carry star batteries to the cannons to hit him. Jump over his shock waves and his candy bar. Falling off costs a team heart
+Co-op · Push + Dive
+Team hearts
+You dropped the battery!
+He is jumping! Jump over the wave!
+Candy bar! Jump over it!
+You beat King Bonk!
+King Bonk is angry now! He is faster
+Bonk! {n} more hits
+No hearts left! King Bonk wins this time
+Time is up! King Bonk wins this time
+Take it to a cannon!
+Loaded! Fire!
+You fell! -1 team heart
+No hearts left!
+Seconds left · beat him together!
+Beat King Bonk together
+King Bonk is beaten! Everyone wins
+King Bonk won this time. Try again!
+Co-op: all together
+Jelly Rush
+Co-op
+Hungry jellies hop in to eat the giant cake! Push them, dive into them or bump them off the island. Save the cake through 5 waves
+Last wave: the Jelly King!
+Wave {n} of {m}!
+Again! It is a big one
+Gold jelly! +10 coins
+Half the cake is gone! Hurry!
+The jellies ate the cake!
+The cake is safe! Everyone wins
+Get ready!
+Wave {n} of {m} · {k} jellies left
+Back in! Save the cake!
+Jellies popped
+Save the cake together
+The jellies ate the cake. Try again!
+You popped {n}
+Duck
+Car
+Toy Factory
+Work together! Stand on a machine button to make a toy, then carry it to the truck to fill the orders before their timers run out. Get stars!
+Co-op · Carry toys
+Order done! +{n}
+Nobody ordered that toy!
+{n} stars! Great teamwork
+No stars this time. Try again!
+An order ran out of time!
+Take it to the truck!
+Nobody needs this one right now
+Points · next star at {n} · {s}s
+3 stars! · {s}s
+Get {n} points for the first star
+{n} orders done
+Solo
+Duos
+Squads of 4
+{x}: if your squad gets through, you all do!
+Solo: every player for themselves
+Your squad got you through!
+You made it, but your squad did not
+Your squad
+Photo
+Bright
+Warm
+Cool
+Dream
+Old photo
+Black & white
+No frame
+Photo card
+Hearts
+Comic
+WOW!
+Back to the game
+Switch player
+Drag to turn the camera · pinch or wheel to zoom
+Higher
+Lower
+Take photo
+Saved in your album (Profile). Press and hold the photo to save it on your phone.
+Another one
+No photos yet. Pause a game and press 📷 to take one!
+Photo deleted
+Photo album
+Photo saved!
+Could not save here. Press and hold the photo instead.
+Platinum
+Diamond
+Rank
+rank points
+{n} more for {x}
+New rank: {x}!
+Vote for the next game!
+Vote for the next game
+{n} players voting
+A tie! The wheel picked one
+Team game
+Colour-blind help
+Red-weak
+Green-weak
+Blue-weak
+Moon jumps
+Low gravity: everyone floats!
+Big heads
+Everyone has a huge head!
+Speedy feet
+Everyone runs faster!
+Super jumps
+Everyone jumps higher!
+Tiny runners
+Everyone is tiny!
+New best!
+Catch!
+Nice catch!
+Slam dunk!
+Take it to the truck, or push to throw it!
+Button Temple
+Work together! Carry crates onto the buttons to open each gate. The heavy block needs two of you pushing at once. Everyone to the trophy!
+Co-op · Crates and buttons
+Open all three gates and get everyone to the trophy
+Temple solved with {s}s left!
+The time ran out
+Seconds left · gates open: {n} of 3
+Put it on a button: push to drop it
+Too heavy! Push it with a friend
+You solved the temple together!
+Pick up a crate and put it on a crate button
+Only one crate here: bring one back from the first room! Someone stands on the foot button
+Push the heavy block onto the big button, two of you together
+Push each heavy block onto its big button, two of you together
+Open all four gates and get everyone to the trophy
+Seconds left · gates open: {n} of {m}
+Wrong order! Start again, look at the wall
+Step on the colour buttons in the order on the wall
+Rules
+Knock-Off Party rules
+Points to win
+Golden Blaster (knock-offs count double)
+Powers that stay with you (fire, ice, boom, ghost)
+Shield bubbles
+Weapon crates (boomerangs and blasters)
+Knock-Off Party
+Knock-off
+Everyone against everyone! Push, shoot and throw the others off the island. Whoever knocked them off gets a point. First to the goal wins. Choose the rules yourself!
+Boomerang + Blasters
+Golden Blaster
+Powers
+Shields
+Just pushes
+Fire fists! Your pushes hit much harder
+Ice fists! Your pushes freeze them
+Boom fists! Your pushes go boom
+Ghost! You are hard to see and the bots lose you
+First to {n} wins
+Knock the others off! First to {n} points wins
+{p} won with {n} knock-offs!
+Your points · {s}s left
+Knock-off!
+{p} knocked you off!
+{p} reached {n} points!
+Oops! Back you go
+Shield! It blocks 3 hits
+The Golden Blaster is in the middle!
+{p} has the Golden Blaster!
+Blocked! Shield: {n} left
+Your shield popped!
+Boomerang
+Throw it: it flies out and comes back, hitting everyone on the way
+Super strong! Knock-offs with it count double
+Coin Trap
+Set it on your space: whoever stops there gives you 5 coins
+Swap Ticket
+Swap places with whoever is closest to the crown
+Rocket die
+Steady die
+Coin die
+Risky die
+Even die
+Lucky die
+Roll the dice, collect coins and buy crowns. Pick up 2 keys to open the treasure chest on the bridge. Most crowns wins!
+Coin Trap set!
+Whoever stops here gives {x} 5 coins
+Swap Ticket!
+A key!
+{x} has {n} keys
+Treasure chest!
+{x} opens it with 2 keys: a crown and 5 coins!
+Coin Trap!
+{x} gives {n} coins to {y}
+Whoever stops here gives you 5 coins
+You have {n} keys
+You open it with 2 keys: a crown and 5 coins!
+You give {n} coins to {y}
+{x} gives you {n} coins
+Egg roll!
+Spin attack!
+Ground pound!
+Combos: dive then jump = egg roll · dive then push = spin · jump then push = ground pound
+Combos: Shift then Space = egg roll · Shift then Q = spin · Space then Q = ground pound
+Z / X: grab with the left / right hand · Hold grab against a wall: climb
+Too tired! Let go and try again
+Climbing! Keep holding grab and push toward the wall. Jump to kick off
+Climbing! Keep holding grab (G, or Z and X for each hand) and press forward. Space kicks off
+Color Beat
+Rhythm
+A music game! A colour is called with the beat: be on that pad when the ring closes. Jump right on the beat for a Perfect! Hits in a row give bonus points. Most points wins
+Stand on the colour that is called when the beat lands!
+Perfect! +{n}
+Good +{n}
+{n} in a row! +2
+Combo lost
+Miss
+Points
+Combo
+Back to the dance floor!
+{p} danced best with {n} points!
+Painting is for Bolt. Choose Bolt in Characters to paint him
+Tap or drag on Bolt to paint
+Eraser
+Small
+Big
+Mirror
+Undo
+Clear
+Paint hidden
+Paint on in games
+All clean! (Undo brings it back)
+Draw on Bolt
+My Home
+Decorate your own home and invite friends round
+Living room
+Bedroom
+Kitchen
+Bathroom
+Fun
+Sofa
+Long sofa
+Corner sofa
+Fancy sofa
+Armchair
+Comfy chair
+Coffee table
+Glass table
+TV stand
+Big TV
+Old TV
+Bookshelf
+Cupboard
+Books
+Floor lamp
+Table lamp
+Big plant
+Small plant
+Flower pot
+Round rug
+Big rug
+Square rug
+Pillow
+Blue pillow
+Teddy bear
+Side table
+Coat stand
+Bed
+Big bed
+Bunk bed
+Bedside drawers
+Desk chair
+Computer
+Laptop
+Fridge
+Cooker
+Kitchen sink
+Kitchen counter
+Kitchen bar
+Bar stool
+Microwave
+Toaster
+Coffee machine
+Blender
+Round table
+Table with cloth
+Soft chair
+Shower
+Washbasin
+Washing machine
+Trampoline
+Box
+Bench
+Bin
+Cream stripes
+Mint dots
+Sky stars
+Pink hearts
+Lilac stripes
+Peach checks
+Night sky
+Light wood
+Dark wood
+Blue tiles
+Pink tiles
+Chess floor
+Green carpet
+Tap 🛋 Furniture, pick something, then put it where you like!
+Your home is full! Take something away first
+Nice! Stand next to it and tap ✋ Move it to move it again
+Furniture
+Taken away
+Party time! 🎉
+Turn
+Put here
+Take away
+Move it
+Walls
+Party
+Decorate your home! Open the furniture and put things where you like
+{n} things
+Opening your home…
+Your home could not load. Open the game from its published link
+Tap Furniture, pick something, then put it where you like!
+Sugar Hills
+Snowy Peak
+Volcano Isle
+Star Station
+Pirate Cove
+Night Carnival
+Pick up 2 keys to open the treasure chest on the bridge
+Sweet spaces: blue gives 5 coins, red takes 5
+Slippery! When you stop you may slide one more space
+The volcano erupts every round: 3 spaces turn to lava (−5 coins)
+Warp pads: stop on one and you zap to its twin across the board
+Crown sale! The crown costs something different every round (10 to 30 coins)
+Coins count double in the last two turns!
+Welcome to {x}!
+Slippery!
+{x} slides one more space
++{n} coins
+-{n} coins
+Lava!
+Warp pad!
+Zap! {x} warps across the board
+Coin rain! Everyone gets {n} coins
+The volcano erupts!
+3 spaces turn to lava
+Crown sale!
+A crown costs {n} coins this round
+Double coins!
+Coins count double in the last two turns
+You win {x}!
+{x} wins {y}!
+Choose a board
+Play this board
+You slide one more space
+Zap! You warp across the board
+Cheer
+Karate kick
+Chicken dance
+Tornado
+Bow
+Push-ups
+Chill
+All over
+Stripes
+Dots
+Half and half
+Top and bottom
+Giants
+Everyone is huge!
+Icy floor
+Everything is slippery like ice!
+Funny voices
+Flying kick!
+Headbutt!
+Big punch!
+Baguette! Quick bonks
+Fish! Whoever you bonk slips
+Banana! Whoever you bonk spins round
+Candy cane! Bonks them up in the air
+Rolling pin! Bonks them flat
+Bone! Big bouncy bonks
+It broke! Find another one
+One hit and you pop
+Soft bonkers
+Soft bonkers on the ground (baguette, fish, banana...)
+One hit and you pop (quick rounds)
+The truck is moving! Bring the toys to its new spot
+Hot hot hot! Keep away from the fire
+Zoom! Portals take you across the factory
+Work together! Stand on a machine button to make a toy, then carry it to the truck to fill the orders before their timers run out. The factory changes as you play: the truck moves, fires break out and portals zoom you across. Get stars!
+Button
+Door
+Moving platform
+Colour:
+Fluffy Pink
+Teddy Fur
+Cloud Fluff
+Mint Fluff
+The Owner
+Push + Freeze
+an angry man
+Talk
+Wow, it is you! Can I get a selfie?
+My kids love your matches!
+You are the famous one!
+Nice day, right?
+Watch out for the police around here.
+Have you tried the food shop?
+The street race is crazy fun!
+I am late for work!
+Have you found the hidden coins?
+PARTY GAMES
+PERFECT
+Ability
+Grab
+Storm Bolt
+Items: {n}
+Pick a piece and tap a square. Drag to move around, pinch with two fingers or use the mouse wheel to zoom.
+Games
+My maps
+Back home
+What do we play?
+My race map
+My survival map
+My ball map
+The map you made in Make
+Your home turns into: {x}!
+Rank points only come from normal matches, not from rooms with friends
+Rank points only come from normal matches, not from maps players made
+Your friends are in your home! Tap Games to pick what you play
+Your friends come in with the code {c}
+You are in your friend's home! The room owner picks the game
+The room owner picks the game
+Room code: {c}
+Saved in your album (Profile). Tap Save to put it in your phone's pictures too.
+Photo saved in Documents / Bolt Dash
+Could not save the photo. It is still in your album.
+Press Back again to leave the game
+Build your own Race, Survival or Ball map, then play it from your home
+Pick a map type to build. Test it yourself, then play it with your friends from your home (Games, My maps).

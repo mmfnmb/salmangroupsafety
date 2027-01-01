@@ -1,0 +1,350 @@
+my|x|ملكي
+your|x|ملكك
+his|x|ملكه
+our|x|ملكنا
+their|x|ملكهم
+this|x|هذا
+that|x|ذلك
+these|x|هؤلاء
+every|x|كل واحد
+each|x|كل
+other|x|آخر
+another|x|غيره
+both|x|كلاهما
+any|x|أي
+much|x|كثيرًا
+almost|x|تقريبًا
+maybe|x|ربما
+perhaps|x|لعل
+certainly|x|بالتأكيد
+really|x|فعلًا
+already|x|بالفعل
+still|x|ما زال
+just|x|للتو
+often|x|غالبًا
+sometimes|x|أحيانًا
+rarely|x|نادرًا
+together|x|معًا
+alone|x|وحده
+away|x|بعيدًا
+around|x|حول
+through|x|عبر
+across|x|عبر الجهة
+against|x|ضد
+toward|x|نحو
+from|x|من
+to|x|إلى
+for|x|من أجل
+about|x|عن
+during|x|أثناء
+until|x|حتى
+since|x|منذ
+while|x|بينما
+although|x|رغم أن
+unless|x|إلا إذا
+instead|x|بدلًا
+quickly|x|بسرعة
+slowly|x|ببطء
+carefully|x|بحذر
+suddenly|x|فجأة
+finally|x|أخيرًا
+immediately|x|فورًا
+secretly|x|سرًّا
+openly|x|علنًا
+forever|x|للأبد
+hello|n|تحية
+goodbye|x|وداعًا
+sorry|x|آسف
+welcome|x|أهلًا بك
+congratulations|x|مبروك
+help|x|النجدة
+stop|x|قف
+wait|x|انتظر
+careful|x|احذر
+danger|x|خطر داهم
+fire|x|حريق
+run|x|اهرب
+emergency|n|طوارئ
+ambulance|n|إسعاف
+firefighter|n|إطفائي
+rescue|n|إنقاذ
+command|n|أمر عسكري
+console|n|لوحة تحكم
+terminal|n|طرفية
+authentication|n|توثيق
+authorization|n|تفويض
+key|n|مفتاح تشفير
+protocol|n|بروتوكول
+procedure|n|إجراء
+checklist|n|قائمة تحقق
+launch|n|إطلاق
+readiness|n|جاهزية
+level|n|مستوى
+stage|n|مرحلة
+phase|n|طور
+step|n|خطوة
+test|n|فحص
+reactor|n|مفاعل
+warhead|n|رأس حربي
+deterrent|n|رادع
+stockpile|n|مخزون
+arsenal|n|ترسانة
+silo|n|صومعة
+bunker|n|قبو محصن
+fallout|n|تساقط إشعاعي
+radiation|n|إشعاع
+shockwave|n|موجة صدمة
+crater|n|فوهة
+ceiling|n|حد أقصى
+threshold|n|عتبة
+margin|n|هامش
+probability|n|احتمال
+percent|n|نسبة مئوية
+average|n|متوسط
+total|n|مجموع
+amount|n|كمية
+quantity|n|عدد
+size|n|حجم
+weight|n|وزن
+length|n|طول
+height|n|ارتفاع
+distance|n|مسافة
+speed|n|سرعة
+depth|n|عمق
+area|n|مساحة
+volume|n|سعة
+temperature|n|درجة حرارة
+pressure|n|ضغط
+force|n|قوة فيزيائية
+gravity|n|جاذبية
+sound|n|صوت مسموع
+noise|n|ضجيج
+silence|n|صمت
+echo|n|صدى
+color|n|لون
+shape|n|شكل
+line|n|خط
+point|n|نقطة
+circle|n|دائرة
+square|n|مربع
+triangle|n|مثلث
+corner|n|ركن
+edge|n|حافة
+surface|n|سطح
+center|n|وسط
+middle|n|منتصف
+side|n|جانب
+top|n|قمة
+bottom|n|قاع
+front|n|أمام
+back|n|خلف
+part|n|جزء
+piece|n|قطعة
+group|n|مجموعة
+pair|n|زوج
+set|n|طقم
+list|n|قائمة
+row|n|صف
+pile|n|كومة
+crowd|n|حشد
+kind|n|نوع
+type|n|صنف
+example|n|مثال
+way|n|طريقة
+method|n|أسلوب
+system|n|منظومة
+structure|n|هيكل
+pattern|n|نمط
+rule|n|حكم
+sign|n|علامة
+symbol|n|رمز
+flag|n|علم
+anthem|n|نشيد
+coat|n|شعار
+border|n|إطار
+medal|n|وسام
+crown|n|تاج
+throne|n|عرش
+title|n|لقب
+rank|n|رتبة
+position|n|منصب
+role|n|دور
+task|n|مهمة عمل
+order|n|طلب
+request|n|طلب رسمي
+offer|n|عرض تجاري
+deal|n|صفقة
+bargain|n|مساومة
+auction|n|مزاد
+lottery|n|يانصيب
+gamble|n|مقامرة
+debt|n|مديونية
+bankruptcy|n|إفلاس
+insurance|n|تأمين
+account|n|حساب
+transfer|n|تحويل
+receipt|n|إيصال
+invoice|n|فاتورة
+discount|n|خصم
+rent|n|إيجار
+mortgage|n|رهن
+property|n|ملكية خاصة
+land|n|أرض زراعية
+estate|n|عقار
+inheritance|n|ميراث
+will|n|وصية
+heir|n|خلف
+funeral|n|جنازة
+grave|n|قبر
+cemetery|n|مقبرة
+memorial|n|نصب تذكاري
+monument|n|أثر
+ruins|n|أطلال
+legend|n|أسطورة
+myth|n|خرافة
+prophecy|n|نبوءة
+omen|n|فأل
+curse|n|لعنة
+spell|n|تعويذة
+witch|n|ساحرة
+giant|n|عملاق
+dwarf|n|قزم
+monster|n|وحش
+dragon|n|تنين
+angel|n|ملاك
+demon|n|شيطان
+paradise|n|جنة
+hell|n|جحيم
+heaven|n|سماء الآخرة
+afterlife|n|آخرة
+orphan|n|لقيط
+slave|n|عبد
+master|n|سيد
+servant|n|خادم
+beggar|n|متسول
+prostitute|n|بائعة هوى
+gangster|n|عصابي
+mafia|n|مافيا
+smuggler|n|مهرب
+hacker|n|مخترق
+pirate|n|قرصان
+bandit|n|قاطع طريق
+mercenary|n|مرتزق
+assassin|n|مغتال
+sniper|n|قناص
+scout|n|كشاف
+medic|n|مسعف
+engineer|n|مهندس عسكري
+commander|n|قائد ميداني
+sergeant|n|رقيب
+recruit|n|مجند
+coward|n|جبان
+genius|n|عبقري
+fool|n|أحمق
+liar|n|كذاب
+cheater|n|غشاش
+bully|n|متنمر
+victim|n|مجني عليه
+survivor|n|ناجٍ
+winner|n|فائز
+loser|n|خاسر
+rival|n|منافس
+partner|n|شريك
+colleague|n|زميل
+boss|n|مدير
+owner|n|مالك
+customer|n|زبون
+seller|n|بائع
+buyer|n|مشترٍ
+tenant|n|مستأجر
+landlord|n|مؤجر
+patient|n|مريض
+treat|v|يعامل
+heal|v|يتعافى
+infect|v|يعدي
+spread|v|ينتشر
+contain|v|يحتوي
+isolate|v|يعزل
+quarantine|v|يحجر
+vaccinate|v|يطعّم
+diagnose|v|يشخص
+operate|v|يجري عملية
+bandage|v|يضمد
+breathe|v|يتنفس
+faint|v|يغمى عليه
+choke|v|يختنق
+drown|v|يغرق شخصًا
+burn|v|يحترق
+starve|v|يتضور جوعًا
+bury|v|يدفن
+mourn|v|يرثي
+inherit|v|يرث
+succeed|v|يخلف
+overthrow|v|يطيح
+crown|v|يتوج
+exile|v|ينفي
+deport|v|يرحّل
+extradite|v|يسلّم مجرمًا
+investigate|v|يحقق
+interrogate|v|يستجوب
+confess|v|يعترف
+testify|v|يشهد
+convict|v|يدين
+acquit|v|يبرّئ
+sue|v|يقاضي
+appeal|v|يستأنف
+pardon|v|يعفو
+execute|v|ينفذ حكمًا
+monitor|v|يرصد
+intercept|v|يعترض
+track|v|يتتبع
+detect|v|يكتشف خطرًا
+deploy|v|ينشر قوات
+mobilize|v|يعبئ
+evacuate|v|يخلي
+patrol|v|يقوم بدورية
+guard|v|يحرس
+secure|v|يؤمّن
+destroy|v|يدمر
+sabotage|v|يخرّب
+disarm|v|ينزع سلاحًا
+arm|v|يسلح
+supply|v|يمد
+transport|v|ينقل بضائع
+unload|v|يفرغ شحنة
+load|v|يحمّل
+sail|v|يبحر
+dive|v|يغوص
+surface|v|يطفو للسطح
+navigate|v|يوجه ملاحة
+communicate|v|يتواصل
+negotiate|v|يساوم
+bargain|v|يتفاوض على سعر
+cooperate|v|يتعاون
+compete|v|ينافس
+cheat|v|يغش
+bluff|v|يخادع
+persuade|v|يقنع
+convince|v|يستميل
+threaten|v|يهدد
+insult|v|يشتم
+apologize|v|يعتذر
+complain|v|يشتكي
+praise|v|يمدح
+criticize|v|ينتقد
+argue|v|يجادل
+discuss|v|يناقش
+vote|v|يصوّت
+sleep|v|يغفو
+I|x|أنا
+you|x|أنت
+he/she|x|هو أو هي
+we|x|نحن
+you(pl)|x|أنتم
+they|x|هم
+it|x|ذلك الشيء
+water|n|ماء
+food|n|طعام
+city|n|مدينة
+country|n|بلد
+tomorrow|x|غدًا
