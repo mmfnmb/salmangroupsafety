@@ -29,7 +29,7 @@
 
 ## التشغيل
 ```
-cd bolt-dash
+cd ready-games/bolt-dash
 npm install
 npm run build        # يطلع dist/bolt-dash.html: ملف واحد فيه كل حاجة
 ```

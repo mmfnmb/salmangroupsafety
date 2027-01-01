@@ -18,7 +18,7 @@ What is different in the app (see `../src/app.js`):
 ## Build it
 
 ```sh
-cd bolt-dash/app
+cd ready-games/bolt-dash/app
 npm install
 npm run game     # builds the game (../dist/bolt-dash.html)
 npm run sync     # makes www/ (the game, fonts, models, films) and copies it into android/
@@ -33,10 +33,10 @@ Google Play needs an **App Bundle signed with your upload key**. The key is made
 
 1. Make the key (it asks for a password; choose a strong one and keep it somewhere safe):
    ```sh
-   cd bolt-dash/app/android
+   cd ready-games/bolt-dash/app/android
    keytool -genkeypair -v -keystore bolt-dash-upload.jks -alias upload -keyalg RSA -keysize 4096 -validity 10000
    ```
-2. Make `bolt-dash/app/android/keystore.properties` (it is never added to git, nor is the `.jks` file):
+2. Make `ready-games/bolt-dash/app/android/keystore.properties` (it is never added to git, nor is the `.jks` file):
    ```properties
    storeFile=bolt-dash-upload.jks
    storePassword=the password you chose
@@ -45,7 +45,7 @@ Google Play needs an **App Bundle signed with your upload key**. The key is made
    ```
 3. Build it:
    ```sh
-   cd bolt-dash/app
+   cd ready-games/bolt-dash/app
    npm run sync
    npm run aab     # android/app/build/outputs/bundle/release/app-release.aab
    ```

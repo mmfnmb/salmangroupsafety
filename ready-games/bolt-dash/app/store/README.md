@@ -15,7 +15,7 @@ This folder has everything the store page needs, ready to copy into the Google P
 | `art/screenshots/tablet-ar`, `tablet-en` | 8 tablet screenshots (2560 × 1600), for the 7-inch and 10-inch tablet slots |
 | `art/icon-foreground.png`, `art/icon-background.png`, `art/icon-monochrome.png`, `art/splash.jpg` | The pictures the Android app is made from (its launcher icon and the screen while it opens) |
 | `art/icon-192.png`, `art/icon-maskable-512.png` | The icon for the web version (a phone's *Add to Home screen*) |
-| `art/compose.html`, `art/make-art.js`, `art/shots.json`, `art/src/` | How the pictures above were made (to make them again: `npm run art` in `bolt-dash/app`) |
+| `art/compose.html`, `art/make-art.js`, `art/shots.json`, `art/src/` | How the pictures above were made (to make them again: `npm run art` in `ready-games/bolt-dash/app`) |
 
 ## The steps, in order
 
@@ -23,7 +23,7 @@ This folder has everything the store page needs, ready to copy into the Google P
    A *personal* account made after November 2023 must first run a **closed test with at least 12 testers for 14 days in a row** before the app can go to everyone. Plan for that.
 2. **The app file.** Build the Android App Bundle (`.aab`), see `../README.md`. The upload key is made once and must be kept safe (with a backup): every update must be signed with it.
 3. **The privacy policy online.** Any public link works. One free way: in the GitHub repository's *Settings → Pages*, publish the branch; the policy is then at
-   `https://<owner>.github.io/<repository>/bolt-dash/app/store/privacy.html`. Write the developer's email address in it first (the `[...]` line, in both languages).
+   `https://<owner>.github.io/<repository>/ready-games/bolt-dash/app/store/privacy.html`. Write the developer's email address in it first (the `[...]` line, in both languages).
 4. **Create the app** in the Play Console: name *Bolt Dash: Party Games*, type *Game*, *Free*.
 5. **App content** (left menu → Policy → App content): fill in every form with the answers in `data-safety.md` and `content-rating.md`.
    *Target audience*: **6–8 and 9–12**. That puts the app under the **Families policy**: no ads, no data collection, a privacy policy, and content fit for children. Bolt Dash already meets all of these.
